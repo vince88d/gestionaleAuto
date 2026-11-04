@@ -7,6 +7,7 @@ import FotoDalTelefono from './FotoDalTelefono';
 import { formattaData, giornoLocale } from '../utils/scadenze';
 import { controllaPatente } from '../utils/validaCliente';
 import { codiceFiscaleValido } from '../utils/nuovaPrenotazione';
+import { annullaCorrezionePatente, avviaCorrezionePatente, correzionePatenteAttiva } from '../utils/patenteConsegna';
 import { erroriConsegna, riassuntoErrori, identitaConsegna } from '../utils/controlloConsegna';
 import { controlloEtaConsegna } from '../utils/etaConducenti';
 import { controlloAbbinamento, statoVelocita, testoVelocita, AVVISO_CONTROLLO, AVVISO_ELETTRICHE_IBRIDE, eElettricaOIbrida } from '../utils/neopatentati';
@@ -75,8 +76,10 @@ function SchedaVeicoloModal({
   const inputFoto = useRef(null);
   // La patente si chiede solo se la prenotazione non ce l'ha (es. arrivata dal
   // sito); la scadenza se il cliente in anagrafica non ce l'ha.
+  // Con «Inserisci i nuovi dati» (patente rinnovata o dati sbagliati) i tre campi si riscrivono tutti.
+  const correzione = correzionePatenteAttiva(documenti);
   const patenteNota = prenotazione?.patente || cliente?.patente || '';
-  const chiediPatente = Boolean(prenotazione) && !patenteNota;
+  const chiediPatente = Boolean(prenotazione) && (correzione || !patenteNota);
   // Anche il codice fiscale si puo' lasciare vuoto prenotando: serve qui, per
   // il contratto e per mettere il cliente in anagrafica.
   const chiediCodiceFiscale = Boolean(prenotazione) && !codiceFiscaleValido(prenotazione.codiceFiscale);
@@ -91,12 +94,12 @@ function SchedaVeicoloModal({
     tipoDocumento: identita.tipoDocumento, tipoDocumentoAltro: identita.tipoDocumentoAltro, documento: identita.documento,
   };
   const scadenzaInAnagrafica = cliente?.scadenzaPatente || '';
-  const chiediScadenza = Boolean(prenotazione) && !scadenzaInAnagrafica;
-  const scadenzaPatente = scadenzaInAnagrafica || documenti.scadenzaPatente || '';
+  const chiediScadenza = Boolean(prenotazione) && (correzione || !scadenzaInAnagrafica);
+  const scadenzaPatente = correzione ? (documenti.scadenzaPatente || '') : (scadenzaInAnagrafica || documenti.scadenzaPatente || '');
   // Data di rilascio: dalla prenotazione o dall'anagrafica, altrimenti si chiede (limiti neopatentati).
   const rilascioNoto = prenotazione?.rilascioPatente || cliente?.rilascioPatente || '';
-  const chiediRilascio = Boolean(prenotazione) && !rilascioNoto;
-  const rilascioPatente = rilascioNoto || documenti.rilascioPatente || '';
+  const chiediRilascio = Boolean(prenotazione) && (correzione || !rilascioNoto);
+  const rilascioPatente = correzione ? (documenti.rilascioPatente || '') : (rilascioNoto || documenti.rilascioPatente || '');
   const neopatentati = prenotazione && veicolo
     ? controlloAbbinamento({ veicolo, rilascio: rilascioPatente, ritiro: giornoLocale() > prenotazione.dataInizio ? giornoLocale() : prenotazione.dataInizio })
     : null;
@@ -133,6 +136,9 @@ function SchedaVeicoloModal({
     pagataSulSito: pagataSulSito(prenotazione) && !prenotazione.richiestaSenzaPagamento,
   }) : null;
   const aggiornaDocumento = (campo, valore) => onDocumentiChange({ ...documenti, [campo]: valore });
+  // «Era …» sotto un campo corretto: si vede cosa si sta sostituendo.
+  const eraPrima = (valore) => (correzione && valore ? <small className="pz-era">era {valore}</small> : null);
+  const mostraCorreggi = Boolean(prenotazione) && (correzione || !(chiediPatente || chiediScadenza || chiediRilascio));
   const campoIdentita = (campo, etichetta, { tipo = 'text', id, obbligatorio = true, ...altri } = {}) => (
     <label className={`pz-campo ${erroreDi(campo) ? 'pz-campo--errore' : ''}`} htmlFor={id}>
       <span className="pz-etichetta">{etichetta}{obbligatorio && !copia && <span className="pz-obbligatorio"> *</span>}</span>
@@ -340,6 +346,7 @@ function SchedaVeicoloModal({
                       required
                       aria-invalid={Boolean(erroreDi('patente'))}
                     />
+                    {eraPrima(patenteNota)}
                     {erroreDi('patente') && <p className="pz-errore" role="alert">{erroreDi('patente')}</p>}
                   </label>
                 ) : (
@@ -359,6 +366,7 @@ function SchedaVeicoloModal({
                       required
                       aria-invalid={Boolean(erroreDi('scadenzaPatente'))}
                     />
+                    {eraPrima(scadenzaInAnagrafica && formattaData(scadenzaInAnagrafica))}
                     {erroreDi('scadenzaPatente') && <p className="pz-errore" role="alert">{erroreDi('scadenzaPatente')}</p>}
                   </label>
                 ) : (
@@ -378,6 +386,7 @@ function SchedaVeicoloModal({
                       required
                       aria-invalid={Boolean(erroreDi('rilascioPatente'))}
                     />
+                    {eraPrima(rilascioNoto && formattaData(rilascioNoto))}
                     {erroreDi('rilascioPatente') && <p className="pz-errore" role="alert">{erroreDi('rilascioPatente')}</p>}
                   </label>
                 ) : (
@@ -395,6 +404,25 @@ function SchedaVeicoloModal({
                 <div><dt>Patente rilasciata il</dt><dd>{formattaData(rilascioPatente)}</dd></div>
               </dl>
             )}
+            {mostraCorreggi && (correzione ? (
+              <div className="pz-correzione">
+                <p className="pz-aiuto">
+                  Scrivi i dati della patente nuova (o corretta). Alla conferma della consegna si salvano anche nella scheda del cliente.
+                </p>
+                {!esitoPatente.blocca && scadenzaPatente && <p className="pz-correzione-ok" role="status">Nuova scadenza valida: si può consegnare.</p>}
+                <button type="button" className="pz-correggi pz-correggi--link" onClick={() => onDocumentiChange(annullaCorrezionePatente(documenti))}>
+                  Annulla la correzione
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className={`pz-correggi ${esitoPatente.blocca ? 'pz-correggi--forte' : 'pz-correggi--link'}`}
+                onClick={() => onDocumentiChange(avviaCorrezionePatente({ prenotazione, cliente, documenti }))}
+              >
+                {esitoPatente.blocca ? 'La patente è stata rinnovata? Inserisci i nuovi dati' : 'Correggi i dati della patente'}
+              </button>
+            ))}
             {neopatentati?.neopatentato && !neopatentati.ok && (
               <div className="pz-blocco" role="alert">
                 <p className="pz-blocco-titolo">

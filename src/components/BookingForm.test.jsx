@@ -441,3 +441,20 @@ describe('prenota e consegna ora (cliente in ufficio)', () => {
     expect(screen.getByRole('button', { name: 'Salva modifiche' })).toBeInTheDocument();
   });
 });
+
+test('cliente già in anagrafica: «Modifica la scheda» apre la sua scheda (non una vuota), «Correggi» vale solo per la prenotazione', () => {
+  apri({ dataInizio: '2099-03-10', cliente: 'Mario Rossi', telefono: '333 1111111', idCliente: 'c1', codiceFiscale: 'RSSMRA80A01H501U' });
+  fireEvent.click(screen.getByRole('button', { name: 'Modifica la scheda del cliente' }));
+  expect(screen.getByRole('heading', { name: 'Modifica cliente' })).toBeInTheDocument();
+  expect(screen.getByDisplayValue('Mario')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('RSSMRA80A01H501U')).toBeInTheDocument();
+});
+
+test('cliente scelto: «Correggi per questa prenotazione» dice che l\'anagrafica non cambia', () => {
+  apri({ dataInizio: '2099-03-10', cliente: 'Mario Rossi', telefono: '333 1111111', idCliente: 'c1', codiceFiscale: 'RSSMRA80A01H501U' });
+  fireEvent.click(screen.getByRole('button', { name: 'Correggi per questa prenotazione' }));
+  expect(screen.getByText(/Stai cambiando solo questa prenotazione/)).toBeInTheDocument();
+  // Con un cliente già scelto non si propone una scheda vuota.
+  expect(screen.queryByRole('button', { name: /Nuova scheda cliente completa/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Modifica la scheda del cliente' })).toBeInTheDocument();
+});

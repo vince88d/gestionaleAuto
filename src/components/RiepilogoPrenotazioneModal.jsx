@@ -20,7 +20,8 @@ import { FIRMA_NORMALE, normalizzaFirma } from '../utils/firmaVerbale';
 
 // Secondo passo della consegna: riepilogo, contratto, PDF ed email. "Conferma
 // consegna" salva la scheda sulla prenotazione (la prenotazione esiste gia').
-function RiepilogoPrenotazioneModal({ isOpen, onClose, formData, schedaVeicolo, scadenzaPatente, onConsegnaSalvata, veicolo }) {
+// `correzionePatente`: { cliente } se lo staff ha corretto la patente nella consegna.
+function RiepilogoPrenotazioneModal({ isOpen, onClose, formData, schedaVeicolo, scadenzaPatente, onConsegnaSalvata, veicolo, correzionePatente = null }) {
   const prezzoTotale = prezzoPrenotazione(formData);
   const { dati: azienda } = useAzienda();
   const [ipPubblico, setIpPubblico] = useState(null);
@@ -145,6 +146,7 @@ function RiepilogoPrenotazioneModal({ isOpen, onClose, formData, schedaVeicolo, 
             copiaCartacea: Boolean(formData.copiaCartacea),
             rilascioPatente: formData.rilascioPatente,
             scadenzaPatente,
+            correzionePatente: Boolean(correzionePatente),
             ip: ipPubblico || 'Non disponibile',
             veicolo,
             ...(typeof cauzione === 'number' ? { cauzioneBloccata } : {}),
