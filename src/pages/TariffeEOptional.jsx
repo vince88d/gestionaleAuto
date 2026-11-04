@@ -11,7 +11,7 @@ import CatalogoOptional from './CatalogoOptional';
 import ProtezioniCategorie from './ProtezioniCategorie';
 import AddebitiRientro from './AddebitiRientro';
 import EtaConducenti from './EtaConducenti';
-import CosaInclusa from './CosaInclusa';
+import CondizioniSito from './CondizioniSito';
 import './TariffeEOptional.css';
 
 const SCHEDE = [
@@ -21,7 +21,7 @@ const SCHEDE = [
   { id: 'protezioni', etichetta: 'Protezioni e cauzione', Icona: Shield },
   { id: 'eta', etichetta: 'Età dei conducenti', Icona: User },
   { id: 'addebiti', etichetta: 'Penali e addebiti', Icona: CircleAlert },
-  { id: 'incluso', etichetta: 'Cosa è incluso', Icona: ListChecks },
+  { id: 'condizioni', etichetta: 'Condizioni sul sito', Icona: ListChecks },
 ];
 
 const SCELTE_SITO = [
@@ -150,7 +150,7 @@ function TariffeEOptional() {
         {scheda === 'protezioni' && <ProtezioniCategorie />}
         {scheda === 'eta' && <EtaConducenti />}
         {scheda === 'addebiti' && <AddebitiRientro />}
-        {scheda === 'incluso' && <CosaInclusa />}
+        {scheda === 'condizioni' && <CondizioniSito onVaiA={vaiA} />}
       </div>
       <ConfirmDialog
         open={schedaInAttesa !== null}

@@ -1,0 +1,6 @@
+/* «Condizioni sul sito»: le due schede stanno dentro blocchi richiudibili, quindi
+   il titolo interno (già scritto nel blocco) e il riquadro si tolgono. */
+.cs { display: flex; flex-direction: column; gap: 12px; }
+.cs .opt-box-testa { display: none; }
+.cs .opt-box { border: none; box-shadow: none; max-width: none; background: transparent; }
+.cs .inc-box { max-width: none; }
