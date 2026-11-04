@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CircleAlert, CirclePlus, Euro, Gauge, Globe, ListChecks, Shield, User } from 'lucide-react';
+import { CircleAlert, CirclePlus, Euro, Gauge, Globe, ListChecks, ScrollText, Shield, User } from 'lucide-react';
 import { toast } from 'react-toastify';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ComeFunziona from '../components/ComeFunziona';
@@ -12,6 +12,7 @@ import ProtezioniCategorie from './ProtezioniCategorie';
 import AddebitiRientro from './AddebitiRientro';
 import EtaConducenti from './EtaConducenti';
 import CosaInclusa from './CosaInclusa';
+import RegoleNoleggio from './RegoleNoleggio';
 import './TariffeEOptional.css';
 
 const SCHEDE = [
@@ -22,6 +23,7 @@ const SCHEDE = [
   { id: 'eta', etichetta: 'Età dei conducenti', Icona: User },
   { id: 'addebiti', etichetta: 'Penali e addebiti', Icona: CircleAlert },
   { id: 'incluso', etichetta: 'Cosa è incluso', Icona: ListChecks },
+  { id: 'regole', etichetta: 'Regole del noleggio', Icona: ScrollText },
 ];
 
 const SCELTE_SITO = [
@@ -151,6 +153,7 @@ function TariffeEOptional() {
         {scheda === 'eta' && <EtaConducenti />}
         {scheda === 'addebiti' && <AddebitiRientro />}
         {scheda === 'incluso' && <CosaInclusa />}
+        {scheda === 'regole' && <RegoleNoleggio onVaiA={vaiA} />}
       </div>
       <ConfirmDialog
         open={schedaInAttesa !== null}

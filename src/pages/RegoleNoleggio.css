@@ -1,0 +1,24 @@
+/* Scheda «Regole del noleggio» di Tariffe e optional (prefisso reg-): riusa la
+   grafica di Optional, Addebiti, Età e «Cosa è incluso».
+   Mockup: formiarent-documenti/mockup/gestionale-regole-noleggio.html */
+.reg-blocco { border: 1px solid #e3e8ee; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: #fff; }
+.reg-testa { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.reg-titolo { margin: 0; font-size: 16px; font-weight: 800; color: #1f2d3a; }
+.reg-mostra { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: #3b4856; cursor: pointer; }
+.reg-scelte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.reg-scelta {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left;
+  padding: 11px 12px; border: 2px solid #e3e8ee; border-radius: 10px; background: #fff; cursor: pointer;
+  font-size: 14px; color: #1f2d3a;
+}
+.reg-scelta span { font-size: 12.5px; color: #566473; font-weight: 500; }
+.reg-scelta:hover { border-color: #9cc7ea; }
+.reg-scelta:focus-visible { outline: 3px solid #5fb0f0; outline-offset: 2px; }
+.reg-scelta--attiva { border-color: #1a6fb0; background: #eef6fc; }
+.reg-testo { width: 100%; min-height: 76px; resize: vertical; margin-top: 6px; font-family: inherit; line-height: 1.5; }
+.reg-riga {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; margin-top: 8px; border: 1px solid #e3e8ee; border-radius: 10px; background: #f7f9fb;
+  font-size: 14.5px; cursor: pointer;
+}
+@media (max-width: 720px) { .reg-scelte { grid-template-columns: 1fr; } }
