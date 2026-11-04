@@ -112,3 +112,46 @@ test('consegna bloccata: «Avanti» spento e due azioni per risolvere', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Modifica la prenotazione' }));
   expect(onModifica).toHaveBeenCalled();
 });
+
+// Patente scaduta: «Inserisci i nuovi dati» apre i tre campi, con il valore di prima sotto.
+function ProvaPatenteScaduta({ onSave }) {
+  const [s, setS] = useState({ carburante: '3/4', kmIniziali: '1000', danni: '' });
+  const [documenti, setDocumenti] = useState({});
+  return (
+    <SchedaModalOpen
+      isOpen onRequestClose={jest.fn()} prenotazione={{ ...prenotazione, patente: 'VECCHIA1' }}
+      cliente={{ patente: 'VECCHIA1', scadenzaPatente: '2000-01-01', rilascioPatente: '1990-01-01' }}
+      schedaVeicolo={s} setSchedaVeicolo={setS} documenti={documenti} onDocumentiChange={setDocumenti} onSave={onSave}
+    />
+  );
+}
+
+test('patente scaduta: blocca, ma si possono inserire i dati nuovi e poi si va avanti', () => {
+  const onSave = jest.fn();
+  render(<ProvaPatenteScaduta onSave={onSave} />);
+  expect(screen.getByText(/non si può consegnare/)).toBeInTheDocument();
+  avanti();
+  expect(onSave).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: /patente è stata rinnovata/i }));
+  expect(screen.getByLabelText(/numero patente/i)).toHaveValue('VECCHIA1'); // si parte dai dati di adesso
+  fireEvent.change(screen.getByLabelText(/numero patente/i), { target: { value: 'NUOVA123' } });
+  fireEvent.change(screen.getByLabelText(/scadenza patente/i), { target: { value: '2099-12-31' } });
+  expect(screen.queryByText(/non si può consegnare/)).toBeNull();
+  expect(screen.getByText(/Nuova scadenza valida/)).toBeInTheDocument();
+  avanti();
+  expect(onSave).toHaveBeenCalledTimes(1);
+});
+
+test('«Annulla la correzione» riporta i dati di prima', () => {
+  render(<ProvaPatenteScaduta onSave={jest.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: /patente è stata rinnovata/i }));
+  fireEvent.click(screen.getByRole('button', { name: /annulla la correzione/i }));
+  expect(screen.getByText(/non si può consegnare/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/numero patente/i)).toBeNull();
+});
+
+test('patente valida: resta un link discreto «Correggi i dati della patente»', () => {
+  render(<Prova onSave={jest.fn()} />);
+  expect(screen.getByRole('button', { name: 'Correggi i dati della patente' })).toBeInTheDocument();
+});

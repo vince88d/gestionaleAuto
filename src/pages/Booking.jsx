@@ -6,6 +6,7 @@ import interactionPlugin from '@fullcalendar/interaction';
 import itLocale from '@fullcalendar/core/locales/it';
 import BookingForm from '../components/BookingForm';
 import SchedaVeicoloModal from '../components/SchedaModalOpen';
+import { patenteConsegna } from '../utils/patenteConsegna';
 import RiepilogoPrenotazioneModal from '../components/RiepilogoPrenotazioneModal';
 import InfoModal from '../components/InfoModal';
 import {toast } from 'react-toastify';
@@ -171,6 +172,8 @@ function Bookings() {
       || null
     : null;
   const identitaDiConsegna = identitaConsegna({ prenotazione: consegnaDi || {}, cliente: clienteConsegna, documenti: documentiConsegna });
+  // Patente della consegna: quella di prima, o quella corretta dallo staff.
+  const patenteDiConsegna = patenteConsegna({ prenotazione: consegnaDi, cliente: clienteConsegna, documenti: documentiConsegna });
   const location = useLocation();
   const navigate = useNavigate();
   // Ultima richiesta arrivata da Dashboard o menu gia' eseguita (location.key).
@@ -1232,7 +1235,7 @@ return (
       onClose={chiudiConsegna}
       formData={{
         ...consegnaDi,
-        patente: consegnaDi.patente || clienteConsegna?.patente || (documentiConsegna.patente || '').trim().toUpperCase(),
+        patente: patenteDiConsegna.patente,
         codiceFiscale: cfConsegna,
         ...(identitaDiConsegna.senzaCodiceFiscale && !cfConsegna ? {
           senzaCodiceFiscale: true,
@@ -1244,9 +1247,10 @@ return (
         } : {}),
         ...(identitaDiConsegna.copiaCartacea ? { copiaCartacea: { registrataIl: new Date().toISOString() } } : {}),
         ...(clienteConsegna ? { idCliente: clienteConsegna.id } : {}),
-        rilascioPatente: consegnaDi.rilascioPatente || clienteConsegna?.rilascioPatente || documentiConsegna.rilascioPatente || '',
+        rilascioPatente: patenteDiConsegna.rilascioPatente,
       }}
-      scadenzaPatente={clienteConsegna?.scadenzaPatente || documentiConsegna.scadenzaPatente || ''}
+      scadenzaPatente={patenteDiConsegna.scadenzaPatente}
+      correzionePatente={patenteDiConsegna.correzione ? { cliente: clienteConsegna } : null}
       schedaVeicolo={schedaVeicolo}
       onConsegnaSalvata={handleConsegnaSalvata}
       veicolo={availableVehicles.find((v) => v.targa === consegnaDi.targa)}

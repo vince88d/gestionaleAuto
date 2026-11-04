@@ -9,8 +9,8 @@ import ClienteFormModal from './ClienteFormModal';
 import SceltaVeicolo from './SceltaVeicolo';
 import { scorriAlPrimoErrore } from '../utils/scorriAlPrimoErrore';
 import SceltaProtezioneExtra from './SceltaProtezioneExtra';
-import { addCliente } from '../store/clientiSlice';
-import { creaCliente, messaggioErroreCliente } from '../lib/firestoreClienti';
+import { addCliente, updateCliente } from '../store/clientiSlice';
+import { creaCliente, aggiornaCliente, messaggioErroreCliente } from '../lib/firestoreClienti';
 import { giorniOccupati, occupantiTranne, pagataSulSito } from '../utils/regolePrenotazione';
 import { pezziOccupati, preventivoPrenotazione, scelteIniziali, totaleSceglibile } from '../utils/sceltaExtra';
 import { protezioneImpostata, euro as euroTondo } from '../utils/protezioni';
@@ -19,7 +19,7 @@ import { haScelteDaFare, testoScelte } from '../utils/riepilogoScelte';
 import { ciSonoScelte, nomeFormula } from '../utils/chilometri';
 import { prezzoPrenotazione } from '../utils/dashboard';
 import { confrontaConListino } from '../utils/prezzoListino';
-import { cercaClienti } from '../utils/validaCliente';
+import { cercaClienti, prenotazioniDelCliente } from '../utils/validaCliente';
 import { formattaData, giornoLocale } from '../utils/scadenze';
 import {
   DURATE_RAPIDE, dateRapide, giorniDelNoleggio, statoPassi, validaNuovaPrenotazione, datiDaCliente, documentiCompleti,
@@ -150,6 +150,8 @@ function BookingForm({
   const [cambiaPrezzo, setCambiaPrezzo] = useState(false);
   const [tentato, setTentato] = useState(false);
   const [showAddClient, setShowAddClient] = useState(false);
+  // Cliente di cui si apre la scheda in modifica (null = scheda vuota per un cliente nuovo).
+  const [clienteDaModificare, setClienteDaModificare] = useState(null);
   const campoCerca = useRef(null);
   const comboRef = useRef(null);
   const [aperta, setAperta] = useState(false);
@@ -378,6 +380,28 @@ function BookingForm({
     } else if (e.key === 'Escape') {
       e.stopPropagation();
       setAperta(false);
+    }
+  };
+
+  // Modifica la scheda del cliente scelto (non ne crea uno nuovo): per tutte le sue prenotazioni.
+  const salvaModificaCliente = async (pronto) => {
+    const originale = clienteDaModificare;
+    if (!originale?.id) return;
+    try {
+      // Se cambia il codice fiscale, le prenotazioni del cliente lo seguono.
+      const collegate = pronto.codiceFiscale !== (originale.codiceFiscale || '').toUpperCase()
+        ? prenotazioniDelCliente(originale, prenotazioni)
+        : [];
+      const campi = await aggiornaCliente(originale.id, pronto, { prenotazioniDaAggiornare: collegate.map((p) => p.id) });
+      dispatch(updateCliente({ id: originale.id, ...campi }));
+      toast.success(collegate.length > 0 ? `Cliente salvato; aggiornate anche ${collegate.length} prenotazioni.` : 'Cliente salvato.');
+      aggiorna(datiDaCliente({ ...originale, ...campi }));
+      setModoCliente('scelto');
+      setClienteDaModificare(null);
+      setShowAddClient(false);
+    } catch (error) {
+      console.error('Errore modifica cliente:', error);
+      toast.error(messaggioErroreCliente(error, 'Modifiche non salvate, riprova.'));
     }
   };
 
@@ -722,9 +746,22 @@ function BookingForm({
                     <span className="np-da-fare"><FileWarning size={15} aria-hidden="true" /> Codice fiscale e patente si completano alla consegna</span>
                   )}
                   {mostraErrore('telefono') && <span className="np-errore" role="alert">{errori.telefono}</span>}
+                  {clienteInAnagrafica && (
+                    <span className="np-aiuto">
+                      «Modifica la scheda» cambia i dati del cliente in anagrafica (patente, telefono…) per tutte le sue prenotazioni;
+                      «Correggi per questa prenotazione» cambia solo questa.
+                    </span>
+                  )}
                 </div>
                 <div className="np-cliente-azioni">
-                  <button type="button" className="np-link" onClick={() => setModoCliente('nuovo')}>Correggi i dati</button>
+                  {clienteInAnagrafica && (
+                    <button type="button" className="np-link" onClick={() => { setClienteDaModificare(clienteInAnagrafica); setShowAddClient(true); }}>
+                      Modifica la scheda del cliente
+                    </button>
+                  )}
+                  <button type="button" className="np-link" onClick={() => setModoCliente('nuovo')}>
+                    {clienteInAnagrafica ? 'Correggi per questa prenotazione' : 'Correggi i dati'}
+                  </button>
                   <button
                     type="button"
                     className="np-link"
@@ -777,11 +814,19 @@ function BookingForm({
                   )}
                 </div>
                 <p className="np-aiuto">
-                  Codice fiscale e patente non servono adesso: li chiede la consegna, e lì il cliente entra in anagrafica.
+                  {clienteInAnagrafica
+                    ? 'Stai cambiando solo questa prenotazione: la scheda del cliente in anagrafica resta com’è.'
+                    : 'Codice fiscale e patente non servono adesso: li chiede la consegna, e lì il cliente entra in anagrafica.'}
                 </p>
                 <div className="np-cliente-azioni">
                   <button type="button" className="np-link" onClick={() => setModoCliente('cerca')}>← Cerca tra i clienti</button>
-                  <button type="button" className="np-link" onClick={() => setShowAddClient(true)}>Scheda completa in anagrafica</button>
+                  {clienteInAnagrafica ? (
+                    <button type="button" className="np-link" onClick={() => { setClienteDaModificare(clienteInAnagrafica); setShowAddClient(true); }}>
+                      Modifica la scheda del cliente
+                    </button>
+                  ) : (
+                    <button type="button" className="np-link" onClick={() => { setClienteDaModificare(null); setShowAddClient(true); }}>Nuova scheda cliente completa</button>
+                  )}
                 </div>
               </div>
             )}
@@ -1060,9 +1105,10 @@ function BookingForm({
 
       <ClienteFormModal
         isOpen={showAddClient}
+        cliente={clienteDaModificare}
         clienti={clienti}
-        onClose={() => setShowAddClient(false)}
-        onSalva={salvaNuovoCliente}
+        onClose={() => { setShowAddClient(false); setClienteDaModificare(null); }}
+        onSalva={clienteDaModificare ? salvaModificaCliente : salvaNuovoCliente}
         sopra
       />
     </form>

@@ -218,7 +218,7 @@ export async function salvaPrenotazione(dati, originale = null) {
 // dataNascita, luogoNascita, tipoDocumento, documento, nazionalita }.
 // `copiaCartacea`: true se si e' presa copia cartacea dei documenti (si
 // registra chi e quando; serve la presa visione nelle Impostazioni).
-export async function registraConsegna({ prenotazione, scheda, patente, scadenzaPatente, rilascioPatente, codiceFiscale, identita, copiaCartacea, ip, cauzioneBloccata, veicolo }) {
+export async function registraConsegna({ prenotazione, scheda, patente, scadenzaPatente, rilascioPatente, codiceFiscale, identita, copiaCartacea, ip, cauzioneBloccata, veicolo, correzionePatente = false }) {
   const campi = {
     schedaVeicolo: scheda || {},
     consegnataIl: new Date().toISOString(),
@@ -255,6 +255,7 @@ export async function registraConsegna({ prenotazione, scheda, patente, scadenza
     const esito = await aggiornaAnagraficaAllaConsegna(
       { ...prenotazione, ...campi },
       { patente: patentePulita, scadenzaPatente, rilascioPatente: campi.rilascioPatente || '' },
+      { correzionePatente },
     );
     cliente = esito?.esito || null;
     // Il codice interno lega la prenotazione al cliente anche senza codice fiscale.
@@ -271,7 +272,9 @@ export async function registraConsegna({ prenotazione, scheda, patente, scadenza
 }
 
 // Restituisce { esito: 'creato' | 'aggiornato', idCliente } o null.
-async function aggiornaAnagraficaAllaConsegna(prenotazione, documenti) {
+// `correzionePatente`: lo staff ha riscritto la patente (rinnovata o sbagliata): i tre campi
+// della patente sostituiscono quelli della scheda; per il resto si completa solo quello che manca.
+async function aggiornaAnagraficaAllaConsegna(prenotazione, documenti, { correzionePatente = false } = {}) {
   const dati = clienteDaPrenotazione(prenotazione, documenti);
   const senzaCf = senzaCodiceFiscale(dati);
   if (!senzaCf && !/^[A-Z0-9]{16}$/.test(dati.codiceFiscale)) return null;
@@ -295,7 +298,8 @@ async function aggiornaAnagraficaAllaConsegna(prenotazione, documenti) {
   const daCompletare = Object.fromEntries(
     ['patente', 'scadenzaPatente', 'rilascioPatente', 'email', 'telefono',
       ...(senzaCf ? ['dataNascita', 'luogoNascita', 'tipoDocumento', 'documento', 'nazionalita'] : [])]
-      .filter((campo) => dati[campo] && !esistente[campo])
+      .filter((campo) => dati[campo] && (!esistente[campo]
+        || (correzionePatente && ['patente', 'scadenzaPatente', 'rilascioPatente'].includes(campo) && dati[campo] !== esistente[campo])))
       .map((campo) => [campo, dati[campo]])
   );
   if (Object.keys(daCompletare).length > 0) await aggiornaCampiCliente(esistente.id, daCompletare);
