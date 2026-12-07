@@ -5,7 +5,7 @@ import { daAssegnare } from './assegnazioneVeicolo';
 import { prezzoPrenotazione } from './dashboard';
 import { pezziOccupati, preventivoPrenotazione } from './sceltaExtra';
 
-const STATI_NON_OCCUPANTI = ['annullata', 'completata', 'richiesta-sito', 'scaduta', 'pagamento-fallito'];
+const STATI_NON_OCCUPANTI = ['annullata', 'completata', 'richiesta-sito', 'scaduta', 'pagamento-fallito', 'rifiutata'];
 const giorno = (valore) => (valore ? String(valore).slice(0, 10) : '');
 
 // Prenotazione nata sul sito: il prezzo e' quello pagato online oppure, per le

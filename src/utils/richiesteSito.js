@@ -69,10 +69,10 @@ export function preventivoInviato(p) {
   return p?.daPreventivo && typeof t === 'number' ? t : null;
 }
 
-// Tante richieste (Dashboard e Prenotazioni): le prime RICHIESTE_GRANDI restano
-// in grande, le altre vanno in un elenco compatto con filtri e ricerca.
+// Tante richieste (Dashboard e Prenotazioni): le prime RICHIESTE_VISIBILI si
+// vedono sempre, le altre si aprono con filtri e ricerca.
 // `elenco` e' quello di richiesteDaGestire.
-export const RICHIESTE_GRANDI = 1;
+export const RICHIESTE_VISIBILI = 3;
 export const ORE_URGENTE = 3;
 
 const urgente = (r, adessoMs) => !r.scaduta && r.scadeMs !== null && r.scadeMs - adessoMs < ORE_URGENTE * 3600 * 1000;
@@ -227,3 +227,43 @@ export function differenzaListino(testo, listino) {
   if (d === 0) return 'Uguale al listino';
   return d < 0 ? `Sconto di ${euro(-d)} sul listino` : `${euro(d)} in più del listino`;
 }
+
+// A che punto e' una richiesta: si legge a sinistra della riga.
+export function statoRichiesta({ prenotazione, scaduta }) {
+  if (scaduta) return 'scaduta';
+  return preventivoInviato(prenotazione) === null ? 'rispondere' : 'attesa';
+}
+
+// Prima quelle dove tocca allo staff, poi quelle in attesa, poi le scadute.
+// Dentro ogni gruppo resta l'ordine per scadenza di richiesteDaGestire.
+const ORDINE_STATI = { rispondere: 0, attesa: 1, scaduta: 2 };
+export const ordinaPerStato = (elenco) => [...elenco].sort((a, b) => ORDINE_STATI[statoRichiesta(a)] - ORDINE_STATI[statoRichiesta(b)]);
+
+// «1 da rispondere · 2 in attesa · 1 scaduta», nella testata.
+export function riassuntoStati(elenco) {
+  const n = { rispondere: 0, attesa: 0, scaduta: 0 };
+  elenco.forEach((r) => { n[statoRichiesta(r)] += 1; });
+  const soloAttesa = n.attesa === elenco.length;
+  return [
+    n.rispondere > 0 ? `${n.rispondere} da rispondere` : null,
+    n.attesa > 0 ? `${n.attesa} in attesa${soloAttesa ? ' di pagamento' : ''}` : null,
+    n.scaduta > 0 ? `${n.scaduta} ${n.scaduta === 1 ? 'scaduta' : 'scadute'}` : null,
+  ].filter(Boolean).join(' · ');
+}
+
+// «Scaduta oggi», «Scaduta ieri», «Scaduta il 05/12».
+export function scadutaQuando(scadeMs, adessoMs) {
+  if (scadeMs === null || scadeMs === undefined || scadeMs > adessoMs) return 'Scaduta';
+  const giorno = (ms) => new Date(ms).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const ieri = new Date(adessoMs);
+  ieri.setDate(ieri.getDate() - 1);
+  if (giorno(scadeMs) === giorno(adessoMs)) return 'Scaduta oggi';
+  if (giorno(scadeMs) === giorno(ieri.getTime())) return 'Scaduta ieri';
+  return `Scaduta il ${giorno(scadeMs).slice(0, 5)}`;
+}
+
+// «+39 333 000 0000»: a gruppi i cellulari italiani, gli altri come scritti.
+export const telefonoLeggibile = (t) => {
+  const m = String(t).replace(/\s/g, '').match(/^(\+39)?(3\d{2})(\d{3})(\d{3,4})$/);
+  return m ? m.slice(1).filter(Boolean).join(' ') : t;
+};

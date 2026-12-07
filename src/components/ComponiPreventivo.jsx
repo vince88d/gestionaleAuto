@@ -27,7 +27,7 @@ export default function ComponiPreventivo({
         <Dialog.Content className="ric-fin ric-prev">
           <div className="ric-fin-testa">
             <div className="ric-fin-intesta">
-              <Dialog.Title className="ric-fin-titolo ric-prev-titolo">Componi il preventivo</Dialog.Title>
+              <Dialog.Title className="ric-fin-titolo ric-prev-titolo">Prepara il preventivo</Dialog.Title>
               <Dialog.Description className="ric-et">
                 {p.cliente || 'Cliente'}: riceve un link per accettare e pagare online. Fino alla scadenza l'auto resta tenuta.
               </Dialog.Description>

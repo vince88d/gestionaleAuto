@@ -1,11 +1,11 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { CalendarArrowDown, CalendarArrowUp, Car, CarFront, Check, ChevronDown, ChevronUp, CirclePlus, Clock, Gauge, Globe, LockKeyhole, ReceiptEuro, ShieldCheck, TriangleAlert, User, UserPlus, Wallet, X } from 'lucide-react';
+import { CalendarArrowDown, CalendarArrowUp, Car, CarFront, Check, ChevronDown, ChevronRight, ChevronUp, CirclePlus, Clock, Gauge, Globe, LockKeyhole, ReceiptEuro, ShieldCheck, TriangleAlert, User, UserPlus, Wallet, X } from 'lucide-react';
 import { autoLibereRichiesta } from '../utils/autoLibereRichiesta';
 import { statoPatente } from '../utils/neopatentati';
 import { euro } from '../utils/protezioni';
 import { formattaData } from '../utils/scadenze';
-import { contoRichiesta, differenzaListino, giornoMedio, preventivoInviato, tempoRimasto } from '../utils/richiesteSito';
+import { contoRichiesta, differenzaListino, giornoMedio, preventivoInviato, tempoRimasto, telefonoLeggibile } from '../utils/richiesteSito';
 
 // Tutta la richiesta dal sito: chi e', quando, cosa ha scelto con il prezzo di
 // listino, il prezzo da proporre e le tre risposte. Le conferme restano in
@@ -64,12 +64,6 @@ const gruppiConto = (voci) => [
   { titolo: 'Scelto dal cliente sul sito', voci: voci.filter((v) => !['noleggio', 'giovane'].includes(v.chiave)) },
   { titolo: 'Aggiunto in automatico', voci: voci.filter((v) => v.chiave === 'giovane') },
 ].filter((g) => g.voci.length > 0);
-
-// «+39 333 000 0000»: a gruppi i cellulari italiani, gli altri come scritti.
-const telefonoLeggibile = (t) => {
-  const m = String(t).replace(/\s/g, '').match(/^(\+39)?(3\d{2})(\d{3})(\d{3,4})$/);
-  return m ? m.slice(1).filter(Boolean).join(' ') : t;
-};
 
 export default function DettaglioRichiesta({
   richiesta, giorni, veicoli, prenotazioni, holds, adesso, modoKm, prezzo, onPrezzo, onChiudi, onConferma, onPreventivo, onRifiuta,
@@ -227,7 +221,8 @@ export default function DettaglioRichiesta({
             <div className="ric-risposte">
               <button type="button" className="ric-btn ric-btn--no" onClick={() => onRifiuta(p)}>Rifiuta</button>
               <button type="button" className="ric-btn" onClick={() => onPreventivo(p)}>
-                {inviato !== null ? 'Nuovo preventivo' : 'Invia preventivo'}
+                {inviato !== null ? 'Nuovo preventivo' : 'Prepara preventivo'}
+                <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
               <button type="button" className="ric-btn ric-btn--si" onClick={() => onConferma(p)}>Conferma, paga al ritiro</button>
             </div>

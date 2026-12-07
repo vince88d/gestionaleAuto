@@ -10,13 +10,41 @@ const giorno = (valore) => (valore ? String(valore).slice(0, 10) : '');
 // nell'Archivio non servono.
 export const eAnnullamento = (p) => p?.status === 'annullata' && Boolean(p.annullataDa);
 
-// Data dell'annullamento: dal sito arriva come Timestamp di Firestore.
-export function dataAnnullamento(p) {
-  const valore = p?.annullataIl;
+// Dal sito le date arrivano come Timestamp di Firestore, dal gestionale come testo.
+function iso(valore) {
   if (!valore) return '';
   const data = typeof valore.toDate === 'function' ? valore.toDate() : new Date(valore);
   return Number.isNaN(data.getTime()) ? '' : data.toISOString();
 }
+
+export const dataAnnullamento = (p) => iso(p?.annullataIl);
+
+// «Non andate a buon fine»: annullate, rifiutate e richieste scadute. Una
+// richiesta scaduta resta tra quelle da gestire finche' non passa il ritiro.
+export function eNonAndata(p, oggi) {
+  if (eAnnullamento(p) || p?.status === 'rifiutata') return true;
+  return p?.status === 'scaduta' && Boolean(p.richiestaSenzaPagamento) && giorno(p.dataInizio) < oggi;
+}
+
+// Cosa e' successo e quando. tono: 'cliente' | 'no' | 'neutro'.
+export function motivoMancata(p) {
+  if (p.status === 'rifiutata') return { tipo: 'rifiutata', testo: 'Rifiutata da voi', tono: 'no', data: iso(p.rifiutataIl) };
+  if (p.status === 'scaduta') {
+    return p.preventivo
+      ? { tipo: 'preventivo', testo: 'Preventivo non pagato', tono: 'neutro', data: iso(p.scadeIl) }
+      : { tipo: 'scaduta', testo: 'Scaduta senza risposta', tono: 'neutro', data: iso(p.scadeIl) };
+  }
+  return p.annullataDa === 'cliente'
+    ? { tipo: 'cliente', testo: 'Annullata dal cliente', tono: 'cliente', data: dataAnnullamento(p) }
+    : { tipo: 'staff', testo: 'Annullata da voi', tono: 'no', data: dataAnnullamento(p) };
+}
+
+// Il cliente aveva davvero pagato? Una richiesta o un «paga al ritiro» no.
+export const avevaPagato = (p) => p?.pagataOnline === true || Number(p?.rimborsato) > 0 || Number(p?.penaleTrattenuta) > 0
+  || (!p?.richiestaSenzaPagamento && Boolean(p?.paymentIntentId));
+
+// La cifra di cui si parlava: quella del preventivo, se c'era.
+export const importoMancata = (p) => Number(p?.preventivo?.totale) || Number(prezzoPrenotazione(p)) || 0;
 
 // Un noleggio pagato sul sito resta per i conti (e per il pagamento su
 // Stripe): si puo' ripristinare ma non eliminare.
@@ -75,9 +103,12 @@ export function importiArchivio(p) {
 // conclusi il giorno di fine noleggio, per gli annullati il giorno
 // dell'annullamento (o, se manca, quello di inizio).
 export function dataDiRiferimento(p) {
-  if (eAnnullamento(p)) return giorno(dataAnnullamento(p)) || giorno(p.dataInizio);
+  if (['annullata', 'rifiutata', 'scaduta'].includes(p.status)) return giorno(motivoMancata(p).data) || giorno(p.dataInizio);
   return giorno(p.dataFine);
 }
+
+export const ordinaMancate = (prenotazioni = []) =>
+  prenotazioni.slice().sort((a, b) => dataDiRiferimento(b).localeCompare(dataDiRiferimento(a)));
 
 // Anni presenti nell'archivio, dal piu' recente.
 export function anniDisponibili(prenotazioni = []) {
@@ -103,7 +134,7 @@ export function riepilogoConclusi(prenotazioni = []) {
 export function riepilogoAnnullati(prenotazioni = []) {
   return {
     numero: prenotazioni.length,
-    pagato: somma(prenotazioni, 'totale'),
+    pagato: somma(prenotazioni.filter(avevaPagato), 'totale'),
     rimborsato: somma(prenotazioni, 'rimborsato'),
     trattenuto: somma(prenotazioni, 'trattenuto'),
   };
@@ -134,13 +165,13 @@ export function colonneProtezioneExtra(p = {}) {
 export function righeCsv(prenotazioni = [], tipo = 'conclusi') {
   if (tipo === 'annullati') {
     return [
-      ['Cliente', 'Codice fiscale', 'Email', 'Veicolo/Categoria', 'Inizio', 'Fine', 'Annullata il', 'Annullata da', 'Pagato', 'Rimborsato', 'Penale trattenuta'],
+      ['Cliente', 'Codice fiscale', 'Email', 'Telefono', 'Veicolo/Categoria', 'Inizio', 'Fine', 'Cosa è successo', 'Quando', 'Importo', 'Pagato', 'Rimborsato', 'Penale trattenuta'],
       ...prenotazioni.map((p) => {
         const i = importiArchivio(p);
         return [
-          p.cliente, p.codiceFiscale, p.emailCliente, p.veicolo || p.categoria, dataIt(p.dataInizio), dataIt(p.dataFine),
-          dataIt(dataAnnullamento(p)), p.annullataDa === 'cliente' ? 'Cliente' : 'Staff',
-          numeroIt(i.totale), numeroIt(i.rimborsato), numeroIt(i.trattenuto),
+          p.cliente, p.codiceFiscale, p.emailCliente, p.telefono, p.veicolo || p.categoria, dataIt(p.dataInizio), dataIt(p.dataFine),
+          motivoMancata(p).testo, dataIt(motivoMancata(p).data), numeroIt(importoMancata(p)),
+          numeroIt(avevaPagato(p) ? i.totale : 0), numeroIt(i.rimborsato), numeroIt(i.trattenuto),
         ];
       }),
     ];

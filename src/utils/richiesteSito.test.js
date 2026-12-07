@@ -1,6 +1,7 @@
 import {
   richiesteDaGestire, tempoRimasto, leggiPrezzo, ORE_PREVENTIVO, ORE_PREVENTIVO_DEFAULT, scadenzaPreventivo, preventivoInviato,
   contaRichieste, contoRichiesta, differenzaListino, giornoBreve, giornoMedio, filtraRichieste, testoNumeroMenu, titoloConRichieste, richiesteNuove, avvisoNuoveRichieste,
+  ordinaPerStato, riassuntoStati, scadutaQuando, statoRichiesta,
 } from './richiesteSito';
 
 const ORA = Date.parse('2026-10-17T12:00:00Z');
@@ -149,5 +150,25 @@ describe('segnale delle richieste', () => {
     expect(avvisoNuoveRichieste(nuove)).toEqual({ titolo: 'Nuova richiesta dal sito', dettaglio: 'Paolo · Camper · dal 31/10' });
     expect(avvisoNuoveRichieste(elenco).titolo).toBe('3 nuove richieste dal sito');
     expect(avvisoNuoveRichieste([])).toBeNull();
+  });
+});
+
+describe('stato delle richieste nel riquadro', () => {
+  const r = (id, scaduta, totale) => ({ scaduta, scadeMs: 0, prenotazione: { id, ...(totale ? { daPreventivo: true, preventivo: { totale } } : {}) } });
+
+  test('stato, ordine e riassunto', () => {
+    const elenco = [r('s', true), r('a', false, 90), r('n', false), r('s2', true, 50)];
+    expect(elenco.map(statoRichiesta)).toEqual(['scaduta', 'attesa', 'rispondere', 'scaduta']);
+    expect(ordinaPerStato(elenco).map((x) => x.prenotazione.id)).toEqual(['n', 'a', 's', 's2']);
+    expect(riassuntoStati(elenco)).toBe('1 da rispondere · 1 in attesa · 2 scadute');
+    expect(riassuntoStati([r('a', false, 90)])).toBe('1 in attesa di pagamento');
+  });
+
+  test('quando è scaduta', () => {
+    const adesso = new Date(2026, 11, 7, 12, 0).getTime();
+    expect(scadutaQuando(new Date(2026, 11, 7, 9, 0).getTime(), adesso)).toBe('Scaduta oggi');
+    expect(scadutaQuando(new Date(2026, 11, 6, 23, 0).getTime(), adesso)).toBe('Scaduta ieri');
+    expect(scadutaQuando(new Date(2026, 11, 1, 9, 0).getTime(), adesso)).toBe('Scaduta il 01/12');
+    expect(scadutaQuando(null, adesso)).toBe('Scaduta');
   });
 });

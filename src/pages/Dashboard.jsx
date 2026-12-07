@@ -20,6 +20,7 @@ import { autoDaCambiare } from '../utils/cambioAuto';
 import VehicleDetailModal from '../components/VehicleDetailModal';
 import RinnovaScadenzaModal from '../components/RinnovaScadenzaModal';
 import RichiesteSito from '../components/RichiesteSito';
+import AvvisiAnnullamento from '../components/AvvisiAnnullamento';
 import { useAzienda } from '../lib/firestoreAzienda';
 
 const euro = (valore) => `€ ${Number(valore || 0).toLocaleString('it-IT', { maximumFractionDigits: 2 })}`;
@@ -253,6 +254,7 @@ function Dashboard() {
         <h1 className="dash-saluto">{saluto()}</h1>
       </header>
 
+      <AvvisiAnnullamento prenotazioni={tuttePrenotazioni} />
       <RichiesteSito prenotazioni={tuttePrenotazioni} veicoli={veicoli} holds={holds} oggi={oggi} />
 
       <div className="dash-stat">
