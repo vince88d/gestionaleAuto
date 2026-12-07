@@ -1,6 +1,6 @@
 import {
-  richiesteDaGestire, tempoRimasto, sceltaRichiesta, leggiPrezzo, ORE_PREVENTIVO, ORE_PREVENTIVO_DEFAULT, scadenzaPreventivo, preventivoInviato,
-  contaRichieste, filtraRichieste, testoNumeroMenu, titoloConRichieste, richiesteNuove, avvisoNuoveRichieste,
+  richiesteDaGestire, tempoRimasto, leggiPrezzo, ORE_PREVENTIVO, ORE_PREVENTIVO_DEFAULT, scadenzaPreventivo, preventivoInviato,
+  contaRichieste, contoRichiesta, differenzaListino, giornoBreve, giornoMedio, filtraRichieste, testoNumeroMenu, titoloConRichieste, richiesteNuove, avvisoNuoveRichieste,
 } from './richiesteSito';
 
 const ORA = Date.parse('2026-10-17T12:00:00Z');
@@ -32,11 +32,46 @@ describe('tempoRimasto', () => {
   });
 });
 
-describe('sceltaRichiesta', () => {
-  it('protezione ed extra senza prezzi', () => {
-    expect(sceltaRichiesta({ protezione: { tipo: 'totale', prezzo: 72 }, optional: [{ nome: 'Seggiolino', quantita: 2, totale: 48 }, { nome: 'Catene', quantita: 0 }] }))
-      .toBe('Protezione totale · Seggiolino × 2');
-    expect(sceltaRichiesta({})).toBe('');
+describe('contoRichiesta', () => {
+  const p = {
+    totaleNoleggio: 80, totaleListino: 132, protezione: { tipo: 'base', prezzo: 0 },
+    chilometri: { nome: 'Km illimitati', importo: 24, supplementoGiorno: 12 },
+    optional: [{ id: 's', nome: 'Seggiolino', quantita: 1, prezzo: 4, modo: 'giorno', totale: 8 }, { nome: 'Catene', quantita: 0 }],
+    giovaneConducente: { eta: 23, euroGiorno: 10, giorni: 2, importo: 20 },
+  };
+
+  test('una riga per voce, e le righe fanno il totale da listino', () => {
+    const { righe, listino } = contoRichiesta(p, 2);
+    expect(righe.map((r) => r.titolo)).toEqual(['Noleggio', 'Protezione base', 'Km illimitati', 'Seggiolino × 1', 'Giovane conducente']);
+    expect(righe[0].dettaglio).toBe('40 € × 2 giorni');
+    expect(righe[3].dettaglio).toBe('4 € al giorno × 2 giorni');
+    expect(righe[2].dettaglio).toBe('12 € × 2 giorni');
+    expect(righe.reduce((s, r) => s + r.importo, 0)).toBe(listino);
+  });
+
+  test('senza prezzo al giorno il listino è da decidere', () => {
+    expect(contoRichiesta({ totaleNoleggio: 0, totaleListino: 8 }, 2).listino).toBeNull();
+    expect(contoRichiesta({}, 0).righe).toHaveLength(1);
+  });
+
+  test('i km dichiarati senza importo sono da decidere', () => {
+    const km = contoRichiesta({ chilometri: { nome: '900 km dichiarati', kmDichiarati: 900, importo: 0 } }, 2).righe[1];
+    expect(km.importo).toBeNull();
+  });
+
+  test('i km di un pacchetto dicono quanti sono inclusi e quanto costa andare oltre', () => {
+    const km = contoRichiesta({ chilometri: { nome: '200 km al giorno', kmInclusi: 400, euroKmInPiu: 0.25, importo: 0 } }, 2).righe[1];
+    expect(km.dettaglio).toBe('compresi nel prezzo · 400 km inclusi · oltre, 0,25 € al km');
+  });
+
+  test('differenza dal listino e date', () => {
+    expect(differenzaListino('132', 132)).toBe('Uguale al listino');
+    expect(differenzaListino('120,50', 132)).toBe('Sconto di 11,5 € sul listino');
+    expect(differenzaListino('140', 132)).toBe('8 € in più del listino');
+    expect(differenzaListino('', 132)).toBe('Scrivi un prezzo');
+    expect(differenzaListino('90', null)).toBe('');
+    expect(giornoBreve('2026-12-07')).toBe('lun 07/12');
+    expect(giornoMedio('2026-12-10')).toBe('gio 10 dic');
   });
 });
 

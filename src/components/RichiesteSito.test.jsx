@@ -10,11 +10,14 @@ jest.mock('../lib/richiesteSito', () => ({
   messaggioErroreRichiesta: () => 'errore',
 }));
 
+const apri = (nome = 'Mario Rossi') => fireEvent.click(screen.getByRole('button', { name: `Dettagli della richiesta di ${nome}` }));
+
 const tra = (ore) => ({ toMillis: () => Date.now() + ore * 3600e3 });
 const richiesta = {
   id: 'r1', cliente: 'Mario Rossi', telefono: '333 123 4567', categoria: 'SUV',
   dataInizio: '2099-10-24', oraInizio: '09:00', dataFine: '2099-10-27', oraFine: '18:00',
-  protezione: { tipo: 'totale', prezzo: 72 }, optional: [{ nome: 'Seggiolino', quantita: 1, totale: 24 }],
+  protezione: { tipo: 'totale', prezzo: 72, danni: 0, furto: 300, cauzione: 500 }, optional: [{ nome: 'Seggiolino', quantita: 1, totale: 24 }],
+  totaleNoleggio: 165,
   status: 'richiesta-sito', richiestaSenzaPagamento: true, scadeIl: tra(2), totaleListino: 261,
 };
 
@@ -23,89 +26,112 @@ test('non mostra niente senza richieste', () => {
   expect(container).toBeEmptyDOMElement();
 });
 
-test('mostra la richiesta con telefono e scadenza, e la conferma con il prezzo concordato', async () => {
+test('il riquadro mostra solo le informazioni principali e il pulsante Dettagli', () => {
   render(<RichiesteSito prenotazioni={[richiesta]} oggi="2026-10-17" />);
   expect(screen.getByText('Mario Rossi')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /333 123 4567/ })).toHaveAttribute('href', 'tel:3331234567');
   expect(screen.getByText(/Scade tra 1 ora|Scade tra 2 ore/)).toBeInTheDocument();
-  expect(screen.getByText(/Protezione totale · Seggiolino/)).toBeInTheDocument();
+  expect(screen.getByText('4 giorni')).toBeInTheDocument();
+  expect(screen.getByText('261 €')).toBeInTheDocument();
+  expect(screen.queryByText(/Seggiolino/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Conferma|Rifiuta|preventivo/i })).not.toBeInTheDocument();
+});
 
-  fireEvent.click(screen.getByRole('button', { name: /Conferma/ }));
-  const prezzo = screen.getByLabelText('Prezzo concordato');
+test('Dettagli mostra il conto e le auto libere, e conferma con il prezzo scritto li\'', async () => {
+  const veicoli = [{ targa: 'AA111AA', marca: 'Fiat', modello: '500X', categoria: 'SUV' }];
+  render(<RichiesteSito prenotazioni={[richiesta]} veicoli={veicoli} oggi="2026-10-17" />);
+  apri();
+  expect(screen.getByText('Seggiolino × 1')).toBeInTheDocument();
+  expect(screen.getByText('Protezione totale')).toBeInTheDocument();
+  expect(screen.getByText('Fiat 500X')).toBeInTheDocument();
+  expect(screen.getByText('AA111AA')).toBeInTheDocument();
+  expect(screen.getByText('1 auto disponibile')).toBeInTheDocument();
+  const prezzo = screen.getByLabelText('Il tuo prezzo');
   expect(prezzo.value).toBe('261');
-  expect(screen.getByText(/Da listino sarebbe 261 €/)).toBeInTheDocument();
   fireEvent.change(prezzo, { target: { value: '230' } });
+  expect(screen.getByText('Sconto di 31 € sul listino')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /Conferma, paga al ritiro/ }));
+  expect(screen.getByLabelText('Prezzo concordato').value).toBe('230');
   fireEvent.click(screen.getByRole('button', { name: 'Conferma e avvisa il cliente' }));
   await waitFor(() => expect(mockConferma).toHaveBeenCalledWith('r1', 230));
 });
 
+test('annullando una conferma si torna ai Dettagli con il prezzo scritto', () => {
+  render(<RichiesteSito prenotazioni={[richiesta]} oggi="2026-10-17" />);
+  apri();
+  fireEvent.change(screen.getByLabelText('Il tuo prezzo'), { target: { value: '200' } });
+  fireEvent.click(screen.getByRole('button', { name: /Invia preventivo/ }));
+  expect(screen.getByLabelText('Prezzo concordato (tutto compreso)').value).toBe('200');
+  fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
+  expect(screen.getByLabelText('Il tuo prezzo').value).toBe('200');
+});
+
 test('senza un prezzo valido non conferma', () => {
   render(<RichiesteSito prenotazioni={[richiesta]} oggi="2026-10-17" />);
-  fireEvent.click(screen.getByRole('button', { name: /Conferma/ }));
-  fireEvent.change(screen.getByLabelText('Prezzo concordato'), { target: { value: 'boh' } });
+  apri();
+  fireEvent.change(screen.getByLabelText('Il tuo prezzo'), { target: { value: 'boh' } });
+  fireEvent.click(screen.getByRole('button', { name: /Conferma, paga al ritiro/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Conferma e avvisa il cliente' }));
   expect(screen.getByRole('alert')).toHaveTextContent(/Scrivi il prezzo/);
   expect(mockConferma).not.toHaveBeenCalled();
 });
 
-test('rifiuta dopo la conferma', async () => {
+test('rifiuta dai Dettagli, dopo la conferma', async () => {
   render(<RichiesteSito prenotazioni={[richiesta]} oggi="2026-10-17" />);
+  apri();
   fireEvent.click(screen.getByRole('button', { name: /Rifiuta/ }));
   expect(screen.getByText(/il cliente riceve un'email gentile/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Sì, rifiuta' }));
   await waitFor(() => expect(mockRifiuta).toHaveBeenCalledWith('r1'));
 });
 
+test('km scritti dal cliente e categoria senza tariffa: il prezzo lo scrive lo staff', () => {
+  const senza = { ...richiesta, totaleNoleggio: 0, totaleListino: 0, optional: [], chilometri: { nome: '900 km dichiarati', kmDichiarati: 900, importo: 0 } };
+  render(<RichiesteSito prenotazioni={[senza]} oggi="2026-10-17" />);
+  expect(screen.getByText('prezzo da decidere')).toBeInTheDocument();
+  apri();
+  expect(screen.getByLabelText('Il tuo prezzo').value).toBe('');
+  expect(screen.getByText(/non comprende i km dichiarati/)).toBeInTheDocument();
+});
+
 describe('tante richieste', () => {
   const molte = Array.from({ length: 50 }, (_, i) => ({
     ...richiesta, id: `m${i}`, cliente: `Cliente ${i}`, telefono: `333 000 ${String(i).padStart(4, '0')}`, scadeIl: tra(1 + i * 0.4),
   }));
+  const bottoni = () => screen.getAllByRole('button', { name: /^Dettagli della richiesta di/ });
 
-  test('mostra in grande solo le prime 3 e un link per le altre con l\'avviso delle urgenti', () => {
+  test('mostra in grande solo la più urgente e un link per le altre', () => {
     render(<RichiesteSito prenotazioni={molte} oggi="2026-10-17" />);
-    expect(screen.getAllByRole('button', { name: /Conferma, paga al ritiro/ })).toHaveLength(3);
-    const link = screen.getByRole('button', { name: /Mostra le altre 47/ });
+    expect(bottoni()).toHaveLength(1);
+    const link = screen.getByRole('button', { name: /Mostra le altre 49/ });
     expect(link).toHaveTextContent(/scadono entro 3 ore/);
-    expect(screen.queryByRole('region', { name: /Altre 47 richieste/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /Altre 49 richieste/ })).not.toBeInTheDocument();
   });
 
   test('apre le altre in un riquadro scorrevole, le filtra e le cerca', () => {
     render(<RichiesteSito prenotazioni={molte} oggi="2026-10-17" />);
-    fireEvent.click(screen.getByRole('button', { name: /Mostra le altre 47/ }));
-    expect(screen.getByRole('region', { name: /Altre 47 richieste/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /^Apri la richiesta di/ })).toHaveLength(47);
+    fireEvent.click(screen.getByRole('button', { name: /Mostra le altre 49/ }));
+    expect(screen.getByRole('region', { name: /Altre 49 richieste/ })).toBeInTheDocument();
+    expect(bottoni()).toHaveLength(50);
 
     fireEvent.click(screen.getByRole('button', { name: /Scadono entro 3 ore/ }));
-    const urgenti = screen.getAllByRole('button', { name: /^Apri la richiesta di/ }).length;
-    expect(urgenti).toBeGreaterThan(0);
-    expect(urgenti).toBeLessThan(47);
+    expect(bottoni().length).toBeGreaterThan(1);
+    expect(bottoni().length).toBeLessThan(50);
 
     fireEvent.click(screen.getByRole('button', { name: /^Tutte/ }));
     fireEvent.change(screen.getByLabelText('Cerca tra le altre richieste'), { target: { value: 'Cliente 30' } });
-    expect(screen.getAllByRole('button', { name: /^Apri la richiesta di/ })).toHaveLength(1);
+    expect(bottoni()).toHaveLength(2);
     fireEvent.change(screen.getByLabelText('Cerca tra le altre richieste'), { target: { value: 'zzz' } });
     expect(screen.getByText('Nessuna richiesta corrisponde.')).toBeInTheDocument();
-  });
-
-  test('un clic su una riga compatta la apre in grande; «Mostra meno» richiude', () => {
-    render(<RichiesteSito prenotazioni={molte} oggi="2026-10-17" />);
-    fireEvent.click(screen.getByRole('button', { name: /Mostra le altre 47/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Apri la richiesta di Cliente 10' }));
-    expect(screen.getAllByRole('button', { name: /Conferma, paga al ritiro/ })).toHaveLength(4);
     fireEvent.click(screen.getByRole('button', { name: 'Mostra meno' }));
-    expect(screen.getAllByRole('button', { name: /Conferma, paga al ritiro/ })).toHaveLength(3);
+    expect(bottoni()).toHaveLength(1);
   });
 
-  test('con 3 richieste o meno non cambia niente', () => {
-    render(<RichiesteSito prenotazioni={molte.slice(0, 3)} oggi="2026-10-17" />);
-    expect(screen.getAllByRole('button', { name: /Conferma, paga al ritiro/ })).toHaveLength(3);
-    expect(screen.queryByRole('button', { name: /Mostra le altre/ })).not.toBeInTheDocument();
+  test('anche da una riga compatta si aprono i Dettagli', () => {
+    render(<RichiesteSito prenotazioni={molte} oggi="2026-10-17" />);
+    fireEvent.click(screen.getByRole('button', { name: /Mostra le altre 49/ }));
+    apri('Cliente 10');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Richiesta di noleggio dal sitoCliente 10');
   });
-});
-
-test('con grandi=1 (Dashboard) resta in grande solo la più urgente', () => {
-  const tre = [0, 1, 2].map((i) => ({ ...richiesta, id: `d${i}`, cliente: `Cliente ${i}`, scadeIl: tra(5 + i) }));
-  render(<RichiesteSito prenotazioni={tre} oggi="2026-10-17" grandi={1} />);
-  expect(screen.getAllByRole('button', { name: /Conferma, paga al ritiro/ })).toHaveLength(1);
-  expect(screen.getByRole('button', { name: /Mostra le altre 2/ })).toBeInTheDocument();
 });
