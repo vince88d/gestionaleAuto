@@ -24,7 +24,7 @@ const PRENOTAZIONI_COLLECTION = 'prenotazioni';
 //
 // Non filtrare invece qui in readPrenotazioni(): lo stato Redux deve avere
 // tutte le prenotazioni, ogni pagina filtra quello che mostra.
-export const STATI_PRENOTAZIONE_NON_CONFERMATE = ['richiesta-sito', 'scaduta', 'pagamento-fallito'];
+export const STATI_PRENOTAZIONE_NON_CONFERMATE = ['richiesta-sito', 'scaduta', 'pagamento-fallito', 'rifiutata'];
 
 // Le prenotazioni annullate (con l'eventuale rimborso già fatto) restano in
 // Firestore come storico, ma non compaiono nelle liste di lavoro dello staff.

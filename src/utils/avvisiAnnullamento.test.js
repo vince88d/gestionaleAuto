@@ -52,3 +52,11 @@ test('«pagato» conta solo chi aveva pagato davvero', () => {
   expect(avevaPagato(ritiro)).toBe(false);
   expect(riepilogoAnnullati([paga, ritiro])).toEqual({ numero: 2, pagato: 100, rimborsato: 100, trattenuto: 0 });
 });
+
+test('una richiesta rifiutata non è una prenotazione e non occupa auto', () => {
+  const { occupantiTranne } = require('./regolePrenotazione');
+  const rifiutata = { id: 'r', status: 'rifiutata', targa: 'AA111AA' };
+  expect(occupantiTranne([rifiutata], 'x')).toEqual([]);
+  const { isPrenotazioneVisibile } = jest.requireActual('../lib/firestorePrenotazioni');
+  expect(isPrenotazioneVisibile(rifiutata)).toBe(false);
+});

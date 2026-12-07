@@ -33,7 +33,7 @@ export function testiAvviso(p, adessoMs, euro) {
   return {
     titolo: `${p.cliente || 'Un cliente'} ha annullato la ${richiesta ? 'richiesta' : 'prenotazione'}`,
     riga: [
-      p.veicolo || p.categoria,
+      (p.targa && p.veicolo) || p.categoria,
       p.dataInizio && `ritiro ${giornoMedio(p.dataInizio)}${p.oraInizio ? ` alle ${p.oraInizio}` : ''}`,
       `annullata ${quandoAnnullata(dataAnnullamento(p), adessoMs)}`,
     ].filter(Boolean).join(' · '),
