@@ -8,7 +8,7 @@
 .ric-riassunto { font-size: 14px; font-weight: 600; }
 .ric-testa .aiuto { margin-left: auto; }
 .ric-riga {
-  display: grid; grid-template-columns: 204px minmax(140px, 1fr) 336px 80px 164px;
+  display: grid; grid-template-columns: 204px minmax(140px, 1fr) minmax(200px, 336px) 80px 164px;
   align-items: center; column-gap: 12px; padding-right: 16px; border-top: 1px solid #e3e8ee; background: #fff;
 }
 .ric-righe > .ric-riga:first-child, .ric-scorri > .ric-riga:first-child { border-top: 0; }
@@ -58,23 +58,23 @@
 .ric-seg-voce--on { background: #1a6fb0; color: #fff; }
 
 /* Tante richieste: le altre in un riquadro con scroll. */
-.ric-mostra { align-self: stretch; text-align: left; min-height: 44px; border-top: 1px solid #e3e8ee !important; padding: 8px 16px; border: 0; background: none; color: #1f6fb2; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.ric-mostra { align-self: stretch; text-align: left; min-height: 44px; border-top: 1px solid #e3e8ee !important; padding: 8px 16px; border: 0; background: none; color: #1a6fb0; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 .ric-mostra:hover { text-decoration: underline; }
 .ric-mostra-avviso { color: #a93226; }
-.ric-altre-titolo { padding: 12px 16px 0; border-top: 1px solid #e3e8ee; font-size: 15.5px; font-weight: 800; color: #0f3d63; }
-.ric-altre-titolo span { font-size: 13.5px; font-weight: 600; color: #5d6b79; }
+.ric-altre-titolo { padding: 12px 16px 0; border-top: 1px solid #e3e8ee; font-size: 16px; font-weight: 700; color: #12314f; }
+.ric-altre-titolo span { font-size: 14px; font-weight: 600; color: #5d6b79; }
 .ric-strumenti { padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ric-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 13px; border: 1.5px solid #c5ced8; border-radius: 999px; background: #fff; color: #334155; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.ric-chip b { padding: 1px 8px; border-radius: 999px; background: #eef1f5; font-size: 12.5px; }
+.ric-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1.5px solid #c5ced8; border-radius: 999px; background: #fff; color: #334155; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.ric-chip b { padding: 1px 8px; border-radius: 999px; background: #eef1f5; font-size: 14px; }
 .ric-chip--rosso { color: #a93226; border-color: #e5b3ad; }
 .ric-chip--on { background: #1a6fb0; border-color: #1a6fb0; color: #fff; }
 .ric-chip--on b { background: rgba(255, 255, 255, 0.25); color: #fff; }
-.ric-cerca { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; min-width: 240px; margin-left: auto; padding: 0 12px; border: 1.5px solid #c5ced8; border-radius: 9px; background: #fff; color: #5d6b79; }
+.ric-cerca { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 240px; margin-left: auto; padding: 0 12px; border: 1.5px solid #c5ced8; border-radius: 9px; background: #fff; color: #5d6b79; }
 .ric-cerca:focus-within { border-color: #1a6fb0; box-shadow: 0 0 0 3px #d6e8f7; }
 .ric-cerca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: #1f2d3a; }
 .ric-scorri { max-height: 392px; overflow-y: auto; border-top: 1px solid #e3e8ee; }
 .ric-scorri:focus-visible { outline: 3px solid #9cc3e3; outline-offset: -3px; }
-.ric-nessuna { margin: 8px; color: #5d6b79; font-size: 14.5px; }
+.ric-nessuna { margin: 8px 16px; color: #455364; font-size: 14px; }
 .ric-btn--sm { min-width: 0; min-height: 36px; padding: 6px 12px; font-size: 14px; }
 @media (max-width: 760px) { .ric-cerca { margin-left: 0; width: 100%; } }
 
@@ -85,11 +85,11 @@
 .ric-det-btn--bordo { border: 1px solid #8794a2; background: #fff; color: #1e2a36; }
 .ric-det-btn--bordo:hover { background: #f5f6f8; }
 /* Spazio stretto: lo stato diventa una fascia sopra la riga. */
-@container (max-width: 990px) {
+@container (max-width: 880px) {
   .ric-riga { grid-template-columns: minmax(150px, 1fr) minmax(180px, 1.2fr) 80px 164px; padding: 0 16px; }
   .ric-stato { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 12px; margin: 0 -16px; padding: 8px 12px; }
 }
-@container (max-width: 640px) {
+@container (max-width: 660px) {
   .ric-riga { grid-template-columns: 1fr; }
   .ric-soldi { flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 8px; }
 }
