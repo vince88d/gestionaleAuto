@@ -20,6 +20,8 @@ le rimaneggiamo, non tutte insieme.
 | `--attenzione` / `--attenzione-sfondo` | `#7a5000` / `#fff4db` | scadenze, cose da controllare |
 | `--errore` / `--errore-sfondo` | `#a93226` / `#fdecea` | rifiuti, blocchi, niente auto |
 
+- **Ritiro e riconsegna** hanno un colore proprio, sull'icona del calendario: viola `#6b3fa0` e
+  arancio `#b4530a`. Non si usano per altro.
 - **Un solo colore primario.** Verde, giallo e rosso dicono uno stato, non decorano.
 - Lo stato non si capisce mai dal solo colore: c'è sempre anche una scritta.
 - Tutte le coppie testo/sfondo qui sopra superano il contrasto 4,5:1.

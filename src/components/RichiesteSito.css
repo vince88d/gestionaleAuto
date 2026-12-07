@@ -98,6 +98,7 @@
   --testo: #1e2a36; --testo-2: #5d6b79; --sfondo-2: #f5f6f8; --linea: #e3e8ee; --bordo-campo: #8794a2;
   --primario: #1a6fb0; --primario-su: #14598d; --ok: #176b40; --ok-sfondo: #e7f5ec;
   --attenzione: #7a5000; --attenzione-sfondo: #fff4db; --errore: #a93226; --errore-sfondo: #fdecea;
+  --ritiro: #6b3fa0; --riconsegna: #b4530a;
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10000;
   display: flex; flex-direction: column; width: min(1180px, 94vw); height: min(820px, 92vh); overflow: hidden;
   border-radius: 12px; background: #fff; color: var(--testo); font-size: 16px; line-height: 1.5;
@@ -127,10 +128,13 @@
 .ric-giorno > span:last-child { display: block; font-size: 18px; font-weight: 600; }
 .ric-giorno .ric-et { display: flex; align-items: center; gap: 8px; color: var(--testo); font-size: 18px; font-weight: 700; }
 .ric-giorno:last-child .ric-et { justify-content: flex-end; }
+/* Un colore per calendario, ripreso dal pallino sulla linea. */
+.ric-giorno .ric-et svg { width: 30px; height: 30px; padding: 6px; flex: none; border-radius: 8px; background: var(--ritiro); color: #fff; }
+.ric-giorno:last-child .ric-et svg { background: var(--riconsegna); }
 .ric-durata { display: flex; align-items: center; gap: 8px; color: var(--testo-2); font-weight: 600; white-space: nowrap; }
 .ric-durata::before, .ric-durata::after { content: ''; flex: 1; min-width: 16px; height: 8px; }
-.ric-durata::before { background: radial-gradient(circle at 4px 4px, var(--testo) 4px, transparent 4.5px), linear-gradient(var(--bordo-campo), var(--bordo-campo)) 8px 3px / 100% 2px no-repeat; }
-.ric-durata::after { background: radial-gradient(circle at calc(100% - 4px) 4px, var(--testo) 4px, transparent 4.5px), linear-gradient(var(--bordo-campo), var(--bordo-campo)) -8px 3px / 100% 2px no-repeat; }
+.ric-durata::before { background: radial-gradient(circle at 4px 4px, var(--ritiro) 4px, transparent 4.5px), linear-gradient(var(--bordo-campo), var(--bordo-campo)) 8px 3px / 100% 2px no-repeat; }
+.ric-durata::after { background: radial-gradient(circle at calc(100% - 4px) 4px, var(--riconsegna) 4px, transparent 4.5px), linear-gradient(var(--bordo-campo), var(--bordo-campo)) -8px 3px / 100% 2px no-repeat; }
 /* Auto disponibili: fascia verde con un pulsante vero per vederle. */
 .ric-libere { padding: 0 16px; border-top: 1.5px solid #9fd0b2; background: var(--ok-sfondo); }
 .ric-libere summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 52px; cursor: pointer; list-style: none; }
