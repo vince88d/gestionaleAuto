@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Check, Clock, Copy, Inbox, Info, Mail, Phone, Search, X } from 'lucide-react';
+import { Car, ChevronRight, Clock, Copy, Inbox, Info, Mail, MessageSquare, Phone, Search, TriangleAlert } from 'lucide-react';
+import DettaglioRichiesta from './DettaglioRichiesta';
 import ConfirmDialog from './ConfirmDialog';
 import Aiuto from './Aiuto';
-import { dataEOra } from '../utils/scadenze';
+import { calcolaGiorniNoleggio } from '../utils/giorniNoleggio';
 import { euro } from '../utils/protezioni';
 import {
-  contaRichieste, filtraRichieste, RICHIESTE_GRANDI,
-  leggiPrezzo, ORE_PREVENTIVO, ORE_PREVENTIVO_DEFAULT, preventivoInviato, richiesteDaGestire, scadenzaPreventivo, sceltaRichiesta, tempoRimasto,
+  contaRichieste, contoRichiesta, filtraRichieste, giornoBreve, RICHIESTE_GRANDI,
+  leggiPrezzo, ORE_PREVENTIVO, ORE_PREVENTIVO_DEFAULT, preventivoInviato, richiesteDaGestire, scadenzaPreventivo, tempoRimasto,
 } from '../utils/richiesteSito';
 import { confermaRichiestaSito, inviaPreventivoRichiesta, messaggioErroreRichiesta, rifiutaRichiestaSito } from '../lib/richiesteSito';
 import './BookingModal.css';
@@ -19,9 +20,10 @@ import './RichiesteSito.css';
 // richiesta tiene l'auto per 24 ore: il tempo rimasto si vede.
 // Non mostra nulla se non ce ne sono.
 // Mockup: formiarent-documenti/mockup/gestionale-aiuti-e-richieste.html (parte C)
-// grandi: quante richieste restano in grande (le altre vanno nell'elenco compatto);
-// la Dashboard ne mostra 1 per non coprire il resto.
-export default function RichiesteSito({ prenotazioni, oggi, grandi: quanteGrandi = RICHIESTE_GRANDI }) {
+// La piu' urgente sta in grande, le altre nell'elenco compatto. Da ogni
+// richiesta un solo pulsante, «Dettagli»: la' si fa il prezzo e si risponde.
+// Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli.html
+export default function RichiesteSito({ prenotazioni, veicoli, oggi }) {
   // Si aggiorna ogni minuto per il conto alla rovescia.
   const [adesso, setAdesso] = useState(() => Date.now());
   useEffect(() => {
@@ -40,17 +42,19 @@ export default function RichiesteSito({ prenotazioni, oggi, grandi: quanteGrandi
   const [daRifiutare, setDaRifiutare] = useState(null);
   const [inCorso, setInCorso] = useState(false);
   const [errore, setErrore] = useState(null);
-  // Tante richieste: le prime restano grandi, le altre sono in un elenco compatto
-  // che si apre con «Mostra le altre» (filtri, ricerca, clic su una riga = in grande).
+  // Finestra «Dettagli»: quale richiesta e il prezzo che si sta scrivendo.
+  const [dettaglioId, setDettaglioId] = useState(null);
+  const [prezzoScheda, setPrezzoScheda] = useState('');
+  // Tante richieste: la prima resta grande, le altre sono in un elenco compatto
+  // che si apre con «Mostra le altre» (filtri e ricerca).
   const [altreAperte, setAltreAperte] = useState(false);
   const [filtro, setFiltro] = useState('tutte');
   const [cerca, setCerca] = useState('');
-  const [inGrande, setInGrande] = useState(null);
 
   if (richieste.length === 0) return null;
 
-  const grandi = richieste.slice(0, quanteGrandi);
-  const altre = richieste.slice(quanteGrandi);
+  const grandi = richieste.slice(0, RICHIESTE_GRANDI);
+  const altre = richieste.slice(RICHIESTE_GRANDI);
   const conto = contaRichieste(altre, adesso);
   const altreFiltrate = filtraRichieste(altre, filtro, cerca, adesso);
   const FILTRI = [
@@ -63,15 +67,23 @@ export default function RichiesteSito({ prenotazioni, oggi, grandi: quanteGrandi
     conto.scadute > 0 ? `${conto.scadute} ${conto.scadute === 1 ? 'già scaduta' : 'già scadute'}` : null,
   ].filter(Boolean).join(', ');
   const ggmm = (d) => `${String(d || '').slice(8, 10)}/${String(d || '').slice(5, 7)}`;
+  const giorniDi = (p) => calcolaGiorniNoleggio(p.dataInizio, p.dataFine, p.oraInizio, p.oraFine, p.tolleranzaMinuti);
+  const dettaglio = richieste.find((r) => r.prenotazione.id === dettaglioId) || null;
+  const apriDettagli = (p) => {
+    const { listino } = contoRichiesta(p, giorniDi(p));
+    const proposto = preventivoInviato(p) ?? listino;
+    setPrezzoScheda(proposto === null ? '' : String(proposto).replace('.', ','));
+    setDettaglioId(p.id);
+  };
 
   const apriConferma = (p) => {
     setDaConfermare(p);
-    setPrezzo(typeof p.totaleListino === 'number' && p.totaleListino > 0 ? String(p.totaleListino).replace('.', ',') : '');
+    setPrezzo(prezzoScheda);
     setErrore(null);
   };
   const apriPreventivo = (p) => {
     setDaPreventivare(p);
-    setPrezzo(typeof p.totaleListino === 'number' && p.totaleListino > 0 ? String(p.totaleListino).replace('.', ',') : '');
+    setPrezzo(prezzoScheda);
     setOre(ORE_PREVENTIVO_DEFAULT);
     setEsitoPreventivo(null);
     setLinkCopiato(false);
@@ -90,6 +102,7 @@ export default function RichiesteSito({ prenotazioni, oggi, grandi: quanteGrandi
         try { await navigator.clipboard.writeText(esito.link); copiato = true; } catch { copiato = false; }
       }
       setLinkCopiato(copiato);
+      setDettaglioId(null);
       setEsitoPreventivo({ ...esito, inviaEmail });
     } catch (err) {
       setErrore(messaggioErroreRichiesta(err));
@@ -104,6 +117,7 @@ export default function RichiesteSito({ prenotazioni, oggi, grandi: quanteGrandi
     setErrore(null);
     try {
       await confermaRichiestaSito(daConfermare.id, totale);
+      setDettaglioId(null);
       setDaConfermare(null);
     } catch (err) {
       setErrore(messaggioErroreRichiesta(err));
@@ -115,6 +129,7 @@ export default function RichiesteSito({ prenotazioni, oggi, grandi: quanteGrandi
     setInCorso(true);
     try {
       await rifiutaRichiestaSito(daRifiutare.id);
+      setDettaglioId(null);
       setDaRifiutare(null);
     } catch (err) {
       window.alert(messaggioErroreRichiesta(err));
@@ -123,62 +138,75 @@ export default function RichiesteSito({ prenotazioni, oggi, grandi: quanteGrandi
     }
   };
 
+  // La richiesta in grande: solo le informazioni per capire chi e' e quando.
   const riga = ({ prenotazione: p, scadeMs, scaduta }) => {
-    const tempo = scaduta ? { testo: 'Scaduta: conferma solo se l\'auto è ancora libera', urgente: true } : tempoRimasto(scadeMs, adesso);
-    const scelta = sceltaRichiesta(p);
+    const tempo = scaduta ? { testo: 'Scaduta', urgente: true } : tempoRimasto(scadeMs, adesso);
     const inviato = preventivoInviato(p);
+    const giorni = giorniDi(p);
+    const { listino } = contoRichiesta(p, giorni);
     return (
-      <div key={p.id} className="ric-riga">
-        <div className="ric-testi">
+      <article key={p.id} className="ric-scheda">
+        <div className="ric-scheda-testa">
           <span className="ric-nome">{p.cliente || 'Cliente'}</span>
-          <span className="ric-det">
-            <b>{p.categoria || '—'}</b> · dal <b>{dataEOra(p.dataInizio, p.oraInizio)}</b> al <b>{dataEOra(p.dataFine, p.oraFine)}</b>
-            {scelta && <> · {scelta}</>}
+          <span className={`ric-tempo ${tempo.urgente ? 'ric-tempo--urgente' : ''}`}>
+            <Clock size={15} aria-hidden="true" /> {tempo.testo}
           </span>
-          {p.note && <span className="ric-det">Note: «{p.note}»</span>}
-          {p.telefono && (
+        </div>
+        <dl className="ric-date">
+          <div><dt>Ritiro</dt><dd>{giornoBreve(p.dataInizio)}{p.oraInizio && <span>ore {p.oraInizio}</span>}</dd></div>
+          <div><dt>Riconsegna</dt><dd>{giornoBreve(p.dataFine)}{p.oraFine && <span>ore {p.oraFine}</span>}</dd></div>
+          <div><dt>Durata</dt><dd>{giorni > 0 ? `${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}` : '—'}</dd></div>
+        </dl>
+        <p className="ric-auto">
+          <Car size={20} aria-hidden="true" /> <b>{p.categoria || '—'}</b>
+          <span className="ric-listino">{listino === null ? 'prezzo da decidere' : <>da listino <b>{euro(listino)}</b></>}</span>
+        </p>
+        {scaduta && (
+          <p className="ric-segnale ric-segnale--errore">
+            <TriangleAlert size={17} aria-hidden="true" /> <span><b>Richiesta scaduta:</b> conferma solo se l'auto è ancora libera.</span>
+          </p>
+        )}
+        {!scaduta && inviato !== null && (
+          <p className="ric-segnale ric-segnale--attesa">
+            <Mail size={17} aria-hidden="true" /> <span><b>Preventivo di {euro(inviato)} inviato.</b> In attesa che il cliente paghi.</span>
+          </p>
+        )}
+        {p.note && (
+          <p className="ric-segnale ric-segnale--info">
+            <MessageSquare size={17} aria-hidden="true" /> <span>Ha scritto una nota: la trovi nei dettagli.</span>
+          </p>
+        )}
+        <div className="ric-scheda-piede">
+          {p.telefono ? (
             <a className="ric-tel" href={`tel:${String(p.telefono).replace(/\s/g, '')}`}>
               <Phone size={18} aria-hidden="true" /> {p.telefono}
             </a>
-          )}
-          <span className={`ric-tempo ${tempo.urgente ? 'ric-tempo--urgente' : ''}`}>
-            <Clock size={15} aria-hidden="true" /> {inviato !== null && !scaduta ? `Preventivo di ${euro(inviato)} inviato · ` : ''}{tempo.testo}
-          </span>
-        </div>
-        <div className="ric-azioni">
-          <button type="button" className="ric-btn ric-btn--si" onClick={() => apriConferma(p)}>
-            <Check size={18} aria-hidden="true" /> Conferma, paga al ritiro
-          </button>
-          <button type="button" className="ric-btn ric-btn--prev" onClick={() => apriPreventivo(p)}>
-            <Mail size={18} aria-hidden="true" /> {inviato !== null ? 'Nuovo preventivo con link' : 'Invia preventivo con link'}
-          </button>
-          <button type="button" className="ric-btn ric-btn--no" onClick={() => setDaRifiutare(p)}>
-            <X size={18} aria-hidden="true" /> Rifiuta
+          ) : <span />}
+          <button type="button" className="ric-det-btn" aria-label={`Dettagli della richiesta di ${p.cliente || 'cliente'}`} onClick={() => apriDettagli(p)}>
+            Dettagli <ChevronRight size={18} aria-hidden="true" />
           </button>
         </div>
-      </div>
+      </article>
     );
   };
 
-  // Riga compatta delle richieste dopo le prime: un clic la apre in grande.
+  // Riga compatta delle altre richieste.
   const rigaCompatta = ({ prenotazione: p, scadeMs, scaduta }) => {
     const tempo = scaduta ? { testo: 'Scaduta', urgente: true } : tempoRimasto(scadeMs, adesso);
     const inviato = preventivoInviato(p);
     return (
       <div key={p.id} className="ric-comp">
-        <button type="button" className="ric-comp-testi" onClick={() => setInGrande(p.id)} aria-label={`Apri la richiesta di ${p.cliente || 'cliente'}`}>
+        <div className="ric-comp-testi">
           <span className="ric-comp-nome">{p.cliente || 'Cliente'}</span>
           <span className="ric-comp-det">
             {p.categoria || '—'} · {ggmm(p.dataInizio)} → {ggmm(p.dataFine)}{p.telefono ? ` · ${p.telefono}` : ''}
             {inviato !== null && !scaduta ? ` · preventivo ${euro(inviato)} inviato` : ''}
           </span>
-        </button>
-        <span className={`ric-tempo ${tempo.urgente ? 'ric-tempo--urgente' : ''}`}>{tempo.testo.replace('Scade tra ', '')}</span>
-        <div className="ric-comp-azioni">
-          <button type="button" className="ric-btn ric-btn--si ric-btn--sm" onClick={() => apriConferma(p)}>Conferma</button>
-          <button type="button" className="ric-btn ric-btn--prev ric-btn--sm" onClick={() => apriPreventivo(p)}>Preventivo</button>
-          <button type="button" className="ric-btn ric-btn--no ric-btn--sm" onClick={() => setDaRifiutare(p)}>Rifiuta</button>
         </div>
+        <span className={`ric-tempo ${tempo.urgente ? 'ric-tempo--urgente' : ''}`}>{tempo.testo.replace('Scade tra ', '')}</span>
+        <button type="button" className="ric-det-btn ric-det-btn--sm" aria-label={`Dettagli della richiesta di ${p.cliente || 'cliente'}`} onClick={() => apriDettagli(p)}>
+          Dettagli <ChevronRight size={16} aria-hidden="true" />
+        </button>
       </div>
     );
   };
@@ -191,12 +219,12 @@ export default function RichiesteSito({ prenotazioni, oggi, grandi: quanteGrandi
           Richieste dal sito da confermare <span className="ric-conto">{richieste.length}</span>
         </h2>
         <Aiuto titolo="Cosa sono?" esempio="Se non rispondi entro 24 ore la richiesta scade e l'auto torna libera.">
-          Clienti che dal sito hanno chiesto un'auto. Non hanno pagato e non sanno il prezzo: chiamali, digli il prezzo e conferma.
+          Clienti che dal sito hanno chiesto un'auto. Non hanno pagato e non sanno il prezzo: chiamali, poi apri «Dettagli» per fare il prezzo e rispondere.
         </Aiuto>
       </div>
       <p className="ric-cosa">
         <Info size={18} aria-hidden="true" />
-        <span><b>Cosa fare:</b> chiama il cliente, digli il prezzo, poi premi «Conferma» se accetta o «Rifiuta» se non va bene.</span>
+        <span><b>Cosa fare:</b> chiama il cliente, poi apri «Dettagli» per fare il prezzo e rispondere.</span>
       </p>
 
       {grandi.map(riga)}
@@ -224,11 +252,26 @@ export default function RichiesteSito({ prenotazioni, oggi, grandi: quanteGrandi
           </div>
           <div className="ric-scorri" tabIndex={0} role="region" aria-label={`Altre ${altre.length} richieste, scorri per vederle`}>
             {altreFiltrate.length === 0 && <p className="ric-nessuna">Nessuna richiesta corrisponde.</p>}
-            {altreFiltrate.map((r) => (r.prenotazione.id === inGrande ? riga(r) : rigaCompatta(r)))}
+            {altreFiltrate.map(rigaCompatta)}
           </div>
-          <button type="button" className="ric-mostra" onClick={() => { setAltreAperte(false); setInGrande(null); }}>Mostra meno</button>
+          <button type="button" className="ric-mostra" onClick={() => setAltreAperte(false)}>Mostra meno</button>
         </>
       )}
+
+      {/* Si nasconde mentre e' aperta una conferma: annullando si torna qui. */}
+      <DettaglioRichiesta
+        richiesta={daConfermare || daPreventivare || daRifiutare ? null : dettaglio}
+        giorni={dettaglio ? giorniDi(dettaglio.prenotazione) : 0}
+        veicoli={veicoli}
+        prenotazioni={prenotazioni}
+        adesso={adesso}
+        prezzo={prezzoScheda}
+        onPrezzo={setPrezzoScheda}
+        onChiudi={() => setDettaglioId(null)}
+        onConferma={apriConferma}
+        onPreventivo={apriPreventivo}
+        onRifiuta={setDaRifiutare}
+      />
 
       <Dialog.Root open={daConfermare !== null} onOpenChange={(v) => { if (!v && !inCorso) setDaConfermare(null); }}>
         <Dialog.Portal>

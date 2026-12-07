@@ -2,6 +2,7 @@
 // formiarent/functions/src/richieste.ts): il cliente ha chiesto un'auto senza
 // pagare, l'auto resta tenuta per 24 ore e lo staff lo richiama con il prezzo.
 // Funzioni pure, testate.
+import { euro } from './protezioni';
 
 const millis = (t) => {
   if (!t) return null;
@@ -34,17 +35,6 @@ export function tempoRimasto(scadeMs, adessoMs) {
   if (minuti < 60) return { testo: `Scade tra ${minuti} ${minuti === 1 ? 'minuto' : 'minuti'}`, urgente: true };
   const ore = Math.floor(minuti / 60);
   return { testo: `Scade tra ${ore} ${ore === 1 ? 'ora' : 'ore'}`, urgente: ore < 3 };
-}
-
-// Cosa ha chiesto il cliente, in una riga: protezione ed extra senza prezzi.
-export function sceltaRichiesta(p) {
-  const tipo = p?.protezione?.tipo;
-  const protezione = tipo === 'totale' ? 'Protezione totale' : tipo === 'base' ? 'Protezione base' : null;
-  const extra = (Array.isArray(p?.optional) ? p.optional : [])
-    .filter((r) => r?.nome && Number(r.quantita) > 0)
-    .map((r) => (Number(r.quantita) > 1 ? `${r.nome} × ${r.quantita}` : r.nome));
-  const km = p?.chilometri?.nome || null;
-  return [protezione, km, ...extra].filter(Boolean).join(' · ');
 }
 
 // Il prezzo scritto dallo staff: numero da 0 in su, anche con la virgola.
@@ -82,7 +72,7 @@ export function preventivoInviato(p) {
 // Tante richieste (Dashboard e Prenotazioni): le prime RICHIESTE_GRANDI restano
 // in grande, le altre vanno in un elenco compatto con filtri e ricerca.
 // `elenco` e' quello di richiesteDaGestire.
-export const RICHIESTE_GRANDI = 3;
+export const RICHIESTE_GRANDI = 1;
 export const ORE_URGENTE = 3;
 
 const urgente = (r, adessoMs) => !r.scaduta && r.scadeMs !== null && r.scadeMs - adessoMs < ORE_URGENTE * 3600 * 1000;
@@ -130,4 +120,91 @@ export function avvisoNuoveRichieste(nuove) {
   const p = nuove[0].prenotazione;
   const dettaglio = [p.cliente || 'Cliente', p.categoria, p.dataInizio ? `dal ${ggmm(p.dataInizio)}` : null].filter(Boolean).join(' · ');
   return { titolo: 'Nuova richiesta dal sito', dettaglio };
+}
+
+// ---------- Riquadro e finestra «Dettagli» ----------
+
+const dataUtc = (d) => {
+  const t = String(d || '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(t) ? new Date(`${t}T00:00:00Z`) : null;
+};
+
+// «lun 07/12» nel riquadro.
+export function giornoBreve(d) {
+  const data = dataUtc(d);
+  if (!data) return '—';
+  const nome = data.toLocaleDateString('it-IT', { weekday: 'short', timeZone: 'UTC' });
+  return `${nome} ${ggmm(d)}`;
+}
+
+// «lunedì 07/12/2026 alle 12:00» nella finestra.
+export function giornoLungo(d, ora) {
+  const data = dataUtc(d);
+  if (!data) return '—';
+  const testo = data.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+  return `${testo}${ora ? ` alle ${ora}` : ''}`;
+}
+
+const perGiorni = (giorni) => `${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}`;
+
+// Il conto da listino salvato con la richiesta, una riga per voce.
+// listino: il totale, oppure null se la categoria non ha un prezzo al giorno.
+// Riga con importo null = prezzo da decidere.
+export function contoRichiesta(p, giorni) {
+  const noleggio = Number(p?.totaleNoleggio) > 0 ? Number(p.totaleNoleggio) : null;
+  const righe = [{
+    chiave: 'noleggio', titolo: 'Noleggio', importo: noleggio,
+    dettaglio: noleggio === null ? 'la categoria non ha un prezzo al giorno'
+      : giorni > 0 ? `${euro(Math.round((noleggio / giorni) * 100) / 100)} × ${perGiorni(giorni)}` : '',
+  }];
+
+  const protezione = p?.protezione;
+  if (protezione?.tipo) {
+    const prezzo = Number(protezione.prezzo) || 0;
+    righe.push({
+      chiave: 'protezione', titolo: protezione.tipo === 'totale' ? 'Protezione totale' : 'Protezione base',
+      importo: prezzo, dettaglio: prezzo > 0 ? '' : 'compresa nel prezzo',
+    });
+  }
+
+  const km = p?.chilometri;
+  if (km?.nome) {
+    const dichiarati = Number(km.kmDichiarati) > 0;
+    const importo = Number(km.importo) || 0;
+    righe.push({
+      chiave: 'km', titolo: km.nome,
+      importo: dichiarati && importo === 0 ? null : importo,
+      dettaglio: dichiarati && importo === 0 ? 'il prezzo dei km lo decidi tu' : importo > 0 ? '' : 'compresi nel prezzo',
+    });
+  }
+
+  (Array.isArray(p?.optional) ? p.optional : [])
+    .filter((r) => r?.nome && Number(r.quantita) > 0)
+    .forEach((r, i) => righe.push({
+      chiave: `extra-${r.id || i}`, titolo: `${r.nome} × ${r.quantita}`, importo: Number(r.totale) || 0,
+      dettaglio: Number(r.prezzo) > 0 ? `${euro(r.prezzo)} ${r.modo === 'noleggio' ? 'a noleggio' : 'al giorno'}` : '',
+    }));
+
+  const g = p?.giovaneConducente;
+  if (Number(g?.importo) > 0) {
+    righe.push({
+      chiave: 'giovane', titolo: 'Giovane conducente', importo: Number(g.importo),
+      dettaglio: [g.eta ? `${g.eta} anni` : null,
+        g.alMassimo ? 'importo massimo' : g.euroGiorno ? `${euro(g.euroGiorno)} × ${perGiorni(Number(g.giorni) || giorni)}` : null]
+        .filter(Boolean).join(' · '),
+    });
+  }
+
+  const listino = noleggio !== null && Number(p?.totaleListino) > 0 ? Number(p.totaleListino) : null;
+  return { righe, listino };
+}
+
+// Quanto si discosta dal listino il prezzo che si sta scrivendo.
+export function differenzaListino(testo, listino) {
+  const n = leggiPrezzo(testo);
+  if (n === null) return 'Scrivi un prezzo';
+  if (listino === null) return '';
+  const d = Math.round((n - listino) * 100) / 100;
+  if (d === 0) return 'Uguale al listino';
+  return d < 0 ? `Sconto di ${euro(-d)} sul listino` : `${euro(d)} in più del listino`;
 }
