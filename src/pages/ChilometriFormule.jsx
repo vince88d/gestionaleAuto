@@ -57,7 +57,7 @@ function ChilometriFormule({ onVaiAPenali }) {
   if (!schema || !modalita) return <p className="opt-nota">Caricamento…</p>;
 
   const conPrezzi = modalita === 'pagamento';
-  const errori = validaSchema(schema, { conPrezzi });
+  const errori = validaSchema(schema);
   const mostra = (k) => (tentato ? errori[k] : undefined);
   const dichiarati = schema.modo === 'dichiarati';
   const kmInPiuTolto = (prezzi.tolte || []).includes('kmInPiu');
@@ -151,12 +151,12 @@ function ChilometriFormule({ onVaiAPenali }) {
               <div>
                 {conPrezzi
                   ? <>Il tuo sito è in <b>«Prezzi online»</b>: il cliente vede quanto costa ogni pacchetto e il costo entra nel totale. 0 € = incluso nel prezzo al giorno.</>
-                  : <>Il tuo sito è in <b>«Solo richieste»</b>: i prezzi non si vedono online. Il cliente sceglie il pacchetto e tu lo trovi nella richiesta, per fare il preventivo.</>}
+                  : <>Il tuo sito è in <b>«Solo richieste»</b>: il cliente <b>non vede</b> questi prezzi. Servono a te per il preventivo. 0 € = compresi nel prezzo del noleggio.</>}
               </div>
             </div>
             <table className="opt-tabella km-tabella">
               <thead>
-                <tr><th>Chilometri</th>{conPrezzi && <th>Costo in più al giorno</th>}<th className="km-col-cliente">Il cliente vede</th><th aria-label="Azioni" /></tr>
+                <tr><th>Chilometri</th><th>Costo in più al giorno</th><th className="km-col-cliente">Il cliente vede</th><th aria-label="Azioni" /></tr>
               </thead>
               <tbody>
                 {schema.formule.map((r, i) => (
@@ -177,16 +177,14 @@ function ChilometriFormule({ onVaiAPenali }) {
                       </div>
                       {mostra(`${i}.km`) && <span className="opt-errore-campo" role="alert">{errori[`${i}.km`]}</span>}
                     </td>
-                    {conPrezzi && (
-                      <td>
-                        <span className="opt-euro km-campo">
-                          <input className="opt-input" inputMode="decimal" value={r.supplemento} onChange={(e) => cambiaRiga(i, { supplemento: e.target.value })}
-                            aria-label={`Pacchetto ${i + 1}: costo in più al giorno`} aria-invalid={mostra(`${i}.supplemento`) ? true : undefined} placeholder="Es. 6" />
-                          <span className="opt-euro-simbolo" aria-hidden="true">€ al giorno</span>
-                        </span>
-                        {mostra(`${i}.supplemento`) && <span className="opt-errore-campo" role="alert">{errori[`${i}.supplemento`]}</span>}
-                      </td>
-                    )}
+                    <td>
+                      <span className="opt-euro km-campo">
+                        <input className="opt-input" inputMode="decimal" value={r.supplemento} onChange={(e) => cambiaRiga(i, { supplemento: e.target.value })}
+                          aria-label={`Pacchetto ${i + 1}: costo in più al giorno`} aria-invalid={mostra(`${i}.supplemento`) ? true : undefined} placeholder="Es. 6" />
+                        <span className="opt-euro-simbolo" aria-hidden="true">€ al giorno</span>
+                      </span>
+                      {mostra(`${i}.supplemento`) && <span className="opt-errore-campo" role="alert">{errori[`${i}.supplemento`]}</span>}
+                    </td>
                     <td className="km-col-cliente km-cliente">{testoCliente(r, conPrezzi)}</td>
                     <td>
                       {schema.formule.length > 1 && (

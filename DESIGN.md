@@ -9,7 +9,7 @@ le rimaneggiamo, non tutte insieme.
 | Nome | Valore | Si usa per |
 |---|---|---|
 | `--testo` | `#1e2a36` | titoli, valori, testo normale |
-| `--testo-2` | `#5d6b79` | etichette e spiegazioni |
+| `--testo-2` | `#455364` | etichette e spiegazioni |
 | `--sfondo` | `#ffffff` | finestre e schede |
 | `--sfondo-2` | `#f5f6f8` | colonna di riepilogo, zone di servizio |
 | `--linea` | `#e3e8ee` | divisori e bordi di riquadri |
@@ -65,6 +65,9 @@ Carattere di sistema. Solo cinque misure, **mai sotto 14 px**.
 - Nei conti ogni voce dice il tipo e poi la scelta («Protezione: **Base**»), e le voci sono divise per chi le ha
   decise (scelte del cliente, aggiunte in automatico).
 - Nei conti, ciò che è compreso si scrive «0 €» con la spiegazione sotto, non «Inclusa».
+- Un prezzo che va deciso a mano si scrive «Da decidere», e il totale dice cosa manca («Totale senza i km»).
+- Gli importi fuori dal totale (cauzione, franchigie) stanno in un riquadro dal bordo scuro, con icona,
+  scritta a 16 px e importo a 18 px in grassetto: mai in grigio piccolo.
 
 ## 5. Icone
 

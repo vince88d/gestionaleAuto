@@ -4,6 +4,8 @@ import RichiesteSito from './RichiesteSito';
 
 const mockConferma = jest.fn(() => Promise.resolve());
 const mockRifiuta = jest.fn(() => Promise.resolve());
+let mockModoKm = 'pacchetti';
+jest.mock('../lib/firestoreChilometri', () => ({ useFormuleKm: () => ({ modo: mockModoKm }) }));
 jest.mock('../lib/richiesteSito', () => ({
   confermaRichiestaSito: (...a) => mockConferma(...a),
   rifiutaRichiestaSito: (...a) => mockRifiuta(...a),
@@ -95,6 +97,27 @@ test('km scritti dal cliente e categoria senza tariffa: il prezzo lo scrive lo s
   apri();
   expect(screen.getByLabelText('Il tuo prezzo').value).toBe('');
   expect(screen.getByText(/non comprende i km dichiarati/)).toBeInTheDocument();
+});
+
+const illimitati = { ...richiesta, chilometri: { formulaId: 'illimitati', nome: 'Km illimitati', importo: 0 } };
+
+test('il cliente scrive i km e sceglie «illimitati»: il prezzo dei km è da decidere', () => {
+  mockModoKm = 'dichiarati';
+  render(<RichiesteSito prenotazioni={[illimitati]} oggi="2026-10-17" />);
+  apri();
+  expect(screen.getByText('Da decidere')).toBeInTheDocument();
+  expect(screen.getByText('Totale senza i km')).toBeInTheDocument();
+  expect(screen.getByText(/non comprende i km illimitati/)).toBeInTheDocument();
+  expect(screen.getByText('Uguale al listino senza km')).toBeInTheDocument();
+  mockModoKm = 'pacchetti';
+});
+
+test('pacchetto «illimitati» a 0 €: è compreso, niente avviso', () => {
+  render(<RichiesteSito prenotazioni={[illimitati]} oggi="2026-10-17" />);
+  apri();
+  expect(screen.queryByText('Da decidere')).not.toBeInTheDocument();
+  expect(screen.getByText('Totale da listino')).toBeInTheDocument();
+  expect(screen.queryByText(/non comprende i km/)).not.toBeInTheDocument();
 });
 
 describe('tante richieste', () => {

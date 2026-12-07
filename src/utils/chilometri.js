@@ -2,7 +2,8 @@
 // decide COME il cliente indica i km quando prenota o chiede un preventivo:
 //  - modo «pacchetti»: il cliente sceglie tra le formule che lo staff inserisce
 //    (es. «200 km al giorno», «Km illimitati»), ognuna con un supplemento al
-//    giorno (0 = incluso nel prezzo; il supplemento conta solo con «Prezzi online»);
+//    giorno (0 = incluso nel prezzo; con «Solo richieste» il cliente non lo vede,
+//    serve allo staff per il preventivo);
 //  - modo «dichiarati»: il cliente scrive quanti km pensa di fare IN TUTTO (o
 //    sceglie «Km illimitati» se lo staff lo permette) e lo staff fa il preventivo
 //    su quelli. Vale solo con il sito in «Solo richieste» (online serve un prezzo certo).

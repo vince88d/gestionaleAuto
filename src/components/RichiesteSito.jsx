@@ -11,6 +11,7 @@ import {
   leggiPrezzo, ORE_PREVENTIVO, ORE_PREVENTIVO_DEFAULT, preventivoInviato, richiesteDaGestire, scadenzaPreventivo, tempoRimasto,
 } from '../utils/richiesteSito';
 import { confermaRichiestaSito, inviaPreventivoRichiesta, messaggioErroreRichiesta, rifiutaRichiestaSito } from '../lib/richiesteSito';
+import { useFormuleKm } from '../lib/firestoreChilometri';
 import './BookingModal.css';
 import './RichiesteSito.css';
 
@@ -45,6 +46,8 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
   // Finestra «Dettagli»: quale richiesta e il prezzo che si sta scrivendo.
   const [dettaglioId, setDettaglioId] = useState(null);
   const [prezzoScheda, setPrezzoScheda] = useState('');
+  // Serve al conto: con i km scritti dal cliente anche gli «illimitati» vanno prezzati.
+  const { modo: modoKm } = useFormuleKm();
   // Tante richieste: la prima resta grande, le altre sono in un elenco compatto
   // che si apre con «Mostra le altre» (filtri e ricerca).
   const [altreAperte, setAltreAperte] = useState(false);
@@ -266,6 +269,7 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
         prenotazioni={prenotazioni}
         holds={holds}
         adesso={adesso}
+        modoKm={modoKm}
         prezzo={prezzoScheda}
         onPrezzo={setPrezzoScheda}
         onChiudi={() => setDettaglioId(null)}
