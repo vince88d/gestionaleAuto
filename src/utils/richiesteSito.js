@@ -137,12 +137,13 @@ export function giornoBreve(d) {
   return `${nome} ${ggmm(d)}`;
 }
 
-// «lunedì 07/12/2026 alle 12:00» nella finestra.
-export function giornoLungo(d, ora) {
+// «gio 10 dicembre» nella finestra.
+export function giornoMedio(d) {
   const data = dataUtc(d);
   if (!data) return '—';
-  const testo = data.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
-  return `${testo}${ora ? ` alle ${ora}` : ''}`;
+  const nome = data.toLocaleDateString('it-IT', { weekday: 'short', timeZone: 'UTC' });
+  const resto = data.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return `${nome} ${resto}`;
 }
 
 const perGiorni = (giorni) => `${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}`;
@@ -181,12 +182,15 @@ export function contoRichiesta(p, giorni) {
   if (km?.nome) {
     const dichiarati = Number(km.kmDichiarati) > 0;
     const importo = Number(km.importo) || 0;
+    const base = dichiarati && importo === 0 ? 'il prezzo dei km lo decidi tu'
+      : importo === 0 ? 'compresi nel prezzo'
+        : Number(km.supplementoGiorno) > 0 && giorni > 0 ? `${euro(km.supplementoGiorno)} × ${perGiorni(giorni)}` : '';
+    const inclusi = Number(km.kmInclusi) > 0 && !dichiarati ? `${km.kmInclusi} km inclusi` : null;
+    const oltre = Number(km.kmInclusi) > 0 && Number(km.euroKmInPiu) > 0 ? `oltre, ${euro(km.euroKmInPiu)} al km` : null;
     righe.push({
       chiave: 'km', titolo: km.nome,
       importo: dichiarati && importo === 0 ? null : importo,
-      dettaglio: dichiarati && importo === 0 ? 'il prezzo dei km lo decidi tu'
-        : importo === 0 ? 'compresi nel prezzo'
-          : Number(km.supplementoGiorno) > 0 && giorni > 0 ? `${euro(km.supplementoGiorno)} × ${perGiorni(giorni)}` : '',
+      dettaglio: [base, inclusi, oltre].filter(Boolean).join(' · '),
     });
   }
 

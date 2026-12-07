@@ -1,6 +1,6 @@
 import {
   richiesteDaGestire, tempoRimasto, leggiPrezzo, ORE_PREVENTIVO, ORE_PREVENTIVO_DEFAULT, scadenzaPreventivo, preventivoInviato,
-  contaRichieste, contoRichiesta, differenzaListino, giornoBreve, giornoLungo, filtraRichieste, testoNumeroMenu, titoloConRichieste, richiesteNuove, avvisoNuoveRichieste,
+  contaRichieste, contoRichiesta, differenzaListino, giornoBreve, giornoMedio, filtraRichieste, testoNumeroMenu, titoloConRichieste, richiesteNuove, avvisoNuoveRichieste,
 } from './richiesteSito';
 
 const ORA = Date.parse('2026-10-17T12:00:00Z');
@@ -59,6 +59,11 @@ describe('contoRichiesta', () => {
     expect(km.importo).toBeNull();
   });
 
+  test('i km di un pacchetto dicono quanti sono inclusi e quanto costa andare oltre', () => {
+    const km = contoRichiesta({ chilometri: { nome: '200 km al giorno', kmInclusi: 400, euroKmInPiu: 0.25, importo: 0 } }, 2).righe[1];
+    expect(km.dettaglio).toBe('compresi nel prezzo · 400 km inclusi · oltre, 0,25 € al km');
+  });
+
   test('differenza dal listino e date', () => {
     expect(differenzaListino('132', 132)).toBe('Uguale al listino');
     expect(differenzaListino('120,50', 132)).toBe('Sconto di 11,5 € sul listino');
@@ -66,7 +71,7 @@ describe('contoRichiesta', () => {
     expect(differenzaListino('', 132)).toBe('Scrivi un prezzo');
     expect(differenzaListino('90', null)).toBe('');
     expect(giornoBreve('2026-12-07')).toBe('lun 07/12');
-    expect(giornoLungo('2026-12-07', '12:00')).toBe('lunedì 07/12/2026 alle 12:00');
+    expect(giornoMedio('2026-12-10')).toBe('gio 10 dicembre');
   });
 });
 

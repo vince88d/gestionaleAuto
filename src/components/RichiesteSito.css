@@ -102,26 +102,52 @@
 .ric-fin-titolo { margin: 0 0 8px; font-size: 20px; }
 .ric-fin-chiudi { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 8px; background: none; color: #3b4856; cursor: pointer; }
 .ric-fin-chiudi:hover { background: #eef1f5; }
-.ric-fin-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 22px 18px; }
-.ric-fin-corpo section { padding: 16px 0; border-bottom: 1px solid #e3e8ee; }
-.ric-fin-corpo section:last-child { border-bottom: 0; padding-bottom: 0; }
-.ric-fin-corpo h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 15.5px; color: #0f3d63; }
-.ric-fin-dati { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0; font-size: 15px; line-height: 1.5; }
-.ric-fin-dati dt { color: #56636f; }
-.ric-fin-dati dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.ric-fin-nota { display: block; color: #56636f; font-size: 14px; }
-.ric-fin-tag { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 999px; background: #fff4db; color: #8a5a00; font-size: 13.5px; font-weight: 700; }
-.ric-fin-conto { width: 100%; border-collapse: collapse; font-size: 15px; }
-.ric-fin-conto td { padding: 8px 0; border: 0; border-bottom: 1px solid #eef1f5; text-align: left; vertical-align: top; }
-.ric-fin-conto small { display: block; color: #56636f; font-size: 14px; }
-.ric-fin-conto .ric-fin-importo { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ric-fin-conto .ric-fin-totale td { border-top: 2px solid #1f2d3a; border-bottom: 0; font-size: 18px; font-weight: 800; }
-.ric-fin-info { display: flex; gap: 10px; margin: 10px 0 0; color: #3b4856; font-size: 14.5px; line-height: 1.5; }
-.ric-fin-info svg { flex: none; margin-top: 2px; color: #1a6fb0; }
-.ric-fin-prezzo { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
-.ric-fin-diff { font-size: 15px; font-weight: 700; color: #3b4856; }
-.ric-fin-avviso { margin: 0 0 10px; padding: 10px 12px; border: 1px solid #f1d39a; border-radius: 10px; background: #fff7e6; color: #3b2a07; font-size: 14.5px; line-height: 1.5; }
+.ric-fin-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; padding: 18px; background: #e7ecf2; }
+.ric-parte { flex: none; overflow: hidden; border: 1px solid #c3ceda; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+.ric-parte h3 { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 16px; background: #16426b; color: #fff; font-size: 17px; }
+.ric-parte-bollo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: rgba(255, 255, 255, 0.16); }
+.ric-parte-dentro { padding: 16px; }
+.ric-parte--mia { border: 2.5px solid #1a6fb0; }
+.ric-parte--mia h3 { background: #1a6fb0; }
+.ric-parte--mia .ric-parte-dentro { background: #eef6fd; }
+.ric-et { display: block; color: #4a5763; font-size: 14px; font-weight: 500; }
+.ric-cat { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+.ric-cat-nome { display: block; color: #10202f; font-size: 32px; font-weight: 800; line-height: 1.15; }
+.ric-libere { max-width: 340px; padding: 10px 14px; border-radius: 10px; background: #e5f5ea; color: #14532d; }
+.ric-libere b { display: flex; align-items: center; gap: 7px; font-size: 17px; }
+.ric-libere span { display: block; margin-top: 3px; font-size: 14px; }
+.ric-libere--zero { background: #fdecea; color: #8f2a1f; }
+.ric-periodo { display: flex; align-items: stretch; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.ric-giorno { flex: 1; min-width: 150px; padding: 12px 14px; border-radius: 10px; background: #f1f5f9; font-size: 16px; font-weight: 600; }
+.ric-giorno b { display: block; margin: 2px 0; font-size: 20px; }
+.ric-freccia { align-self: center; color: #5d6b79; }
+.ric-durata { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 90px; border: 2px solid #16426b; border-radius: 10px; color: #16426b; font-weight: 700; }
+.ric-durata b { font-size: 30px; line-height: 1.1; }
+.ric-contatti { display: flex; align-items: center; flex-wrap: wrap; gap: 22px; }
+.ric-tel--grande { font-size: 23px; font-weight: 800; }
+.ric-email { display: inline-flex; align-items: center; gap: 7px; min-width: 0; overflow-wrap: anywhere; font-size: 16px; }
+.ric-patente { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #e3e8ee; font-size: 18px; }
+.ric-nota { display: flex; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border: 1px solid #f1d39a; border-radius: 10px; background: #fff8e6; font-size: 16.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.ric-nota svg { flex: none; margin-top: 2px; }
+.ric-fin-tag { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 3px 10px; border-radius: 999px; background: #fff1cc; color: #6b4600; font-size: 14px; font-weight: 700; }
+.ric-fin-conto { width: 100%; border-collapse: collapse; font-size: 16px; }
+.ric-fin-conto td { padding: 9px 10px; border: 0; text-align: left; vertical-align: top; }
+.ric-fin-conto tr:nth-child(odd) { background: #f5f7fa; }
+.ric-fin-conto small { display: block; color: #4a5763; font-size: 14px; }
+.ric-fin-conto .ric-fin-importo { text-align: right; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ric-totale { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0 0; padding: 12px 14px; border-radius: 10px; background: #10202f; color: #fff; font-size: 17px; font-weight: 700; }
+.ric-totale b { font-size: 28px; }
+.ric-fuori { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+.ric-fuori > div { display: flex; gap: 10px; padding: 10px 12px; border: 1.5px dashed #9aa9b8; border-radius: 10px; font-size: 16.5px; }
+.ric-fuori svg { flex: none; color: #16426b; }
+.ric-parte--mia .ric-campo-etichetta { margin: 0; font-size: 17px; }
+.ric-campo--grande { width: 220px; height: 60px; padding: 0 16px; border: 2px solid #1a6fb0; }
+.ric-campo--grande input { font-size: 30px; font-weight: 800; }
+.ric-campo--grande span { font-size: 24px; font-weight: 700; }
+.ric-fin-prezzo { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.ric-fin-diff { font-size: 16px; font-weight: 700; color: #1f2d3a; }
+.ric-fin-avviso { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #fff1cc; color: #3b2a07; font-size: 15px; line-height: 1.5; }
 .ric-fin-piede { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 22px; border-top: 1px solid #e3e8ee; background: #f7f9fb; }
 .ric-fin-piede .ric-btn { min-height: 44px; }
 .ric-fin-piede .ric-btn--no { margin-right: auto; }
-@media (max-width: 560px) { .ric-fin-dati { grid-template-columns: 1fr; gap: 0; } .ric-fin-dati dd { margin-bottom: 8px; } }
+@media (max-width: 560px) { .ric-freccia { display: none; } }
