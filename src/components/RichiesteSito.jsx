@@ -2,15 +2,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Car, ChevronRight, Clock, Copy, Inbox, Info, Mail, MessageSquare, Phone, Search, TriangleAlert } from 'lucide-react';
 import DettaglioRichiesta from './DettaglioRichiesta';
+import ComponiPreventivo from './ComponiPreventivo';
 import ConfirmDialog from './ConfirmDialog';
 import Aiuto from './Aiuto';
 import { calcolaGiorniNoleggio } from '../utils/giorniNoleggio';
 import { euro } from '../utils/protezioni';
 import {
   contaRichieste, contoRichiesta, filtraRichieste, giornoBreve, RICHIESTE_GRANDI,
-  leggiPrezzo, ORE_PREVENTIVO, ORE_PREVENTIVO_DEFAULT, preventivoInviato, richiesteDaGestire, scadenzaPreventivo, tempoRimasto,
+  leggiPrezzo, ORE_PREVENTIVO_DEFAULT, preventivoInviato, richiesteDaGestire, scadenzaPreventivo, tempoRimasto,
 } from '../utils/richiesteSito';
 import { confermaRichiestaSito, inviaPreventivoRichiesta, messaggioErroreRichiesta, rifiutaRichiestaSito } from '../lib/richiesteSito';
+import { useFormuleKm } from '../lib/firestoreChilometri';
+import { riepilogoVoci, vociIniziali } from '../utils/componiPreventivo';
 import './BookingModal.css';
 import './RichiesteSito.css';
 
@@ -34,7 +37,9 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
 
   const [daConfermare, setDaConfermare] = useState(null);
   const [prezzo, setPrezzo] = useState('');
-  // Preventivo con link: finestra con prezzo e validita'; dopo l'invio mostra l'esito.
+  // Preventivo con link: finestra con le voci e la validita'; dopo l'invio mostra l'esito.
+  // La bozza resta se si torna indietro senza cambiare il prezzo nella richiesta.
+  const [bozza, setBozza] = useState(null);
   const [daPreventivare, setDaPreventivare] = useState(null);
   const [ore, setOre] = useState(ORE_PREVENTIVO_DEFAULT);
   const [esitoPreventivo, setEsitoPreventivo] = useState(null);
@@ -45,6 +50,8 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
   // Finestra «Dettagli»: quale richiesta e il prezzo che si sta scrivendo.
   const [dettaglioId, setDettaglioId] = useState(null);
   const [prezzoScheda, setPrezzoScheda] = useState('');
+  // Serve al conto: con i km scritti dal cliente anche gli «illimitati» vanno prezzati.
+  const { modo: modoKm } = useFormuleKm();
   // Tante richieste: la prima resta grande, le altre sono in un elenco compatto
   // che si apre con «Mostra le altre» (filtri e ricerca).
   const [altreAperte, setAltreAperte] = useState(false);
@@ -83,7 +90,17 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
   };
   const apriPreventivo = (p) => {
     setDaPreventivare(p);
-    setPrezzo(prezzoScheda);
+    if (bozza?.id !== p.id || bozza.base !== prezzoScheda) {
+      const voci = vociIniziali(p, giorniDi(p), { modoKm });
+      const scritto = leggiPrezzo(prezzoScheda);
+      setBozza({
+        id: p.id,
+        base: prezzoScheda,
+        voci,
+        // Il prezzo della richiesta (scritto o gia' inviato) se le voci danno altro.
+        riferimento: scritto !== null && scritto !== riepilogoVoci(voci).totale ? scritto : null,
+      });
+    }
     setOre(ORE_PREVENTIVO_DEFAULT);
     setEsitoPreventivo(null);
     setLinkCopiato(false);
@@ -91,12 +108,12 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
   };
   // inviaEmail false: solo il link, copiato negli appunti per mandarlo a mano (WhatsApp).
   const preventivo = async (inviaEmail) => {
-    const totale = leggiPrezzo(prezzo);
-    if (totale === null || totale < 1) { setErrore('Scrivi il prezzo concordato, almeno 1 €, ad esempio 285.'); return; }
+    const { voci, totale, manca } = riepilogoVoci(bozza.voci);
+    if (manca) { setErrore(manca); return; }
     setInCorso(true);
     setErrore(null);
     try {
-      const esito = await inviaPreventivoRichiesta(daPreventivare.id, totale, ore, inviaEmail);
+      const esito = await inviaPreventivoRichiesta(daPreventivare.id, totale, ore, inviaEmail, voci);
       let copiato = false;
       if (!inviaEmail) {
         try { await navigator.clipboard.writeText(esito.link); copiato = true; } catch { copiato = false; }
@@ -104,6 +121,7 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
       setLinkCopiato(copiato);
       setDettaglioId(null);
       setEsitoPreventivo({ ...esito, inviaEmail });
+      setBozza(null);
     } catch (err) {
       setErrore(messaggioErroreRichiesta(err));
     } finally {
@@ -266,6 +284,7 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
         prenotazioni={prenotazioni}
         holds={holds}
         adesso={adesso}
+        modoKm={modoKm}
         prezzo={prezzoScheda}
         onPrezzo={setPrezzoScheda}
         onChiudi={() => setDettaglioId(null)}
@@ -305,12 +324,28 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
         </Dialog.Portal>
       </Dialog.Root>
 
-      <Dialog.Root open={daPreventivare !== null} onOpenChange={(v) => { if (!v && !inCorso) setDaPreventivare(null); }}>
+      {daPreventivare && !esitoPreventivo && bozza && (
+        <ComponiPreventivo
+          richiesta={daPreventivare}
+          giorni={giorniDi(daPreventivare)}
+          voci={bozza.voci}
+          onVoci={(voci) => { setErrore(null); setBozza((b) => ({ ...b, voci })); }}
+          ore={ore}
+          onOre={setOre}
+          riferimento={bozza.riferimento}
+          errore={errore}
+          inCorso={inCorso}
+          onIndietro={() => setDaPreventivare(null)}
+          onInvia={preventivo}
+        />
+      )}
+
+      <Dialog.Root open={daPreventivare !== null && esitoPreventivo !== null} onOpenChange={(v) => { if (!v) setDaPreventivare(null); }}>
         <Dialog.Portal>
           <Dialog.Overlay className="DialogOverlay" />
           <Dialog.Content className="DialogContent confirm-dialog">
             <Dialog.Title className="confirm-dialog-title">Preventivo per {daPreventivare?.cliente || 'questo cliente'}</Dialog.Title>
-            {esitoPreventivo ? (
+            {esitoPreventivo && (
               <>
                 <Dialog.Description className="confirm-dialog-message">
                   {esitoPreventivo.inviaEmail
@@ -327,43 +362,6 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
                   </button>
                   <button type="button" className="confirm-dialog-btn confirm-dialog-btn-primary" onClick={() => setDaPreventivare(null)}>Chiudi</button>
                 </div>
-              </>
-            ) : (
-              <>
-                <Dialog.Description className="confirm-dialog-message">
-                  Il cliente riceve un link per vedere il preventivo, accettarlo e pagare online. Fino alla scadenza l'auto resta tenuta per lui.
-                </Dialog.Description>
-                <form onSubmit={(e) => { e.preventDefault(); preventivo(true); }}>
-                  <label className="ric-campo-etichetta" htmlFor="ric-prev-prezzo">Prezzo concordato (tutto compreso)</label>
-                  <p className="ric-campo-aiuto" id="ric-prev-aiuto">
-                    {daPreventivare?.chilometri?.kmDichiarati ? <>Il cliente ha dichiarato <b>{daPreventivare.chilometri.kmDichiarati} km</b>: il loro prezzo lo scrivi tu nel totale. </> : null}
-                    {typeof daPreventivare?.totaleListino === 'number' && daPreventivare.totaleListino > 0 && <>Da listino sarebbe {euro(daPreventivare.totaleListino)}.</>}
-                  </p>
-                  <div className="ric-campo">
-                    <input id="ric-prev-prezzo" inputMode="decimal" autoFocus aria-describedby="ric-prev-aiuto" value={prezzo}
-                      onChange={(e) => setPrezzo(e.target.value)} />
-                    <span aria-hidden="true">€</span>
-                  </div>
-                  <span className="ric-campo-etichetta" id="ric-prev-validita">Il preventivo è valido per</span>
-                  <div className="ric-seg" role="radiogroup" aria-labelledby="ric-prev-validita">
-                    {ORE_PREVENTIVO.map((o) => (
-                      <button key={o} type="button" role="radio" aria-checked={ore === o} className={`ric-seg-voce ${ore === o ? 'ric-seg-voce--on' : ''}`} onClick={() => setOre(o)}>
-                        {o} ore
-                      </button>
-                    ))}
-                  </div>
-                  <p className="ric-campo-aiuto">Scade <b>{scadenzaPreventivo(ore, Date.now())}</b>. Dopo, l'auto torna libera e il cliente non può più pagare.</p>
-                  {errore && <p className="ric-errore" role="alert">{errore}</p>}
-                  <div className="confirm-dialog-actions">
-                    <button type="button" onClick={() => setDaPreventivare(null)} disabled={inCorso} className="confirm-dialog-btn confirm-dialog-btn-secondary">Annulla</button>
-                    <button type="button" onClick={() => preventivo(false)} disabled={inCorso} className="confirm-dialog-btn confirm-dialog-btn-secondary">
-                      <Copy size={16} aria-hidden="true" /> Copia link per WhatsApp
-                    </button>
-                    <button type="submit" disabled={inCorso} className="confirm-dialog-btn confirm-dialog-btn-primary">
-                      {inCorso ? 'Invio in corso…' : 'Invia email con il link'}
-                    </button>
-                  </div>
-                </form>
               </>
             )}
           </Dialog.Content>

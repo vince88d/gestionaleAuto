@@ -1,6 +1,6 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { CalendarArrowDown, CalendarArrowUp, Car, Check, ChevronDown, ChevronUp, Clock, Globe, ReceiptEuro, TriangleAlert, User, X } from 'lucide-react';
+import { CalendarArrowDown, CalendarArrowUp, Car, CarFront, Check, ChevronDown, ChevronUp, CirclePlus, Clock, Gauge, Globe, LockKeyhole, ReceiptEuro, ShieldCheck, TriangleAlert, User, UserPlus, Wallet, X } from 'lucide-react';
 import { autoLibereRichiesta } from '../utils/autoLibereRichiesta';
 import { statoPatente } from '../utils/neopatentati';
 import { euro } from '../utils/protezioni';
@@ -10,7 +10,7 @@ import { contoRichiesta, differenzaListino, giornoMedio, preventivoInviato, temp
 // Tutta la richiesta dal sito: chi e', quando, cosa ha scelto con il prezzo di
 // listino, il prezzo da proporre e le tre risposte. Le conferme restano in
 // RichiesteSito, che riceve il prezzo scritto qui.
-// Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli-v8.html (B)
+// Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli-v8.html (B) e gestionale-richiesta-conto-v10.html
 const nomeAuto = (v) => [v.marca, v.modello].filter(Boolean).join(' ');
 
 // Una delle auto libere: la foto caricata in Veicoli (o l'icona), nome e targa.
@@ -31,6 +31,40 @@ const Parte = ({ Icona, titolo, children }) => (
   </section>
 );
 
+// Ogni voce del conto: che tipo e' e, in grassetto, cosa c'e' dentro.
+function voceConto(r, p) {
+  const base = { chiave: r.chiave, importo: r.importo, dettaglio: r.dettaglio };
+  if (r.chiave === 'noleggio') return { ...base, Icona: Car, tipo: 'Noleggio', valore: p.categoria || '' };
+  if (r.chiave === 'protezione') {
+    return {
+      ...base, Icona: ShieldCheck, tipo: 'Protezione', valore: p.protezione.tipo === 'totale' ? 'Totale' : 'Base',
+      dettaglio: r.dettaglio || 'per tutto il noleggio',
+    };
+  }
+  if (r.chiave === 'km') {
+    const dichiarati = Number(p.chilometri.kmDichiarati);
+    const nome = r.titolo.replace(/^Km\s+/i, '');
+    return {
+      ...base, Icona: Gauge, tipo: 'Chilometri',
+      valore: dichiarati > 0 ? `${dichiarati.toLocaleString('it-IT')} dichiarati` : nome.charAt(0).toUpperCase() + nome.slice(1),
+    };
+  }
+  if (r.chiave === 'giovane') {
+    return {
+      ...base, Icona: UserPlus, tipo: 'Supplemento', valore: 'giovane conducente',
+      dettaglio: p.giovaneConducente.eta ? `perché ha ${r.dettaglio}` : r.dettaglio,
+    };
+  }
+  return { ...base, Icona: CirclePlus, tipo: 'Extra', valore: r.titolo };
+}
+
+// Il conto diviso per capire chi ha deciso cosa.
+const gruppiConto = (voci) => [
+  { titolo: null, voci: voci.filter((v) => v.chiave === 'noleggio') },
+  { titolo: 'Scelto dal cliente sul sito', voci: voci.filter((v) => !['noleggio', 'giovane'].includes(v.chiave)) },
+  { titolo: 'Aggiunto in automatico', voci: voci.filter((v) => v.chiave === 'giovane') },
+].filter((g) => g.voci.length > 0);
+
 // «+39 333 000 0000»: a gruppi i cellulari italiani, gli altri come scritti.
 const telefonoLeggibile = (t) => {
   const m = String(t).replace(/\s/g, '').match(/^(\+39)?(3\d{2})(\d{3})(\d{3,4})$/);
@@ -38,22 +72,24 @@ const telefonoLeggibile = (t) => {
 };
 
 export default function DettaglioRichiesta({
-  richiesta, giorni, veicoli, prenotazioni, holds, adesso, prezzo, onPrezzo, onChiudi, onConferma, onPreventivo, onRifiuta,
+  richiesta, giorni, veicoli, prenotazioni, holds, adesso, modoKm, prezzo, onPrezzo, onChiudi, onConferma, onPreventivo, onRifiuta,
 }) {
   if (!richiesta) return null;
   const { prenotazione: p, scadeMs, scaduta } = richiesta;
   const tempo = scaduta ? { testo: 'Scaduta: conferma solo se l\'auto è ancora libera', urgente: true } : tempoRimasto(scadeMs, adesso);
-  const { righe, listino } = contoRichiesta(p, giorni);
+  const { righe, listino } = contoRichiesta(p, giorni, { modoKm });
   const inviato = preventivoInviato(p);
   const neopatentato = statoPatente(p.rilascioPatente, p.dataInizio).neopatentato === true;
   const libere = veicoli ? autoLibereRichiesta(p, veicoli, prenotazioni, holds) : null;
   const protezione = p.protezione;
   const kmDaPrezzare = righe.some((r) => r.chiave === 'km' && r.importo === null);
+  const senzaKm = kmDaPrezzare && listino !== null;
+  const differenza = differenzaListino(prezzo, listino);
   // Cio' che il cliente paga solo in certi casi: sta fuori dal totale.
   const fuori = [
-    ['cauzione', 'Cauzione al ritiro'],
-    ['danni', 'Franchigia danni, al massimo'],
-    ['furto', 'Franchigia furto, al massimo'],
+    ['cauzione', Wallet, 'Cauzione da lasciare al ritiro'],
+    ['danni', CarFront, "Danni all'auto: paga al massimo"],
+    ['furto', LockKeyhole, 'Furto: paga al massimo'],
   ].filter(([chiave]) => typeof protezione?.[chiave] === 'number');
 
   return (
@@ -133,24 +169,36 @@ export default function DettaglioRichiesta({
             <div className="ric-fin-lato">
               <Parte Icona={ReceiptEuro} titolo="Conto da listino">
                 <table className="ric-fin-conto">
-                  <tbody>
-                    {righe.map((r) => (
-                      <tr key={r.chiave}>
-                        <td><b>{r.titolo}</b>{r.dettaglio && <small>{r.dettaglio}</small>}</td>
-                        <td className={`ric-fin-importo ${r.importo === null ? 'ric-da-decidere' : ''}`}>{r.importo === null ? 'Da decidere' : euro(r.importo)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
+                  {gruppiConto(righe.map((r) => voceConto(r, p))).map((g) => (
+                    <tbody key={g.titolo || 'noleggio'}>
+                      {g.titolo && <tr className="ric-conto-gruppo"><th colSpan={3} scope="rowgroup">{g.titolo}</th></tr>}
+                      {g.voci.map((v) => (
+                        <tr key={v.chiave}>
+                          <td className="ric-conto-icona"><v.Icona size={22} strokeWidth={1.75} aria-hidden="true" /></td>
+                          <td>
+                            <span className="ric-conto-tipo">{v.tipo}{v.valore && ':'}</span> <b>{v.valore}</b>
+                            {v.dettaglio && <small>{v.dettaglio}</small>}
+                          </td>
+                          <td className={`ric-fin-importo ${v.importo === null ? 'ric-da-decidere' : ''}`}>{v.importo === null ? 'Da decidere' : euro(v.importo)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  ))}
                 </table>
                 <p className="ric-totale">
-                  <span>Totale da listino</span>
+                  <span>{senzaKm ? 'Totale senza i km' : 'Totale da listino'}</span>
                   <b className={listino === null ? 'ric-da-decidere' : ''}>{listino === null ? 'Da decidere' : euro(listino)}</b>
                 </p>
                 {fuori.length > 0 && (
                   <div className="ric-fuori">
-                    <p className="ric-fuori-titolo">Non compresi nel totale</p>
+                    <p className="ric-fuori-titolo">Da pagare a parte, non nel totale</p>
                     <dl>
-                      {fuori.map(([chiave, nome]) => <div key={chiave}><dt>{nome}</dt><dd>{euro(protezione[chiave])}</dd></div>)}
+                      {fuori.map(([chiave, Icona, nome]) => (
+                        <div key={chiave}>
+                          <dt><Icona size={18} strokeWidth={1.75} aria-hidden="true" />{nome}</dt>
+                          <dd>{euro(protezione[chiave])}</dd>
+                        </div>
+                      ))}
                     </dl>
                   </div>
                 )}
@@ -160,14 +208,11 @@ export default function DettaglioRichiesta({
 
           {/* Fuori dalla parte che scorre: prezzo e risposte si vedono sempre. */}
           <div className="ric-fin-piede">
-            {kmDaPrezzare && (
-              <p className="ric-fin-avviso"><TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" /> Il listino non comprende i km dichiarati: aggiungili tu al prezzo.</p>
-            )}
             <div className="ric-mio">
               <div>
                 <label htmlFor="ric-scheda-prezzo">Il tuo prezzo</label>
                 <span className="ric-fin-diff" aria-live="polite">
-                  {listino === null && prezzo ? 'Nessun listino di confronto' : differenzaListino(prezzo, listino)}
+                  {listino === null && prezzo ? 'Nessun listino di confronto' : senzaKm ? differenza.replace('listino', 'listino senza km') : differenza}
                 </span>
                 {inviato !== null && <span className="ric-fin-diff">Hai già inviato {euro(inviato)}</span>}
               </div>
@@ -176,6 +221,9 @@ export default function DettaglioRichiesta({
                 <span aria-hidden="true">€</span>
               </div>
             </div>
+            {kmDaPrezzare && (
+              <p className="ric-fin-avviso"><TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" /> Il listino non comprende i km {Number(p.chilometri.kmDichiarati) > 0 ? 'dichiarati' : 'illimitati'}: aggiungili tu al prezzo.</p>
+            )}
             <div className="ric-risposte">
               <button type="button" className="ric-btn ric-btn--no" onClick={() => onRifiuta(p)}>Rifiuta</button>
               <button type="button" className="ric-btn" onClick={() => onPreventivo(p)}>

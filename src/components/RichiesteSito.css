@@ -95,12 +95,12 @@
 /* Finestra «Dettagli»: a sinistra noleggio e cliente, a destra il conto, in
    basso prezzo e risposte. Colori, misure e spazi: vedi DESIGN.md. */
 .ric-fin {
-  --testo: #1e2a36; --testo-2: #5d6b79; --sfondo-2: #f5f6f8; --linea: #e3e8ee; --bordo-campo: #8794a2;
+  --testo: #1e2a36; --testo-2: #455364; --sfondo-2: #f5f6f8; --linea: #e3e8ee; --bordo-campo: #8794a2;
   --primario: #1a6fb0; --primario-su: #14598d; --ok: #176b40; --ok-sfondo: #e7f5ec;
   --attenzione: #7a5000; --attenzione-sfondo: #fff4db; --errore: #a93226; --errore-sfondo: #fdecea;
   --ritiro: #6b3fa0; --riconsegna: #b4530a;
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10000;
-  display: flex; flex-direction: column; width: min(1180px, 94vw); height: min(820px, 92vh); overflow: hidden;
+  display: flex; flex-direction: column; width: min(1180px, 94vw); height: min(980px, 92vh); overflow: hidden;
   border-radius: 12px; background: #fff; color: var(--testo); font-size: 16px; line-height: 1.5;
   outline: none; box-shadow: 0 16px 48px rgba(15, 23, 42, 0.3);
 }
@@ -163,8 +163,13 @@
 .ric-fin-conto { width: 100%; border-collapse: collapse; border-bottom: 2px solid var(--testo); }
 .ric-fin-conto tr { background: none; }
 .ric-fin-conto td { padding: 8px 0; border: 0; border-top: 1px solid var(--linea); text-align: left; vertical-align: top; }
-.ric-fin-conto tr:first-child td { padding-top: 0; border-top: 0; }
+.ric-fin-conto tbody tr:first-child td { border-top: 0; }
+.ric-fin-conto tbody:first-of-type tr:first-child td { padding-top: 0; }
 .ric-fin-conto td + td { padding-left: 12px; }
+.ric-fin-conto .ric-conto-icona { width: 34px; color: var(--testo-2); }
+.ric-fin-conto .ric-conto-icona + td { padding-left: 0; }
+.ric-conto-tipo { color: var(--testo-2); }
+.ric-fin-conto .ric-conto-gruppo th { padding: 12px 0 0; border: 0; border-top: 1px solid #b8c2cd; background: none; color: var(--testo); font-size: 16px; font-weight: 700; text-align: left; }
 .ric-fin-conto b { font-weight: 600; }
 .ric-fin-conto small { display: block; color: var(--testo-2); font-size: 14px; }
 .ric-fin-conto small::first-letter { text-transform: uppercase; }
@@ -173,14 +178,16 @@
 .ric-totale { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0; padding: 8px 0; font-size: 18px; font-weight: 700; }
 .ric-totale b { font-size: 28px; font-variant-numeric: tabular-nums; }
 .ric-totale b.ric-da-decidere { font-size: 18px; }
-.ric-fuori { margin: 0; padding: 8px 16px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; font-size: 14px; }
-.ric-fuori-titolo { margin: 0; padding: 4px 0; font-weight: 700; }
+/* Cauzione e franchigie: scritte scure e importi grandi, si leggono subito. */
+.ric-fuori { margin: 0; padding: 8px 16px; border: 1.5px solid var(--bordo-campo); border-radius: 12px; background: #fff; }
+.ric-fuori-titolo { margin: 0; padding: 4px 0; font-size: 16px; font-weight: 700; }
 .ric-fuori dl { margin: 0; }
-.ric-fuori dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
-.ric-fuori dt { color: var(--testo-2); font-weight: 400; }
-.ric-fuori dd { margin: 0; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ric-fuori dl > div { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--linea); }
+.ric-fuori dt { display: flex; align-items: center; gap: 12px; margin-right: auto; font-size: 16px; font-weight: 400; }
+.ric-fuori dt svg { flex: none; color: var(--testo-2); }
+.ric-fuori dd { margin: 0; font-size: 18px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ric-fin-piede { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; padding: 16px 32px; border-top: 1px solid var(--linea); }
-.ric-fin-avviso { display: flex; align-items: center; gap: 8px; flex-basis: 100%; margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--attenzione-sfondo); color: var(--attenzione); font-size: 14px; }
+.ric-fin-avviso { display: flex; align-items: center; gap: 8px; flex: 1 1 240px; margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--attenzione-sfondo); color: var(--attenzione); font-size: 14px; }
 .ric-fin-avviso svg { flex: none; }
 .ric-mio { display: flex; align-items: center; gap: 16px; }
 .ric-mio label { margin: 0; font-weight: 700; }
@@ -207,9 +214,49 @@
   .ric-fin-corpo { display: block; }
   .ric-fin-lato { border-left: 0; border-top: 1px solid var(--linea); }
 }
+/* «Componi il preventivo»: voci a sinistra, cosa riceve il cliente a destra. */
+.ric-prev .ric-fin-corpo { grid-template-columns: 1.15fr 1fr; }
+.ric-prev-titolo { text-transform: none; }
+.ric-prev-voci { display: flex; flex-direction: column; }
+.ric-prev-voci ul, .ric-prev-foglio ul { margin: 0; padding: 0; list-style: none; }
+.ric-prev-voce { display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px 0; border-bottom: 1px solid var(--linea); }
+.ric-prev-voce > div { flex: 1; min-width: 0; }
+.ric-prev-voce b { display: block; }
+.ric-prev-voce small, .ric-prev-chi small { display: block; color: var(--testo-2); font-size: 14px; font-weight: 400; }
+.ric-prev input { border: 0; background: none; color: var(--testo); font: inherit; }
+.ric-prev .ric-prev-nome { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--bordo-campo); border-radius: 8px; }
+.ric-prev-campo { display: flex; align-items: center; gap: 8px; width: 128px; height: 44px; flex: none; padding: 0 12px; border: 1px solid var(--bordo-campo); border-radius: 8px; color: var(--testo-2); }
+.ric-prev-campo:focus-within, .ric-prev .ric-prev-nome:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+.ric-prev .ric-prev-campo input { width: 100%; min-width: 0; padding: 0; outline: none; text-align: right; font-size: 18px; font-weight: 700; }
+.ric-prev .ric-prev-campo input::placeholder { font-size: 16px; font-weight: 400; }
+.ric-prev-voce--manca small, .ric-prev-manca { color: var(--attenzione); }
+.ric-prev-voce--manca .ric-prev-campo { border: 2px solid var(--attenzione); background: var(--attenzione-sfondo); }
+.ric-prev-togli { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 8px; background: none; color: var(--errore); cursor: pointer; }
+.ric-prev-togli:hover { background: var(--errore-sfondo); }
+.ric-prev-aggiungi { display: flex; flex-wrap: wrap; gap: 16px; margin: 4px 0; }
+.ric-prev-aggiungi button, .ric-prev-manca button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--primario); font: inherit; font-weight: 600; cursor: pointer; }
+/* Il totale resta in vista anche quando le voci sono tante. */
+.ric-prev-totale { position: sticky; bottom: 0; margin-top: auto; border-top: 2px solid var(--testo); background: #fff; }
+.ric-prev-manca { margin: 0 0 8px; font-size: 14px; }
+.ric-prev-manca button { font-size: 14px; text-decoration: underline; }
+.ric-prev-foglio { padding: 16px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; }
+.ric-prev-chi { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+.ric-prev-foglio li { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 4px 0; border-top: 1px solid var(--linea); }
+.ric-prev-foglio li b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ric-prev-foglio li.ric-prev-somma { border-top: 2px solid var(--testo); font-size: 18px; font-weight: 700; }
+.ric-prev-foglio .ric-fuori { margin-top: 8px; }
+.ric-prev-validita { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.ric-prev-validita .ric-seg { margin: 0; border: 1px solid var(--bordo-campo); border-radius: 8px; }
+/* La validita' scelta ha il bordo: il pieno resta solo al pulsante di invio. */
+.ric-prev .ric-seg-voce { padding: 0 16px; font-size: 16px; }
+.ric-prev .ric-seg-voce--on { background: #fff; color: var(--primario); box-shadow: inset 0 0 0 2px var(--primario); }
+.ric-prev-scade { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--testo-2); font-size: 14px; }
+.ric-prev .ric-errore { flex-basis: 100%; margin: 0; }
+.ric-prev .ric-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
 /* Schermi bassi (portatili): si stringono gli spazi, mai le scritte. */
-@media (min-width: 821px) and (max-height: 820px) {
-  .ric-fin { height: 94vh; }
+@media (min-width: 821px) and (max-height: 1050px) {
+  .ric-fin { height: min(900px, 96vh); max-height: 96vh; }
   .ric-fin-testa { padding-top: 8px; padding-bottom: 8px; }
   .ric-colonna, .ric-fin-lato { padding-top: 8px; padding-bottom: 8px; }
   .ric-parte + .ric-parte { margin-top: 8px; }
@@ -222,9 +269,11 @@
   .ric-libere-apri { min-height: 36px; }
   .ric-libere--zero { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
   .ric-dati { row-gap: 4px; }
-  .ric-fin-conto td { padding-top: 4px; padding-bottom: 4px; }
-  .ric-totale { padding-top: 4px; padding-bottom: 4px; }
-  .ric-fuori { padding-top: 4px; padding-bottom: 4px; }
+  .ric-fin-conto td { padding-top: 2px; padding-bottom: 2px; line-height: 1.35; }
+  .ric-fin-conto .ric-conto-gruppo th { padding-top: 4px; line-height: 1.35; }
+  .ric-totale { padding-top: 0; padding-bottom: 0; }
+  .ric-fuori { padding-top: 0; padding-bottom: 0; }
   .ric-fuori dl > div { padding-top: 0; padding-bottom: 0; }
   .ric-fin-piede { gap: 8px 16px; padding-top: 8px; padding-bottom: 8px; }
+  .ric-prev-voce { padding-top: 4px; padding-bottom: 4px; }
 }

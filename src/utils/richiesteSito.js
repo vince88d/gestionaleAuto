@@ -161,7 +161,7 @@ function dettaglioExtra(r, giorni) {
 // Il conto da listino salvato con la richiesta, una riga per voce.
 // listino: il totale, oppure null se la categoria non ha un prezzo al giorno.
 // Riga con importo null = prezzo da decidere.
-export function contoRichiesta(p, giorni) {
+export function contoRichiesta(p, giorni, { modoKm } = {}) {
   const noleggio = Number(p?.totaleNoleggio) > 0 ? Number(p.totaleNoleggio) : null;
   const righe = [{
     chiave: 'noleggio', titolo: 'Noleggio', importo: noleggio,
@@ -182,14 +182,17 @@ export function contoRichiesta(p, giorni) {
   if (km?.nome) {
     const dichiarati = Number(km.kmDichiarati) > 0;
     const importo = Number(km.importo) || 0;
-    const base = dichiarati && importo === 0 ? 'il prezzo dei km lo decidi tu'
+    // Km da prezzare a mano: quelli scritti dal cliente e, quando il cliente li
+    // scrive (modoKm), anche i «Km illimitati», che il sito salva a 0.
+    const daPrezzare = importo === 0 && (dichiarati || (modoKm === 'dichiarati' && km.formulaId === 'illimitati'));
+    const base = daPrezzare ? 'aggiungili tu al prezzo'
       : importo === 0 ? 'compresi nel prezzo'
         : Number(km.supplementoGiorno) > 0 && giorni > 0 ? `${euro(km.supplementoGiorno)} × ${perGiorni(giorni)}` : '';
     const inclusi = Number(km.kmInclusi) > 0 && !dichiarati ? `${km.kmInclusi} km inclusi` : null;
     const oltre = Number(km.kmInclusi) > 0 && Number(km.euroKmInPiu) > 0 ? `oltre, ${euro(km.euroKmInPiu)} al km` : null;
     righe.push({
       chiave: 'km', titolo: km.nome,
-      importo: dichiarati && importo === 0 ? null : importo,
+      importo: daPrezzare ? null : importo,
       dettaglio: [base, inclusi, oltre].filter(Boolean).join(' · '),
     });
   }

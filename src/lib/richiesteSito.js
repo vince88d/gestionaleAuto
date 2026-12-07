@@ -15,8 +15,8 @@ export async function confermaRichiestaSito(prenotazioneId, totale) {
 // Preventivo con link: il cliente lo accetta e paga online entro `ore` ore.
 // Con inviaEmail false non parte nessuna email: serve solo il link da mandare
 // a mano (WhatsApp). Restituisce {link, scadeIl, emailInviata}.
-export async function inviaPreventivoRichiesta(prenotazioneId, totale, ore, inviaEmail = true) {
-  const risposta = await preventivo({ prenotazioneId, totale, ore, inviaEmail });
+export async function inviaPreventivoRichiesta(prenotazioneId, totale, ore, inviaEmail = true, voci = null) {
+  const risposta = await preventivo({ prenotazioneId, totale, ore, inviaEmail, ...(voci ? { voci } : {}) });
   return risposta.data;
 }
 
