@@ -30,8 +30,8 @@ Carattere di sistema. Solo cinque misure, **mai sotto 14 px**.
 
 | Misura | Peso | Si usa per |
 |---|---|---|
-| 28 | 700 | il totale, il nome in testa alla finestra, il valore chiave (categoria) |
-| 22 | 700 | titoli di sezione, date, telefono, prezzo da scrivere |
+| 28 | 700 | il totale, il nome in testa alla finestra, i valori chiave (categoria, date) |
+| 22 | 700 | titoli di sezione, telefono, prezzo da scrivere |
 | 18 | 700 | la riga del totale |
 | 16 | 400 / 600 | testo, valori, pulsanti, campi |
 | 14 | 400 | etichette e spiegazioni |
@@ -47,7 +47,8 @@ Carattere di sistema. Solo cinque misure, **mai sotto 14 px**.
 ## 4. Gerarchia e direzione
 
 - Si legge da sinistra a destra e dall'alto in basso: **cosa e quando → chi → soldi → azione**.
-- Una finestra ha un titolo, le sezioni un titolo con icona (22 px) e linea scura sotto, i dati un'etichetta grigia
+- Una finestra ha un titolo, le sezioni un titolo con icona (22 px) e linea sottile sotto (la linea scura è solo
+  sopra il totale), i dati un'etichetta grigia
   sopra e il valore scuro sotto.
 - **Un solo pulsante pieno per schermata**, in basso a destra. Il secondario ha il bordo,
   quello che rifiuta o elimina è solo testo rosso.
@@ -59,4 +60,4 @@ Carattere di sistema. Solo cinque misure, **mai sotto 14 px**.
 
 ## 5. Icone
 
-Solo lucide, 18 px (22 nei titoli di sezione), quando aggiungono un'informazione (scadenza, avviso, apri/chiudi).
+Solo lucide, 18 px (22 nei titoli di sezione), tratto 1,75, quando aggiungono un'informazione (scadenza, avviso, apri/chiudi).

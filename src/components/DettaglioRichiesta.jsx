@@ -10,13 +10,13 @@ import { contoRichiesta, differenzaListino, giornoMedio, preventivoInviato, temp
 // Tutta la richiesta dal sito: chi e', quando, cosa ha scelto con il prezzo di
 // listino, il prezzo da proporre e le tre risposte. Le conferme restano in
 // RichiesteSito, che riceve il prezzo scritto qui.
-// Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli-v6.html
+// Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli-v7.html
 const nomeAuto = (v) => `${[v.marca, v.modello].filter(Boolean).join(' ')} ${v.targa}`;
 
 // Un blocco della finestra: titolo con icona e linea sotto.
 const Parte = ({ Icona, titolo, children }) => (
   <section className="ric-parte">
-    <h3><Icona size={22} aria-hidden="true" />{titolo}</h3>
+    <h3><Icona size={22} strokeWidth={1.75} aria-hidden="true" />{titolo}</h3>
     {children}
   </section>
 );
@@ -57,9 +57,9 @@ export default function DettaglioRichiesta({
               <span className="ric-fin-sotto">Richiesta di noleggio dal sito</span>
             </div>
             <span className={`ric-tempo ${tempo.urgente ? 'ric-tempo--urgente' : ''}`}>
-              <Clock size={14} aria-hidden="true" /> {tempo.testo}
+              <Clock size={18} strokeWidth={1.75} aria-hidden="true" /> {tempo.testo}
             </span>
-            <button type="button" className="ric-fin-chiudi" aria-label="Chiudi" onClick={onChiudi}><X size={20} aria-hidden="true" /></button>
+            <button type="button" className="ric-fin-chiudi" aria-label="Chiudi" onClick={onChiudi}><X size={18} strokeWidth={1.75} aria-hidden="true" /></button>
           </div>
 
           {/* A sinistra noleggio e cliente, a destra i soldi. */}
@@ -80,15 +80,15 @@ export default function DettaglioRichiesta({
                   </div>
                   {libere && (libere.quante === 0 ? (
                     <div className="ric-libere ric-libere--zero">
-                      <TriangleAlert size={18} aria-hidden="true" />
+                      <TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
                       <span><b>Nessuna auto disponibile.</b> In queste date la categoria è piena.</span>
                     </div>
                   ) : (
                     <details className="ric-libere">
                       <summary>
-                        <b><Check size={18} aria-hidden="true" /> {libere.quante} {libere.quante === 1 ? 'auto disponibile' : 'auto disponibili'}</b>
-                        <span className="ric-libere-apri ric-chiuso">Vedi veicoli <ChevronDown size={18} aria-hidden="true" /></span>
-                        <span className="ric-libere-apri ric-aperto">Nascondi veicoli <ChevronUp size={18} aria-hidden="true" /></span>
+                        <b><Check size={18} strokeWidth={1.75} aria-hidden="true" /> {libere.quante} {libere.quante === 1 ? 'auto disponibile' : 'auto disponibili'}</b>
+                        <span className="ric-libere-apri ric-chiuso">Vedi veicoli <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" /></span>
+                        <span className="ric-libere-apri ric-aperto">Nascondi veicoli <ChevronUp size={18} strokeWidth={1.75} aria-hidden="true" /></span>
                       </summary>
                       <ul>{libere.auto.map((v) => <li key={v.targa}>{nomeAuto(v)}</li>)}</ul>
                       {libere.quante < libere.auto.length && (
@@ -112,7 +112,7 @@ export default function DettaglioRichiesta({
                   {p.rilascioPatente && (
                     <div>
                       <span className="ric-et">Patente presa il</span>{formattaData(p.rilascioPatente)}
-                      {neopatentato && <span className="ric-fin-tag"><TriangleAlert size={16} aria-hidden="true" /> Neopatentato</span>}
+                      {neopatentato && <span className="ric-fin-tag"><TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" /> Neopatentato</span>}
                     </div>
                   )}
                 </div>
@@ -151,7 +151,7 @@ export default function DettaglioRichiesta({
           {/* Fuori dalla parte che scorre: prezzo e risposte si vedono sempre. */}
           <div className="ric-fin-piede">
             {kmDaPrezzare && (
-              <p className="ric-fin-avviso"><TriangleAlert size={18} aria-hidden="true" /> Il listino non comprende i km dichiarati: aggiungili tu al prezzo.</p>
+              <p className="ric-fin-avviso"><TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" /> Il listino non comprende i km dichiarati: aggiungili tu al prezzo.</p>
             )}
             <div className="ric-mio">
               <div>
