@@ -147,6 +147,16 @@ export function giornoLungo(d, ora) {
 
 const perGiorni = (giorni) => `${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}`;
 
+// «4 € al giorno × 2 giorni»; se c'e' un tetto che ha abbassato il totale lo dice.
+function dettaglioExtra(r, giorni) {
+  if (!(Number(r.prezzo) > 0)) return '';
+  if (r.modo === 'noleggio') return `${euro(r.prezzo)} a noleggio`;
+  const base = `${euro(r.prezzo)} al giorno`;
+  if (!(giorni > 0)) return base;
+  const alTetto = Number(r.totale) < r.prezzo * giorni * r.quantita;
+  return alTetto ? `${base}, importo massimo` : `${base} × ${perGiorni(giorni)}`;
+}
+
 // Il conto da listino salvato con la richiesta, una riga per voce.
 // listino: il totale, oppure null se la categoria non ha un prezzo al giorno.
 // Riga con importo null = prezzo da decidere.
@@ -174,7 +184,9 @@ export function contoRichiesta(p, giorni) {
     righe.push({
       chiave: 'km', titolo: km.nome,
       importo: dichiarati && importo === 0 ? null : importo,
-      dettaglio: dichiarati && importo === 0 ? 'il prezzo dei km lo decidi tu' : importo > 0 ? '' : 'compresi nel prezzo',
+      dettaglio: dichiarati && importo === 0 ? 'il prezzo dei km lo decidi tu'
+        : importo === 0 ? 'compresi nel prezzo'
+          : Number(km.supplementoGiorno) > 0 && giorni > 0 ? `${euro(km.supplementoGiorno)} × ${perGiorni(giorni)}` : '',
     });
   }
 
@@ -182,7 +194,7 @@ export function contoRichiesta(p, giorni) {
     .filter((r) => r?.nome && Number(r.quantita) > 0)
     .forEach((r, i) => righe.push({
       chiave: `extra-${r.id || i}`, titolo: `${r.nome} × ${r.quantita}`, importo: Number(r.totale) || 0,
-      dettaglio: Number(r.prezzo) > 0 ? `${euro(r.prezzo)} ${r.modo === 'noleggio' ? 'a noleggio' : 'al giorno'}` : '',
+      dettaglio: dettaglioExtra(r, giorni),
     }));
 
   const g = p?.giovaneConducente;

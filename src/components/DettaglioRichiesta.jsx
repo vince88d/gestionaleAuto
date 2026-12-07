@@ -1,7 +1,7 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Calendar, Check, Clock, Gauge, Mail, Phone, ReceiptEuro, Shield, User, X } from 'lucide-react';
-import { veicoliLiberiPerPrenotazione } from '../utils/assegnazioneVeicolo';
+import { autoLibereRichiesta } from '../utils/autoLibereRichiesta';
 import { statoPatente } from '../utils/neopatentati';
 import { euro } from '../utils/protezioni';
 import { formattaData } from '../utils/scadenze';
@@ -12,7 +12,7 @@ import { contoRichiesta, differenzaListino, giornoLungo, preventivoInviato, temp
 // RichiesteSito, che riceve il prezzo scritto qui.
 // Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli.html
 export default function DettaglioRichiesta({
-  richiesta, giorni, veicoli, prenotazioni, adesso, prezzo, onPrezzo, onChiudi, onConferma, onPreventivo, onRifiuta,
+  richiesta, giorni, veicoli, prenotazioni, holds, adesso, prezzo, onPrezzo, onChiudi, onConferma, onPreventivo, onRifiuta,
 }) {
   if (!richiesta) return null;
   const { prenotazione: p, scadeMs, scaduta } = richiesta;
@@ -20,7 +20,7 @@ export default function DettaglioRichiesta({
   const { righe, listino } = contoRichiesta(p, giorni);
   const inviato = preventivoInviato(p);
   const neopatentato = statoPatente(p.rilascioPatente, p.dataInizio).neopatentato === true;
-  const libere = veicoli ? veicoliLiberiPerPrenotazione(p, veicoli, prenotazioni) : null;
+  const libere = veicoli ? autoLibereRichiesta(p, veicoli, prenotazioni, holds) : null;
   const protezione = p.protezione;
   const km = p.chilometri;
   const kmDaPrezzare = righe.some((r) => r.chiave === 'km' && r.importo === null);
@@ -68,8 +68,11 @@ export default function DettaglioRichiesta({
                 <dt>Riconsegna</dt><dd>{giornoLungo(p.dataFine, p.oraFine)}</dd>
                 <dt>Durata</dt><dd><b>{giorni > 0 ? `${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}` : '—'}</b></dd>
                 {libere && (<><dt>Auto libere</dt><dd>
-                  {libere.length === 0 ? <b>Nessuna in queste date</b>
-                    : <><b>{libere.length}</b> · {libere.map((v) => `${[v.marca, v.modello].filter(Boolean).join(' ')} ${v.targa}`).join(', ')}</>}
+                  {libere.quante === 0 ? <b>Nessuna in queste date</b> : <>
+                    <b>{libere.quante}</b>{libere.quante < libere.auto.length ? ' tra: ' : ' · '}
+                    {libere.auto.map((v) => `${[v.marca, v.modello].filter(Boolean).join(' ')} ${v.targa}`).join(', ')}
+                    {libere.quante < libere.auto.length && <small className="ric-fin-nota">Le altre servono a prenotazioni o richieste ancora senza targa.</small>}
+                  </>}
                 </dd></>)}
               </dl>
             </section>

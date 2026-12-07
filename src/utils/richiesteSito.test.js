@@ -35,7 +35,7 @@ describe('tempoRimasto', () => {
 describe('contoRichiesta', () => {
   const p = {
     totaleNoleggio: 80, totaleListino: 132, protezione: { tipo: 'base', prezzo: 0 },
-    chilometri: { nome: 'Km illimitati', importo: 24 },
+    chilometri: { nome: 'Km illimitati', importo: 24, supplementoGiorno: 12 },
     optional: [{ id: 's', nome: 'Seggiolino', quantita: 1, prezzo: 4, modo: 'giorno', totale: 8 }, { nome: 'Catene', quantita: 0 }],
     giovaneConducente: { eta: 23, euroGiorno: 10, giorni: 2, importo: 20 },
   };
@@ -44,6 +44,8 @@ describe('contoRichiesta', () => {
     const { righe, listino } = contoRichiesta(p, 2);
     expect(righe.map((r) => r.titolo)).toEqual(['Noleggio', 'Protezione base', 'Km illimitati', 'Seggiolino × 1', 'Giovane conducente']);
     expect(righe[0].dettaglio).toBe('40 € × 2 giorni');
+    expect(righe[3].dettaglio).toBe('4 € al giorno × 2 giorni');
+    expect(righe[2].dettaglio).toBe('12 € × 2 giorni');
     expect(righe.reduce((s, r) => s + r.importo, 0)).toBe(listino);
   });
 

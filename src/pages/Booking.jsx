@@ -951,7 +951,7 @@ return (
     </div>
   </div>
 
-  <RichiesteSito prenotazioni={prenotazioni} veicoli={availableVehicles} oggi={oggi} />
+  <RichiesteSito prenotazioni={prenotazioni} veicoli={availableVehicles} holds={holds} oggi={oggi} />
   <PrenotazioniDaAssegnare prenotazioni={prenotazioni} oggi={oggi} onScegli={apriSceltaAuto} />
 
   <div className="bk-barra">

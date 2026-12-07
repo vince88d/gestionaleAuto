@@ -109,6 +109,7 @@
 .ric-fin-dati { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0; font-size: 15px; line-height: 1.5; }
 .ric-fin-dati dt { color: #56636f; }
 .ric-fin-dati dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ric-fin-nota { display: block; color: #56636f; font-size: 14px; }
 .ric-fin-tag { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 999px; background: #fff4db; color: #8a5a00; font-size: 13.5px; font-weight: 700; }
 .ric-fin-conto { width: 100%; border-collapse: collapse; font-size: 15px; }
 .ric-fin-conto td { padding: 8px 0; border: 0; border-bottom: 1px solid #eef1f5; text-align: left; vertical-align: top; }

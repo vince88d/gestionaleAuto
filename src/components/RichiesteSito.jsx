@@ -23,7 +23,7 @@ import './RichiesteSito.css';
 // La piu' urgente sta in grande, le altre nell'elenco compatto. Da ogni
 // richiesta un solo pulsante, «Dettagli»: la' si fa il prezzo e si risponde.
 // Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli.html
-export default function RichiesteSito({ prenotazioni, veicoli, oggi }) {
+export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
   // Si aggiorna ogni minuto per il conto alla rovescia.
   const [adesso, setAdesso] = useState(() => Date.now());
   useEffect(() => {
@@ -264,6 +264,7 @@ export default function RichiesteSito({ prenotazioni, veicoli, oggi }) {
         giorni={dettaglio ? giorniDi(dettaglio.prenotazione) : 0}
         veicoli={veicoli}
         prenotazioni={prenotazioni}
+        holds={holds}
         adesso={adesso}
         prezzo={prezzoScheda}
         onPrezzo={setPrezzoScheda}
