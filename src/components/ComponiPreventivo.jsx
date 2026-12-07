@@ -127,7 +127,7 @@ export default function ComponiPreventivo({
             <div className="ric-risposte">
               <button type="button" className="ric-btn" onClick={onIndietro} disabled={inCorso}>Indietro</button>
               <button type="button" className="ric-btn" onClick={() => onInvia(false)} disabled={inCorso || manca !== null}>
-                <Copy size={16} aria-hidden="true" /> Copia link per WhatsApp
+                <Copy size={18} strokeWidth={1.75} aria-hidden="true" /> Copia link per WhatsApp
               </button>
               <button type="button" className="ric-btn ric-btn--si" onClick={() => onInvia(true)} disabled={inCorso || manca !== null}>
                 {inCorso ? 'Invio in corso…' : 'Invia email con il link'}

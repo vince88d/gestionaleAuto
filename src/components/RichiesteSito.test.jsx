@@ -163,6 +163,15 @@ test('nuovo preventivo: riparte dalle voci già inviate', () => {
   expect(screen.getByLabelText('Importo: Sconto').value).toBe('10');
 });
 
+test('nuovo preventivo dopo uno con il solo totale: ricorda la cifra già inviata', () => {
+  render(<RichiesteSito prenotazioni={[{ ...richiesta, daPreventivo: true, preventivo: { totale: 230 } }]} oggi="2026-10-17" />);
+  apri();
+  componi();
+  expect(screen.getByText(/Nella richiesta avevi scritto 230 €/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Aggiungi uno sconto di 31 €' }));
+  expect(screen.getByLabelText('Importo: Sconto').value).toBe('31');
+});
+
 describe('tante richieste', () => {
   const molte = Array.from({ length: 50 }, (_, i) => ({
     ...richiesta, id: `m${i}`, cliente: `Cliente ${i}`, telefono: `333 000 ${String(i).padStart(4, '0')}`, scadeIl: tra(1 + i * 0.4),

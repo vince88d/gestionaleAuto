@@ -238,7 +238,7 @@
 /* Il totale resta in vista anche quando le voci sono tante. */
 .ric-prev-totale { position: sticky; bottom: 0; margin-top: auto; border-top: 2px solid var(--testo); background: #fff; }
 .ric-prev-manca { margin: 0 0 8px; font-size: 14px; }
-.ric-prev-manca button { min-height: 32px; font-size: 14px; text-decoration: underline; }
+.ric-prev-manca button { font-size: 14px; text-decoration: underline; }
 .ric-prev-foglio { padding: 16px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; }
 .ric-prev-chi { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
 .ric-prev-foglio li { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 4px 0; border-top: 1px solid var(--linea); }
@@ -246,7 +246,10 @@
 .ric-prev-foglio li.ric-prev-somma { border-top: 2px solid var(--testo); font-size: 18px; font-weight: 700; }
 .ric-prev-foglio .ric-fuori { margin-top: 8px; }
 .ric-prev-validita { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-.ric-prev-validita .ric-seg { margin: 0; }
+.ric-prev-validita .ric-seg { margin: 0; border: 1px solid var(--bordo-campo); border-radius: 8px; }
+/* La validita' scelta ha il bordo: il pieno resta solo al pulsante di invio. */
+.ric-prev .ric-seg-voce { padding: 0 16px; font-size: 16px; }
+.ric-prev .ric-seg-voce--on { background: #fff; color: var(--primario); box-shadow: inset 0 0 0 2px var(--primario); }
 .ric-prev-scade { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--testo-2); font-size: 14px; }
 .ric-prev .ric-errore { flex-basis: 100%; margin: 0; }
 .ric-prev .ric-btn:disabled { opacity: 0.5; cursor: not-allowed; }

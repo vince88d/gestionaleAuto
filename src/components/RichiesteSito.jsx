@@ -9,7 +9,7 @@ import { calcolaGiorniNoleggio } from '../utils/giorniNoleggio';
 import { euro } from '../utils/protezioni';
 import {
   contaRichieste, contoRichiesta, filtraRichieste, giornoBreve, RICHIESTE_GRANDI,
-  leggiPrezzo, ORE_PREVENTIVO, ORE_PREVENTIVO_DEFAULT, preventivoInviato, richiesteDaGestire, scadenzaPreventivo, tempoRimasto,
+  leggiPrezzo, ORE_PREVENTIVO_DEFAULT, preventivoInviato, richiesteDaGestire, scadenzaPreventivo, tempoRimasto,
 } from '../utils/richiesteSito';
 import { confermaRichiestaSito, inviaPreventivoRichiesta, messaggioErroreRichiesta, rifiutaRichiestaSito } from '../lib/richiesteSito';
 import { useFormuleKm } from '../lib/firestoreChilometri';
@@ -91,15 +91,14 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
   const apriPreventivo = (p) => {
     setDaPreventivare(p);
     if (bozza?.id !== p.id || bozza.base !== prezzoScheda) {
-      const opzioni = { modoKm };
-      const proposto = preventivoInviato(p) ?? contoRichiesta(p, giorniDi(p)).listino;
+      const voci = vociIniziali(p, giorniDi(p), { modoKm });
       const scritto = leggiPrezzo(prezzoScheda);
       setBozza({
         id: p.id,
         base: prezzoScheda,
-        voci: vociIniziali(p, giorniDi(p), opzioni),
-        // Il prezzo della richiesta conta solo se lo staff l'ha cambiato.
-        riferimento: scritto !== null && scritto !== proposto ? scritto : null,
+        voci,
+        // Il prezzo della richiesta (scritto o gia' inviato) se le voci danno altro.
+        riferimento: scritto !== null && scritto !== riepilogoVoci(voci).totale ? scritto : null,
       });
     }
     setOre(ORE_PREVENTIVO_DEFAULT);
