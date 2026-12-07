@@ -45,7 +45,7 @@ test('Dettagli mostra il conto e le auto libere, e conferma con il prezzo scritt
   expect(screen.getByText('Protezione totale')).toBeInTheDocument();
   expect(screen.getByText(/Fiat 500X AA111AA/)).toBeInTheDocument();
   expect(screen.getByText('1 auto libera')).toBeInTheDocument();
-  const prezzo = screen.getByLabelText('Quanto proponi al cliente per tutto il noleggio?');
+  const prezzo = screen.getByLabelText('Il tuo prezzo');
   expect(prezzo.value).toBe('261');
   fireEvent.change(prezzo, { target: { value: '230' } });
   expect(screen.getByText('Sconto di 31 € sul listino')).toBeInTheDocument();
@@ -59,17 +59,17 @@ test('Dettagli mostra il conto e le auto libere, e conferma con il prezzo scritt
 test('annullando una conferma si torna ai Dettagli con il prezzo scritto', () => {
   render(<RichiesteSito prenotazioni={[richiesta]} oggi="2026-10-17" />);
   apri();
-  fireEvent.change(screen.getByLabelText('Quanto proponi al cliente per tutto il noleggio?'), { target: { value: '200' } });
-  fireEvent.click(screen.getByRole('button', { name: /Invia preventivo con link/ }));
+  fireEvent.change(screen.getByLabelText('Il tuo prezzo'), { target: { value: '200' } });
+  fireEvent.click(screen.getByRole('button', { name: /Invia preventivo/ }));
   expect(screen.getByLabelText('Prezzo concordato (tutto compreso)').value).toBe('200');
   fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
-  expect(screen.getByLabelText('Quanto proponi al cliente per tutto il noleggio?').value).toBe('200');
+  expect(screen.getByLabelText('Il tuo prezzo').value).toBe('200');
 });
 
 test('senza un prezzo valido non conferma', () => {
   render(<RichiesteSito prenotazioni={[richiesta]} oggi="2026-10-17" />);
   apri();
-  fireEvent.change(screen.getByLabelText('Quanto proponi al cliente per tutto il noleggio?'), { target: { value: 'boh' } });
+  fireEvent.change(screen.getByLabelText('Il tuo prezzo'), { target: { value: 'boh' } });
   fireEvent.click(screen.getByRole('button', { name: /Conferma, paga al ritiro/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Conferma e avvisa il cliente' }));
   expect(screen.getByRole('alert')).toHaveTextContent(/Scrivi il prezzo/);
@@ -90,7 +90,7 @@ test('km scritti dal cliente e categoria senza tariffa: il prezzo lo scrive lo s
   render(<RichiesteSito prenotazioni={[senza]} oggi="2026-10-17" />);
   expect(screen.getByText('prezzo da decidere')).toBeInTheDocument();
   apri();
-  expect(screen.getByLabelText('Quanto proponi al cliente per tutto il noleggio?').value).toBe('');
+  expect(screen.getByLabelText('Il tuo prezzo').value).toBe('');
   expect(screen.getByText(/non comprende i km dichiarati/)).toBeInTheDocument();
 });
 

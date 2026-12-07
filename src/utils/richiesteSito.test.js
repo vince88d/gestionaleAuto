@@ -71,7 +71,7 @@ describe('contoRichiesta', () => {
     expect(differenzaListino('', 132)).toBe('Scrivi un prezzo');
     expect(differenzaListino('90', null)).toBe('');
     expect(giornoBreve('2026-12-07')).toBe('lun 07/12');
-    expect(giornoMedio('2026-12-10')).toBe('gio 10 dicembre');
+    expect(giornoMedio('2026-12-10')).toBe('gio 10 dic');
   });
 });
 

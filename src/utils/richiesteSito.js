@@ -137,12 +137,12 @@ export function giornoBreve(d) {
   return `${nome} ${ggmm(d)}`;
 }
 
-// «gio 10 dicembre» nella finestra.
+// «gio 10 dic» nella finestra.
 export function giornoMedio(d) {
   const data = dataUtc(d);
   if (!data) return '—';
   const nome = data.toLocaleDateString('it-IT', { weekday: 'short', timeZone: 'UTC' });
-  const resto = data.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const resto = data.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return `${nome} ${resto}`;
 }
 
