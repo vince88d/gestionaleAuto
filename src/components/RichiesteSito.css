@@ -107,9 +107,6 @@
 .ric-parte h3 { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 16px; background: #16426b; color: #fff; font-size: 17px; }
 .ric-parte-bollo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: rgba(255, 255, 255, 0.16); }
 .ric-parte-dentro { padding: 16px; }
-.ric-parte--mia { border: 2.5px solid #1a6fb0; }
-.ric-parte--mia h3 { background: #1a6fb0; }
-.ric-parte--mia .ric-parte-dentro { background: #eef6fd; }
 .ric-et { display: block; color: #4a5763; font-size: 14px; font-weight: 500; }
 .ric-cat { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
 .ric-cat-nome { display: block; color: #10202f; font-size: 32px; font-weight: 800; line-height: 1.15; }
@@ -140,13 +137,16 @@
 .ric-fuori { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
 .ric-fuori > div { display: flex; gap: 10px; padding: 10px 12px; border: 1.5px dashed #9aa9b8; border-radius: 10px; font-size: 16.5px; }
 .ric-fuori svg { flex: none; color: #16426b; }
-.ric-parte--mia .ric-campo-etichetta { margin: 0; font-size: 17px; }
+.ric-mio { flex: none; padding: 12px 18px; border-top: 3px solid #1a6fb0; background: #eef6fd; }
+.ric-mio-riga { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+.ric-mio-testi { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 220px; }
+.ric-mio label { display: flex; align-items: center; gap: 8px; margin: 0; color: #0f3d63; font-size: 16.5px; font-weight: 700; }
+.ric-mio label svg { flex: none; }
 .ric-campo--grande { width: 220px; height: 60px; padding: 0 16px; border: 2px solid #1a6fb0; }
 .ric-campo--grande input { font-size: 30px; font-weight: 800; }
 .ric-campo--grande span { font-size: 24px; font-weight: 700; }
-.ric-fin-prezzo { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
 .ric-fin-diff { font-size: 16px; font-weight: 700; color: #1f2d3a; }
-.ric-fin-avviso { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #fff1cc; color: #3b2a07; font-size: 15px; line-height: 1.5; }
+.ric-fin-avviso { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: #fff1cc; color: #3b2a07; font-size: 15px; line-height: 1.5; }
 .ric-fin-piede { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 22px; border-top: 1px solid #e3e8ee; background: #f7f9fb; }
 .ric-fin-piede .ric-btn { min-height: 44px; }
 .ric-fin-piede .ric-btn--no { margin-right: auto; }

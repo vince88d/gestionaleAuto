@@ -14,8 +14,8 @@ import { contoRichiesta, differenzaListino, giornoMedio, preventivoInviato, temp
 const nomeAuto = (v) => `${[v.marca, v.modello].filter(Boolean).join(' ')} ${v.targa}`;
 
 // Un blocco della finestra, ben staccato dagli altri.
-const Parte = ({ Icona, titolo, mia = false, children }) => (
-  <section className={`ric-parte ${mia ? 'ric-parte--mia' : ''}`}>
+const Parte = ({ Icona, titolo, children }) => (
+  <section className="ric-parte">
     <h3><span className="ric-parte-bollo" aria-hidden="true"><Icona size={20} /></span>{titolo}</h3>
     <div className="ric-parte-dentro">{children}</div>
   </section>
@@ -129,25 +129,26 @@ export default function DettaglioRichiesta({
                 </div>
               )}
             </Parte>
-
-            <Parte Icona={Pencil} titolo="Il tuo prezzo" mia>
-              <label className="ric-campo-etichetta" htmlFor="ric-scheda-prezzo">Quanto proponi al cliente per tutto il noleggio?</label>
-              <p className="ric-campo-aiuto">
-                {listino === null ? 'Il listino non basta a calcolarlo: scrivilo tu.' : 'Parte dal listino: cambialo se fai uno sconto o aggiungi qualcosa.'}
-                {inviato !== null && <> Hai già inviato un preventivo di <b>{euro(inviato)}</b>.</>}
-              </p>
-              {kmDaPrezzare && (
-                <p className="ric-fin-avviso"><b>Attenzione:</b> il listino non comprende i km dichiarati. Aggiungili tu al prezzo.</p>
-              )}
-              <div className="ric-fin-prezzo">
-                <div className="ric-campo ric-campo--grande">
-                  <input id="ric-scheda-prezzo" inputMode="decimal" value={prezzo} onChange={(e) => onPrezzo(e.target.value)} />
-                  <span aria-hidden="true">€</span>
-                </div>
-                <span className="ric-fin-diff" aria-live="polite">{differenzaListino(prezzo, listino)}</span>
-              </div>
-            </Parte>
           </div>
+
+          {/* Fuori dalla parte che scorre: il prezzo si vede sempre, sopra le risposte. */}
+          <section className="ric-mio" aria-label="Il tuo prezzo">
+            {kmDaPrezzare && (
+              <p className="ric-fin-avviso"><b>Attenzione:</b> il listino non comprende i km dichiarati. Aggiungili tu al prezzo.</p>
+            )}
+            <div className="ric-mio-riga">
+              <div className="ric-mio-testi">
+                <label htmlFor="ric-scheda-prezzo"><Pencil size={18} aria-hidden="true" /> Quanto proponi al cliente per tutto il noleggio?</label>
+                <span className="ric-fin-diff" aria-live="polite">{differenzaListino(prezzo, listino)}</span>
+                {listino === null && <span className="ric-et">Il listino non basta a calcolarlo: scrivilo tu.</span>}
+                {inviato !== null && <span className="ric-et">Hai già inviato un preventivo di <b>{euro(inviato)}</b>.</span>}
+              </div>
+              <div className="ric-campo ric-campo--grande">
+                <input id="ric-scheda-prezzo" inputMode="decimal" value={prezzo} onChange={(e) => onPrezzo(e.target.value)} />
+                <span aria-hidden="true">€</span>
+              </div>
+            </div>
+          </section>
 
           <div className="ric-fin-piede">
             <button type="button" className="ric-btn ric-btn--no" onClick={() => onRifiuta(p)}><X size={18} aria-hidden="true" /> Rifiuta</button>
