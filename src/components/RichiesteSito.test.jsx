@@ -4,11 +4,13 @@ import RichiesteSito from './RichiesteSito';
 
 const mockConferma = jest.fn(() => Promise.resolve());
 const mockRifiuta = jest.fn(() => Promise.resolve());
+const mockPreventivo = jest.fn(() => Promise.resolve({ link: 'http://x', scadeIl: 0, emailInviata: true }));
 let mockModoKm = 'pacchetti';
 jest.mock('../lib/firestoreChilometri', () => ({ useFormuleKm: () => ({ modo: mockModoKm }) }));
 jest.mock('../lib/richiesteSito', () => ({
   confermaRichiestaSito: (...a) => mockConferma(...a),
   rifiutaRichiestaSito: (...a) => mockRifiuta(...a),
+  inviaPreventivoRichiesta: (...a) => mockPreventivo(...a),
   messaggioErroreRichiesta: () => 'errore',
 }));
 
@@ -66,8 +68,8 @@ test('annullando una conferma si torna ai Dettagli con il prezzo scritto', () =>
   apri();
   fireEvent.change(screen.getByLabelText('Il tuo prezzo'), { target: { value: '200' } });
   fireEvent.click(screen.getByRole('button', { name: /Invia preventivo/ }));
-  expect(screen.getByLabelText('Prezzo concordato (tutto compreso)').value).toBe('200');
-  fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
+  expect(screen.getByText(/Nella richiesta avevi scritto 200 €/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Indietro' }));
   expect(screen.getByLabelText('Il tuo prezzo').value).toBe('200');
 });
 
@@ -118,6 +120,47 @@ test('pacchetto «illimitati» a 0 €: è compreso, niente avviso', () => {
   expect(screen.queryByText('Da decidere')).not.toBeInTheDocument();
   expect(screen.getByText('Totale da listino')).toBeInTheDocument();
   expect(screen.queryByText(/non comprende i km/)).not.toBeInTheDocument();
+});
+
+const componi = () => fireEvent.click(screen.getByRole('button', { name: /Invia preventivo|Nuovo preventivo/ }));
+
+test('componi il preventivo: voci dal listino, sconto e invio', async () => {
+  render(<RichiesteSito prenotazioni={[richiesta]} oggi="2026-10-17" />);
+  apri();
+  componi();
+  expect(screen.getByLabelText('Importo: Noleggio, 4 giorni').value).toBe('165');
+  expect(screen.getByText('Cauzione da lasciare al ritiro')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Aggiungi uno sconto/ }));
+  fireEvent.change(screen.getByLabelText('Importo: Sconto'), { target: { value: '11' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Invia email con il link' }));
+  await waitFor(() => expect(mockPreventivo).toHaveBeenCalledWith('r1', 250, 24, true, [
+    { nome: 'Noleggio, 4 giorni', importo: 165 },
+    { nome: 'Protezione Totale', importo: 72 },
+    { nome: 'Seggiolino × 1', importo: 24 },
+    { nome: 'Sconto', importo: -11, sconto: true },
+  ]));
+});
+
+test('preventivo con i km da decidere: si invia solo dopo averli scritti', () => {
+  mockModoKm = 'dichiarati';
+  render(<RichiesteSito prenotazioni={[illimitati]} oggi="2026-10-17" />);
+  apri();
+  componi();
+  const invia = screen.getByRole('button', { name: 'Invia email con il link' });
+  expect(invia).toBeDisabled();
+  expect(screen.getByText('Manca il prezzo: Chilometri illimitati')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Importo: Chilometri illimitati'), { target: { value: '0' } });
+  expect(invia).toBeEnabled();
+  mockModoKm = 'pacchetti';
+});
+
+test('nuovo preventivo: riparte dalle voci già inviate', () => {
+  const inviata = { ...richiesta, daPreventivo: true, preventivo: { totale: 230, voci: [{ nome: 'Noleggio, 4 giorni', importo: 240 }, { nome: 'Sconto', importo: -10 }] } };
+  render(<RichiesteSito prenotazioni={[inviata]} oggi="2026-10-17" />);
+  apri();
+  componi();
+  expect(screen.getByLabelText('Importo: Noleggio, 4 giorni').value).toBe('240');
+  expect(screen.getByLabelText('Importo: Sconto').value).toBe('10');
 });
 
 describe('tante richieste', () => {
