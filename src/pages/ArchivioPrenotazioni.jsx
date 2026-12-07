@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { Info, Trash2, RotateCcw, Search, Download } from 'lucide-react';
+import { Ban, ChevronRight, Clock, Info, MailX, Trash2, RotateCcw, Search, Download, UserX } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { aggiornaPrenotazione, eliminaPrenotazione, messaggioErrorePrenotazione } from '../lib/firestorePrenotazioni';
 import { togliDanniPrenotazioneCliente } from '../lib/firestoreClienti';
@@ -10,7 +10,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import { Casella, BarraSelezione } from '../components/SelezioneMultipla';
 import { alterna, alternaTutti, soloPresenti, statoSelezione } from '../utils/selezione';
 import {
-  eAnnullamento, dataAnnullamento, puoEliminareDaArchivio, CAMPI_RIPRISTINO, conflittoRipristino,
+  eNonAndata, motivoMancata, avevaPagato, importoMancata, ordinaMancate, puoEliminareDaArchivio, CAMPI_RIPRISTINO, conflittoRipristino,
   cercaArchivio, ordinaPerRecenti, importiArchivio, anniDisponibili, filtraPeriodo, riepilogoConclusi,
   riepilogoAnnullati, righeCsv, testoCsv,
 } from '../utils/archivio';
@@ -24,7 +24,13 @@ const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'lug
 
 const SPIEGAZIONE = {
   concluse: 'Noleggi finiti, con il veicolo riconsegnato: sia quelli prenotati sul sito sia quelli fatti in ufficio. Nel periodo contano per il giorno di fine noleggio.',
-  annullate: 'Prenotazioni annullate prima del noleggio: dal cliente con il link dell\'email o da voi con «Annulla e rimborsa». Sono quelle pagate sul sito (in ufficio si eliminano). Nel periodo contano per il giorno dell\'annullamento.',
+  annullate: 'Richieste e prenotazioni annullate, rifiutate o scadute. Non occupano nessuna auto. Nel periodo contano per il giorno in cui è successo.',
+};
+
+const ICONE_MOTIVO = { cliente: UserX, staff: Ban, rifiutata: Ban, preventivo: MailX, scaduta: Clock };
+const oggiLocale = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 // Scarica il CSV (con BOM, cosi' Excel apre bene le lettere accentate).
@@ -64,7 +70,7 @@ function ArchivioPrenotazioni() {
   // Le eliminate (soft delete) escono dall'Archivio: si vedono solo nel Cestino.
   const visibili = useMemo(() => prenotazioni.filter((p) => !p.eliminato), [prenotazioni]);
   const concluse = useMemo(() => visibili.filter((p) => p.status === 'completata'), [visibili]);
-  const annullate = useMemo(() => visibili.filter(eAnnullamento), [visibili]);
+  const annullate = useMemo(() => visibili.filter((p) => eNonAndata(p, oggiLocale())), [visibili]);
   const anni = useMemo(() => {
     const presenti = anniDisponibili([...concluse, ...annullate]);
     const corrente = String(new Date().getFullYear());
@@ -73,7 +79,9 @@ function ArchivioPrenotazioni() {
   const periodoScelto = { anno, mese: anno ? mese : '' };
   const conclusePeriodo = filtraPeriodo(concluse, periodoScelto);
   const annullatePeriodo = filtraPeriodo(annullate, periodoScelto);
-  const elenco = ordinaPerRecenti(cercaArchivio(scheda === 'concluse' ? conclusePeriodo : annullatePeriodo, cerca));
+  const elenco = scheda === 'concluse'
+    ? ordinaPerRecenti(cercaArchivio(conclusePeriodo, cerca))
+    : ordinaMancate(cercaArchivio(annullatePeriodo, cerca));
   const totConclusi = riepilogoConclusi(elenco);
   const totAnnullati = riepilogoAnnullati(elenco);
   const nomePeriodo = !anno ? 'tutto l\'archivio' : mese ? `${MESI[Number(mese) - 1]} ${anno}` : `tutto il ${anno}`;
@@ -164,7 +172,7 @@ function ArchivioPrenotazioni() {
         <div>
           <h1 className="bk-titolo">Archivio</h1>
           <span className="bk-conteggio">
-            {concluse.length} {concluse.length === 1 ? 'noleggio concluso' : 'noleggi conclusi'} · {annullate.length} {annullate.length === 1 ? 'prenotazione annullata' : 'prenotazioni annullate'}
+            {concluse.length} {concluse.length === 1 ? 'noleggio concluso' : 'noleggi conclusi'} · {annullate.length} {annullate.length === 1 ? 'non andata' : 'non andate'} a buon fine
           </span>
         </div>
         <div className="bk-azioni">
@@ -198,7 +206,7 @@ function ArchivioPrenotazioni() {
 
       <div className="bk-barra">
         <div className="bookings-filtri" role="tablist" aria-label="Archivio">
-          {[['concluse', 'Noleggi conclusi', conclusePeriodo.length], ['annullate', 'Prenotazioni annullate', annullatePeriodo.length]].map(([chiave, etichetta, n]) => (
+          {[['concluse', 'Noleggi conclusi', conclusePeriodo.length], ['annullate', 'Non andate a buon fine', annullatePeriodo.length]].map(([chiave, etichetta, n]) => (
             <button
               key={chiave}
               type="button"
@@ -223,7 +231,7 @@ function ArchivioPrenotazioni() {
           </>
         ) : (
           <>
-            <span><strong>{totAnnullati.numero}</strong> {totAnnullati.numero === 1 ? 'annullata' : 'annullate'}</span>
+            <span><strong>{totAnnullati.numero}</strong> in tutto</span>
             <span>Pagato <strong>{euro(totAnnullati.pagato)}</strong></span>
             <span>Rimborsato <strong>{euro(totAnnullati.rimborsato)}</strong></span>
             <span>Penali trattenute <strong>{euro(totAnnullati.trattenuto)}</strong></span>
@@ -253,7 +261,7 @@ function ArchivioPrenotazioni() {
               <th>Veicolo</th>
               <th>Periodo</th>
               <th className="bk-destra">Importo</th>
-              <th>{scheda === 'concluse' ? 'Rientro' : 'Annullato'}</th>
+              <th>{scheda === 'concluse' ? 'Rientro' : 'Cosa è successo'}</th>
               <th aria-label="Azioni" />
             </tr>
           </thead>
@@ -263,11 +271,14 @@ function ArchivioPrenotazioni() {
                 <td colSpan={7} className="bk-vuoto">
                   {cerca.trim()
                     ? `Nessun risultato per “${cerca.trim()}”.`
-                    : scheda === 'concluse' ? `Nessun noleggio concluso in ${nomePeriodo}.` : `Nessuna prenotazione annullata in ${nomePeriodo}.`}
+                    : scheda === 'concluse' ? `Nessun noleggio concluso in ${nomePeriodo}.` : `Niente di annullato, rifiutato o scaduto in ${nomePeriodo}.`}
                 </td>
               </tr>
             ) : daMostrare.map((p) => {
               const { totale, rimborsato, trattenuto } = importiArchivio(p);
+              const mancata = scheda === 'annullate' ? motivoMancata(p) : null;
+              const IconaMotivo = mancata && ICONE_MOTIVO[mancata.tipo];
+              const importo = mancata ? importoMancata(p) : totale;
               return (
                 <tr key={p.id} className={`bk-riga ${scelti.has(p.id) ? 'arc-riga--scelta' : ''}`} onClick={() => setDettaglio(p)}>
                   {scheda === 'concluse' && (
@@ -279,7 +290,9 @@ function ArchivioPrenotazioni() {
                   )}
                   <td>
                     <span className="bk-principale">{p.cliente || '—'}</span>
-                    {p.emailCliente && <span className="bk-secondario">{p.emailCliente}</span>}
+                    {mancata && p.telefono
+                      ? <span className="bk-secondario">{p.telefono}</span>
+                      : p.emailCliente && <span className="bk-secondario">{p.emailCliente}</span>}
                   </td>
                   <td>
                     <span className="bk-principale">{p.veicolo || p.categoria || '—'}</span>
@@ -287,10 +300,10 @@ function ArchivioPrenotazioni() {
                   </td>
                   <td><span className="bk-principale">{periodo(p)}</span></td>
                   <td className="bk-destra">
-                    <span className="bk-principale">{totale ? euro(totale) : '—'}</span>
-                    {scheda === 'annullate' && (
+                    <span className="bk-principale">{importo ? euro(importo) : '—'}</span>
+                    {mancata && (
                       <span className="bk-secondario arc-importi">
-                        {rimborsato > 0 ? `rimborsati ${euro(rimborsato)}` : 'nessun rimborso'}
+                        {rimborsato > 0 ? `rimborsati ${euro(rimborsato)}` : avevaPagato(p) ? 'nessun rimborso' : 'mai pagato'}
                         {trattenuto > 0 && ` · penale ${euro(trattenuto)}`}
                       </span>
                     )}
@@ -305,8 +318,10 @@ function ArchivioPrenotazioni() {
                       </>
                     ) : (
                       <>
-                        <span className="bk-principale">{dataAnnullamento(p) ? formattaData(dataAnnullamento(p).slice(0, 10)) : '—'}</span>
-                        <span className="bk-secondario">{p.annullataDa === 'cliente' ? 'dal cliente, con il link' : 'da voi, con rimborso'}</span>
+                        <span className={`arc-motivo arc-motivo--${mancata.tono}`}>
+                          <IconaMotivo size={16} strokeWidth={1.75} aria-hidden="true" /> {mancata.testo}
+                        </span>
+                        <span className="bk-secondario">{mancata.data ? formattaData(mancata.data.slice(0, 10)) : '—'}</span>
                       </>
                     )}
                   </td>
@@ -321,9 +336,15 @@ function ArchivioPrenotazioni() {
                         <Trash2 size={16} aria-hidden="true" />
                       </button>
                     )}
-                    <button type="button" className="bk-btn bk-btn--piccolo bk-btn--icona" onClick={() => setDettaglio(p)} title="Dettagli" aria-label="Dettagli">
-                      <Info size={16} aria-hidden="true" />
-                    </button>
+                    {mancata ? (
+                      <button type="button" className="bk-btn bk-btn--piccolo" onClick={() => setDettaglio(p)}>
+                        Dettagli <ChevronRight size={16} aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <button type="button" className="bk-btn bk-btn--piccolo bk-btn--icona" onClick={() => setDettaglio(p)} title="Dettagli" aria-label="Dettagli">
+                        <Info size={16} aria-hidden="true" />
+                      </button>
+                    )}
                   </td>
                 </tr>
               );

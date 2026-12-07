@@ -22,6 +22,7 @@ import { useDispatch,useSelector } from 'react-redux';
 import RientroModal from '../components/RientroModal';
 import PrenotazioniDaAssegnare from '../components/PrenotazioniDaAssegnare';
 import RichiesteSito from '../components/RichiesteSito';
+import AvvisiAnnullamento from '../components/AvvisiAnnullamento';
 import SceltaAutoModal from '../components/SceltaAutoModal';
 import AnnullaConPenaleModal from '../components/AnnullaConPenaleModal';
 import { calcolaGiorniNoleggio } from '../utils/giorniNoleggio';
@@ -951,6 +952,7 @@ return (
     </div>
   </div>
 
+  <AvvisiAnnullamento prenotazioni={prenotazioni} />
   <RichiesteSito prenotazioni={prenotazioni} veicoli={availableVehicles} holds={holds} oggi={oggi} />
   <PrenotazioniDaAssegnare prenotazioni={prenotazioni} oggi={oggi} onScegli={apriSceltaAuto} />
 

@@ -55,3 +55,9 @@
 .arc-sel { width: 44px; text-align: center; }
 .arc-riga--scelta td { background: #f5faff; }
 .arc-link { color: #1a6fb0; }
+
+/* «Cosa è successo»: lo stato si legge anche senza colore. */
+.arc-motivo { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 99px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.arc-motivo--cliente { background: #fff4db; color: #7a5000; }
+.arc-motivo--no { background: #fdecea; color: #a93226; }
+.arc-motivo--neutro { background: #eceff3; color: #455364; }

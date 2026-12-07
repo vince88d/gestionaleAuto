@@ -222,10 +222,13 @@ function InfoModal({ isOpen, onClose, prenotazione, onModifica, onElimina, onCon
   const statoTesto = {
     completata: 'Conclusa',
     annullata: 'Annullata',
+    rifiutata: 'Rifiutata',
+    scaduta: 'Scaduta',
   }[prenotazione.status] || (senzaAuto ? 'Auto da scegliere' : consegnata ? 'Consegnata' : 'Da consegnare');
 
   const datiClienteMancanti = clienteDaCompletare(prenotazione);
-  const statoTono = prenotazione.status === 'annullata' ? 'attenzione' : prenotazione.status === 'completata' || consegnata ? 'ok' : 'neutro';
+  const nonAndata = ['annullata', 'rifiutata', 'scaduta'].includes(prenotazione.status);
+  const statoTono = nonAndata ? 'attenzione' : prenotazione.status === 'completata' || consegnata ? 'ok' : 'neutro';
 
   return (
     <Modal
@@ -271,7 +274,7 @@ function InfoModal({ isOpen, onClose, prenotazione, onModifica, onElimina, onCon
           </div>
 
           {/* Prima della consegna conta l'auto, le date e il prezzo: il Noleggio sta sopra il Cliente. */}
-          {consegnata || prenotazione.status === 'completata' || prenotazione.status === 'annullata' ? <>
+          {consegnata || prenotazione.status === 'completata' || nonAndata ? <>
           <SezioneImpostazioni
             className="imp-acc--compatta" Icona={User} titolo="Cliente"
             riassunto={riassuntoCliente(prenotazione)} stato={datiClienteMancanti ? { testo: 'Da completare', tono: 'attenzione' } : null}

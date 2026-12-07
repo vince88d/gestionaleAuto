@@ -1,0 +1,10 @@
+.avv-annulli { display: flex; flex-direction: column; gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
+.avv-annullo { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px; border: 1px solid #e6c877; border-radius: 12px; background: #fff4db; color: #1e2a36; text-align: left; }
+.avv-annullo-icona { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #7a5000; }
+.avv-annullo p { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 260px; margin: 0; }
+.avv-annullo b { font-size: 18px; }
+.avv-annullo span { font-size: 16px; }
+.avv-annullo small { color: #7a5000; font-size: 14px; font-weight: 600; }
+.avv-annullo a { display: inline-flex; align-items: center; gap: 8px; color: #1a6fb0; font-weight: 700; text-decoration: none; }
+.avv-annullo button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid #8794a2; border-radius: 8px; background: #fff; color: #1e2a36; font: inherit; font-weight: 600; cursor: pointer; }
+.avv-annullo button:disabled { opacity: 0.6; cursor: default; }
