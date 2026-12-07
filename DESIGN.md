@@ -62,6 +62,8 @@ Carattere di sistema. Solo cinque misure, **mai sotto 14 px**.
 - Un'auto in elenco ha foto, nome e targa.
 - Gli elenchi lunghi stanno chiusi e si aprono a richiesta («Vedi veicoli»).
 - Gli avvisi stanno vicino a ciò che riguardano.
+- Nei conti ogni voce dice il tipo e poi la scelta («Protezione: **Base**»), e le voci sono divise per chi le ha
+  decise (scelte del cliente, aggiunte in automatico).
 - Nei conti, ciò che è compreso si scrive «0 €» con la spiegazione sotto, non «Inclusa».
 
 ## 5. Icone

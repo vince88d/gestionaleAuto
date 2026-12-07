@@ -163,8 +163,13 @@
 .ric-fin-conto { width: 100%; border-collapse: collapse; border-bottom: 2px solid var(--testo); }
 .ric-fin-conto tr { background: none; }
 .ric-fin-conto td { padding: 8px 0; border: 0; border-top: 1px solid var(--linea); text-align: left; vertical-align: top; }
-.ric-fin-conto tr:first-child td { padding-top: 0; border-top: 0; }
+.ric-fin-conto tbody tr:first-child td { border-top: 0; }
+.ric-fin-conto tbody:first-of-type tr:first-child td { padding-top: 0; }
 .ric-fin-conto td + td { padding-left: 12px; }
+.ric-fin-conto .ric-conto-icona { width: 34px; color: var(--testo-2); }
+.ric-fin-conto .ric-conto-icona + td { padding-left: 0; }
+.ric-conto-tipo { color: var(--testo-2); }
+.ric-fin-conto .ric-conto-gruppo th { padding: 12px 0 0; border: 0; border-top: 1px solid #b8c2cd; background: none; color: var(--testo); font-size: 16px; font-weight: 700; text-align: left; }
 .ric-fin-conto b { font-weight: 600; }
 .ric-fin-conto small { display: block; color: var(--testo-2); font-size: 14px; }
 .ric-fin-conto small::first-letter { text-transform: uppercase; }
@@ -222,7 +227,8 @@
   .ric-libere-apri { min-height: 36px; }
   .ric-libere--zero { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
   .ric-dati { row-gap: 4px; }
-  .ric-fin-conto td { padding-top: 4px; padding-bottom: 4px; }
+  .ric-fin-conto td { padding-top: 2px; padding-bottom: 2px; line-height: 1.35; }
+  .ric-fin-conto .ric-conto-gruppo th { padding-top: 4px; line-height: 1.35; }
   .ric-totale { padding-top: 4px; padding-bottom: 4px; }
   .ric-fuori { padding-top: 4px; padding-bottom: 4px; }
   .ric-fuori dl > div { padding-top: 0; padding-bottom: 0; }

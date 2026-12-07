@@ -42,7 +42,9 @@ test('Dettagli mostra il conto e le auto libere, e conferma con il prezzo scritt
   render(<RichiesteSito prenotazioni={[richiesta]} veicoli={veicoli} oggi="2026-10-17" />);
   apri();
   expect(screen.getByText('Seggiolino × 1')).toBeInTheDocument();
-  expect(screen.getByText('Protezione totale')).toBeInTheDocument();
+  expect(screen.getByText('Protezione:')).toBeInTheDocument();
+  expect(screen.getByText('Totale')).toBeInTheDocument();
+  expect(screen.getByText('Scelto dal cliente sul sito')).toBeInTheDocument();
   expect(screen.getByText('Fiat 500X')).toBeInTheDocument();
   expect(screen.getByText('AA111AA')).toBeInTheDocument();
   expect(screen.getByText('1 auto disponibile')).toBeInTheDocument();
