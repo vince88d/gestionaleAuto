@@ -67,7 +67,7 @@ test('annullando una conferma si torna ai Dettagli con il prezzo scritto', () =>
   render(<RichiesteSito prenotazioni={[richiesta]} oggi="2026-10-17" />);
   apri();
   fireEvent.change(screen.getByLabelText('Il tuo prezzo'), { target: { value: '200' } });
-  fireEvent.click(screen.getByRole('button', { name: /Invia preventivo/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Prepara preventivo/ }));
   expect(screen.getByText(/Nella richiesta avevi scritto 200 €/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Indietro' }));
   expect(screen.getByLabelText('Il tuo prezzo').value).toBe('200');
@@ -122,7 +122,7 @@ test('pacchetto «illimitati» a 0 €: è compreso, niente avviso', () => {
   expect(screen.queryByText(/non comprende i km/)).not.toBeInTheDocument();
 });
 
-const componi = () => fireEvent.click(screen.getByRole('button', { name: /Invia preventivo|Nuovo preventivo/ }));
+const componi = () => fireEvent.click(screen.getByRole('button', { name: /Prepara preventivo|Nuovo preventivo/ }));
 
 test('componi il preventivo: voci dal listino, sconto e invio', async () => {
   render(<RichiesteSito prenotazioni={[richiesta]} oggi="2026-10-17" />);

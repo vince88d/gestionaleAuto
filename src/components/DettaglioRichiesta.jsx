@@ -1,6 +1,6 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { CalendarArrowDown, CalendarArrowUp, Car, CarFront, Check, ChevronDown, ChevronUp, CirclePlus, Clock, Gauge, Globe, LockKeyhole, ReceiptEuro, ShieldCheck, TriangleAlert, User, UserPlus, Wallet, X } from 'lucide-react';
+import { CalendarArrowDown, CalendarArrowUp, Car, CarFront, Check, ChevronDown, ChevronRight, ChevronUp, CirclePlus, Clock, Gauge, Globe, LockKeyhole, ReceiptEuro, ShieldCheck, TriangleAlert, User, UserPlus, Wallet, X } from 'lucide-react';
 import { autoLibereRichiesta } from '../utils/autoLibereRichiesta';
 import { statoPatente } from '../utils/neopatentati';
 import { euro } from '../utils/protezioni';
@@ -227,7 +227,8 @@ export default function DettaglioRichiesta({
             <div className="ric-risposte">
               <button type="button" className="ric-btn ric-btn--no" onClick={() => onRifiuta(p)}>Rifiuta</button>
               <button type="button" className="ric-btn" onClick={() => onPreventivo(p)}>
-                {inviato !== null ? 'Nuovo preventivo' : 'Invia preventivo'}
+                {inviato !== null ? 'Nuovo preventivo' : 'Prepara preventivo'}
+                <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
               <button type="button" className="ric-btn ric-btn--si" onClick={() => onConferma(p)}>Conferma, paga al ritiro</button>
             </div>
