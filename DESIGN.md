@@ -32,7 +32,7 @@ Carattere di sistema. Solo cinque misure, **mai sotto 14 px**.
 |---|---|---|
 | 28 | 700 | il totale, il nome in testa alla finestra, i valori chiave (categoria, date) |
 | 22 | 700 | titoli di sezione, telefono, prezzo da scrivere |
-| 18 | 700 | la riga del totale |
+| 18 | 700 | la riga del totale, «Ritiro» e «Riconsegna», l'ora |
 | 16 | 400 / 600 | testo, valori, pulsanti, campi |
 | 14 | 400 | etichette e spiegazioni |
 
@@ -47,13 +47,15 @@ Carattere di sistema. Solo cinque misure, **mai sotto 14 px**.
 ## 4. Gerarchia e direzione
 
 - Si legge da sinistra a destra e dall'alto in basso: **cosa e quando → chi → soldi → azione**.
-- Una finestra ha un titolo, le sezioni un titolo con icona (22 px) e linea sottile sotto (la linea scura è solo
-  sopra il totale), i dati un'etichetta grigia
-  sopra e il valore scuro sotto.
+- Una finestra ha un titolo; ogni sezione ha il titolo con icona (22 px) su una **fascia azzurra**
+  (`#dbe7f3`, scritta `#12314f`).
+- Tre livelli che si distinguono a colpo d'occhio: titolo di sezione, poi il dato (le etichette che contano,
+  come «Ritiro», 18 px in grassetto scuro), poi il dettaglio (14 px grigio).
+- Una disponibilità è una fascia verde o rossa; ciò che si apre ha un pulsante, non solo una scritta.
 - **Un solo pulsante pieno per schermata**, in basso a destra. Il secondario ha il bordo,
   quello che rifiuta o elimina è solo testo rosso.
 - Al massimo un riquadro per colonna, mai uno dentro l'altro.
-  Si separa con spazio e linee, non con fasce colorate.
+  Dentro una sezione si separa con spazio e linee; la linea scura è solo sopra il totale.
 - Gli elenchi lunghi stanno chiusi e si aprono a richiesta («Vedi veicoli»).
 - Gli avvisi stanno vicino a ciò che riguardano.
 - Nei conti, ciò che è compreso si scrive «0 €» con la spiegazione sotto, non «Inclusa».

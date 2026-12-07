@@ -1,6 +1,6 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Car, Check, ChevronDown, ChevronUp, Clock, ReceiptEuro, TriangleAlert, User, X } from 'lucide-react';
+import { CalendarArrowDown, CalendarArrowUp, Car, Check, ChevronDown, ChevronUp, Clock, ReceiptEuro, TriangleAlert, User, X } from 'lucide-react';
 import { autoLibereRichiesta } from '../utils/autoLibereRichiesta';
 import { statoPatente } from '../utils/neopatentati';
 import { euro } from '../utils/protezioni';
@@ -10,10 +10,10 @@ import { contoRichiesta, differenzaListino, giornoMedio, preventivoInviato, temp
 // Tutta la richiesta dal sito: chi e', quando, cosa ha scelto con il prezzo di
 // listino, il prezzo da proporre e le tre risposte. Le conferme restano in
 // RichiesteSito, che riceve il prezzo scritto qui.
-// Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli-v7.html
+// Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli-v8.html (B)
 const nomeAuto = (v) => `${[v.marca, v.modello].filter(Boolean).join(' ')} ${v.targa}`;
 
-// Un blocco della finestra: titolo con icona e linea sotto.
+// Un blocco della finestra: titolo con icona su fascia azzurra.
 const Parte = ({ Icona, titolo, children }) => (
   <section className="ric-parte">
     <h3><Icona size={22} strokeWidth={1.75} aria-hidden="true" />{titolo}</h3>
@@ -71,11 +71,11 @@ export default function DettaglioRichiesta({
                 <div className="ric-quando">
                   <div className="ric-periodo">
                     <div className="ric-giorno">
-                      <span className="ric-et">Ritiro</span><b>{giornoMedio(p.dataInizio)}</b>{p.oraInizio && <span>ore {p.oraInizio}</span>}
+                      <span className="ric-et"><CalendarArrowUp size={18} strokeWidth={1.75} aria-hidden="true" /> Ritiro</span><b>{giornoMedio(p.dataInizio)}</b>{p.oraInizio && <span>ore {p.oraInizio}</span>}
                     </div>
                     {giorni > 0 && <span className="ric-durata">{giorni} {giorni === 1 ? 'giorno' : 'giorni'}</span>}
                     <div className="ric-giorno">
-                      <span className="ric-et">Riconsegna</span><b>{giornoMedio(p.dataFine)}</b>{p.oraFine && <span>ore {p.oraFine}</span>}
+                      <span className="ric-et"><CalendarArrowDown size={18} strokeWidth={1.75} aria-hidden="true" /> Riconsegna</span><b>{giornoMedio(p.dataFine)}</b>{p.oraFine && <span>ore {p.oraFine}</span>}
                     </div>
                   </div>
                   {libere && (libere.quante === 0 ? (
