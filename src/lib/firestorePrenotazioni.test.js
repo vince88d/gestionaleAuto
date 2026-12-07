@@ -107,6 +107,16 @@ describe('salvaPrenotazione', () => {
     expect(salvata.schedaVeicolo).toEqual({ kmIniziali: '100' });
   });
 
+  test('la formula dei km si salva, sia creando sia modificando', async () => {
+    Object.defineProperty(global, 'crypto', { value: { randomUUID: () => 'nuovo-id' }, configurable: true });
+    const chilometri = { formulaId: 'illimitati', kmInclusi: null, importo: 45 };
+    await salvaPrenotazione({ cliente: 'Mario Rossi', chilometri });
+    expect(setDoc.mock.calls[setDoc.mock.calls.length - 1][1].chilometri).toEqual(chilometri);
+    const t = transazioneCon({ status: 'attiva' });
+    await salvaPrenotazione({ chilometri }, { id: 'p1', status: 'attiva' });
+    expect(t.update).toHaveBeenCalledWith('prenotazioni/p1', { chilometri });
+  });
+
   test('non salva una modifica su una prenotazione annullata nel frattempo', async () => {
     const t = transazioneCon({ status: 'annullata' });
     await expect(salvaPrenotazione({ dataFine: '2026-10-05' }, { id: 'p1', status: 'attiva' }))
