@@ -3,7 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Clock, Copy, ListChecks, Mail, Percent, Plus, Trash2, X } from 'lucide-react';
 import { euro } from '../utils/protezioni';
 import { fuoriDalTotale, nuovaVoce, riepilogoVoci } from '../utils/componiPreventivo';
-import { giornoMedio, ORE_PREVENTIVO, scadenzaPreventivo } from '../utils/richiesteSito';
+import { giornoMedio, millisRitiro, ORE_PREVENTIVO, scadenzaPreventivo } from '../utils/richiesteSito';
 
 // Il preventivo voce per voce: a sinistra gli importi da controllare, a destra
 // quello che riceve il cliente. Il totale si somma da solo.
@@ -13,6 +13,7 @@ export default function ComponiPreventivo({
 }) {
   const { voci: pronte, totale, manca } = riepilogoVoci(voci);
   const fuori = fuoriDalTotale(p);
+  const ritiroPassato = (millisRitiro(p.dataInizio, p.oraInizio) ?? Infinity) <= Date.now();
   const cambia = (id, campi) => onVoci(voci.map((v) => (v.id === id ? { ...v, ...campi } : v)));
   // Lo staff aveva scritto un altro prezzo nella richiesta: si offre di pareggiare.
   const differenza = riferimento === null || manca ? 0 : Math.round((riferimento - totale) * 100) / 100;
@@ -100,7 +101,9 @@ export default function ComponiPreventivo({
                     {pronte.map((v, i) => <li key={i}><span>{v.nome}</span><b>{euro(v.importo)}</b></li>)}
                     <li className="ric-prev-somma"><span>Totale</span><b>{euro(totale)}</b></li>
                   </ul>
-                  <p className="ric-prev-scade"><Clock size={18} strokeWidth={1.75} aria-hidden="true" /> Valido fino a {scadenzaPreventivo(ore, Date.now())}</p>
+                  <p className="ric-prev-scade"><Clock size={18} strokeWidth={1.75} aria-hidden="true" /> {ritiroPassato
+                    ? 'L\u2019ora del ritiro è già passata: il preventivo non si può inviare.'
+                    : `Valido fino a ${scadenzaPreventivo(ore, Date.now(), p)}`}</p>
                   {fuori.length > 0 && (
                     <div className="ric-fuori">
                       <p className="ric-fuori-titolo">Non compresi nel totale</p>
@@ -126,10 +129,10 @@ export default function ComponiPreventivo({
             {errore && <p className="ric-errore" role="alert">{errore}</p>}
             <div className="ric-risposte">
               <button type="button" className="ric-btn" onClick={onIndietro} disabled={inCorso}>Indietro</button>
-              <button type="button" className="ric-btn" onClick={() => onInvia(false)} disabled={inCorso || manca !== null}>
+              <button type="button" className="ric-btn" onClick={() => onInvia(false)} disabled={inCorso || manca !== null || ritiroPassato}>
                 <Copy size={18} strokeWidth={1.75} aria-hidden="true" /> Copia link per WhatsApp
               </button>
-              <button type="button" className="ric-btn ric-btn--si" onClick={() => onInvia(true)} disabled={inCorso || manca !== null}>
+              <button type="button" className="ric-btn ric-btn--si" onClick={() => onInvia(true)} disabled={inCorso || manca !== null || ritiroPassato}>
                 {inCorso ? 'Invio in corso…' : 'Invia email con il link'}
               </button>
             </div>

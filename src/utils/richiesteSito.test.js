@@ -100,6 +100,12 @@ describe('preventivo con link', () => {
     const t = scadenzaPreventivo(24, Date.UTC(2026, 9, 28, 13, 30)); // 28/10 14:30 a Roma
     expect(t).toMatch(/29 ottobre alle 14:30/);
   });
+  test('scadenza: mai oltre l\'ora del ritiro', () => {
+    const adesso = Date.UTC(2026, 9, 28, 13, 30);
+    const richiesta = { dataInizio: '2026-10-29', oraInizio: '09:00' };
+    expect(scadenzaPreventivo(48, adesso, richiesta)).toMatch(/29 ottobre alle 09:00/);
+    expect(scadenzaPreventivo(12, adesso, { dataInizio: '2026-11-20' })).toMatch(/29 ottobre alle 02:30/);
+  });
   test('preventivo inviato: importo solo se la richiesta nasce da un preventivo', () => {
     expect(preventivoInviato({ daPreventivo: true, preventivo: { totale: 285 } })).toBe(285);
     expect(preventivoInviato({ preventivo: { totale: 285 } })).toBeNull();

@@ -55,9 +55,21 @@ export function leggiPrezzo(testo) {
 export const ORE_PREVENTIVO = [12, 24, 48];
 export const ORE_PREVENTIVO_DEFAULT = 24;
 
+// L'ora del ritiro (ora italiana) in millisecondi; senza ora vale la fine di quel giorno.
+// Uguale a millisRitiro del sito (formiarent/functions/src/preventivo.ts).
+export function millisRitiro(dataInizio, oraInizio) {
+  const ora = /^([01]\d|2[0-3]):[0-5]\d$/.test(oraInizio || '') ? oraInizio : '23:59';
+  const utc = Date.parse(`${String(dataInizio ?? '').slice(0, 10)}T${ora}:00Z`);
+  if (Number.isNaN(utc)) return null;
+  const formato = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'medium' });
+  const scarto = (ms) => Date.parse(`${formato.format(ms).replace(' ', 'T')}Z`) - ms;
+  return utc - scarto(utc - scarto(utc));
+}
+
 // «giovedì 29 ottobre alle 15:30»: quando scade un preventivo inviato adesso.
-export function scadenzaPreventivo(ore, adessoMs) {
-  const d = new Date(adessoMs + ore * 3600 * 1000);
+// Con `richiesta` non va oltre l'ora del ritiro, come sul server.
+export function scadenzaPreventivo(ore, adessoMs, richiesta) {
+  const d = new Date(Math.min(adessoMs + ore * 3600 * 1000, millisRitiro(richiesta?.dataInizio, richiesta?.oraInizio) ?? Infinity));
   const giorno = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
   const ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
   return `${giorno} alle ${ora}`;
