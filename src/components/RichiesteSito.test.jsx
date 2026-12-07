@@ -44,7 +44,7 @@ test('Dettagli mostra il conto e le auto libere, e conferma con il prezzo scritt
   expect(screen.getByText('Seggiolino × 1')).toBeInTheDocument();
   expect(screen.getByText('Protezione totale')).toBeInTheDocument();
   expect(screen.getByText(/Fiat 500X AA111AA/)).toBeInTheDocument();
-  expect(screen.getByText('1 auto libera')).toBeInTheDocument();
+  expect(screen.getByText('1 auto disponibile')).toBeInTheDocument();
   const prezzo = screen.getByLabelText('Il tuo prezzo');
   expect(prezzo.value).toBe('261');
   fireEvent.change(prezzo, { target: { value: '230' } });
@@ -131,6 +131,6 @@ describe('tante richieste', () => {
     render(<RichiesteSito prenotazioni={molte} oggi="2026-10-17" />);
     fireEvent.click(screen.getByRole('button', { name: /Mostra le altre 49/ }));
     apri('Cliente 10');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Richiesta di Cliente 10');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Cliente 10Richiesta di noleggio dal sito');
   });
 });

@@ -1,0 +1,62 @@
+# Regole di design del gestionale
+
+Stato: **approvate il 07/12/2026**. Si applicano alle schermate nuove o rifatte,
+a partire dalla finestra «Dettagli» di una richiesta. Le schermate vecchie si allineano quando
+le rimaneggiamo, non tutte insieme.
+
+## 1. Colori
+
+| Nome | Valore | Si usa per |
+|---|---|---|
+| `--testo` | `#1e2a36` | titoli, valori, testo normale |
+| `--testo-2` | `#5d6b79` | etichette e spiegazioni |
+| `--sfondo` | `#ffffff` | finestre e schede |
+| `--sfondo-2` | `#f5f6f8` | colonna di riepilogo, zone di servizio |
+| `--linea` | `#e3e8ee` | divisori e bordi di riquadri |
+| `--bordo-campo` | `#8794a2` | bordo di campi e pulsanti secondari |
+| `--primario` | `#1a6fb0` | l'azione principale e ciò che si clicca |
+| `--primario-su` | `#14598d` | passaggio del mouse sul primario |
+| `--ok` / `--ok-sfondo` | `#176b40` / `#e7f5ec` | disponibile, andato a buon fine |
+| `--attenzione` / `--attenzione-sfondo` | `#7a5000` / `#fff4db` | scadenze, cose da controllare |
+| `--errore` / `--errore-sfondo` | `#a93226` / `#fdecea` | rifiuti, blocchi, niente auto |
+
+- **Un solo colore primario.** Verde, giallo e rosso dicono uno stato, non decorano.
+- Lo stato non si capisce mai dal solo colore: c'è sempre anche una scritta.
+- Tutte le coppie testo/sfondo qui sopra superano il contrasto 4,5:1.
+
+## 2. Testo
+
+Carattere di sistema. Solo cinque misure, **mai sotto 14 px**.
+
+| Misura | Peso | Si usa per |
+|---|---|---|
+| 28 | 700 | il totale, il nome in testa alla finestra, il valore chiave (categoria) |
+| 22 | 700 | titoli di sezione, date, telefono, prezzo da scrivere |
+| 18 | 700 | la riga del totale |
+| 16 | 400 / 600 | testo, valori, pulsanti, campi |
+| 14 | 400 | etichette e spiegazioni |
+
+## 3. Spazi, angoli, misure
+
+- Spazi: **4, 8, 12, 16, 24, 32**. Nient'altro.
+  Dentro un gruppo 4-8, tra gruppi 16, tra sezioni 24, margine della finestra 24.
+- Angoli: **8** per campi e pulsanti, **12** per riquadri e finestre, tondo per le etichette di stato.
+- Pulsanti e campi alti almeno **44 px**.
+- Su schermi bassi si stringono gli spazi, **mai il testo**.
+
+## 4. Gerarchia e direzione
+
+- Si legge da sinistra a destra e dall'alto in basso: **cosa e quando → chi → soldi → azione**.
+- Una finestra ha un titolo, le sezioni un titolo con icona (22 px) e linea scura sotto, i dati un'etichetta grigia
+  sopra e il valore scuro sotto.
+- **Un solo pulsante pieno per schermata**, in basso a destra. Il secondario ha il bordo,
+  quello che rifiuta o elimina è solo testo rosso.
+- Al massimo un riquadro per colonna, mai uno dentro l'altro.
+  Si separa con spazio e linee, non con fasce colorate.
+- Gli elenchi lunghi stanno chiusi e si aprono a richiesta («Vedi veicoli»).
+- Gli avvisi stanno vicino a ciò che riguardano.
+- Nei conti, ciò che è compreso si scrive «0 €» con la spiegazione sotto, non «Inclusa».
+
+## 5. Icone
+
+Solo lucide, 18 px (22 nei titoli di sezione), quando aggiungono un'informazione (scadenza, avviso, apri/chiudi).

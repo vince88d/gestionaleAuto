@@ -1,6 +1,6 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowRight, Car, Check, Clock, Mail, MessageSquare, Phone, ReceiptEuro, Shield, TriangleAlert, User, X } from 'lucide-react';
+import { Car, Check, ChevronDown, ChevronUp, Clock, ReceiptEuro, TriangleAlert, User, X } from 'lucide-react';
 import { autoLibereRichiesta } from '../utils/autoLibereRichiesta';
 import { statoPatente } from '../utils/neopatentati';
 import { euro } from '../utils/protezioni';
@@ -10,16 +10,22 @@ import { contoRichiesta, differenzaListino, giornoMedio, preventivoInviato, temp
 // Tutta la richiesta dal sito: chi e', quando, cosa ha scelto con il prezzo di
 // listino, il prezzo da proporre e le tre risposte. Le conferme restano in
 // RichiesteSito, che riceve il prezzo scritto qui.
-// Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli.html
+// Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli-v6.html
 const nomeAuto = (v) => `${[v.marca, v.modello].filter(Boolean).join(' ')} ${v.targa}`;
 
-// Un blocco della finestra: titolo su fascia scura e contenuto sotto.
+// Un blocco della finestra: titolo con icona e linea sotto.
 const Parte = ({ Icona, titolo, children }) => (
   <section className="ric-parte">
-    <h3><span className="ric-parte-bollo"><Icona size={20} aria-hidden="true" /></span>{titolo}</h3>
-    <div className="ric-parte-dentro">{children}</div>
+    <h3><Icona size={22} aria-hidden="true" />{titolo}</h3>
+    {children}
   </section>
 );
+
+// «+39 333 000 0000»: a gruppi i cellulari italiani, gli altri come scritti.
+const telefonoLeggibile = (t) => {
+  const m = String(t).replace(/\s/g, '').match(/^(\+39)?(3\d{2})(\d{3})(\d{3,4})$/);
+  return m ? m.slice(1).filter(Boolean).join(' ') : t;
+};
 
 export default function DettaglioRichiesta({
   richiesta, giorni, veicoli, prenotazioni, holds, adesso, prezzo, onPrezzo, onChiudi, onConferma, onPreventivo, onRifiuta,
@@ -33,11 +39,12 @@ export default function DettaglioRichiesta({
   const libere = veicoli ? autoLibereRichiesta(p, veicoli, prenotazioni, holds) : null;
   const protezione = p.protezione;
   const kmDaPrezzare = righe.some((r) => r.chiave === 'km' && r.importo === null);
-  const franchigie = protezione ? [
-    typeof protezione.danni === 'number' ? `danni ${euro(protezione.danni)}` : null,
-    typeof protezione.furto === 'number' ? `furto ${euro(protezione.furto)}` : null,
-  ].filter(Boolean).join(', ') : '';
-  const cauzione = typeof protezione?.cauzione === 'number' ? protezione.cauzione : null;
+  // Cio' che il cliente paga solo in certi casi: sta fuori dal totale.
+  const fuori = [
+    ['cauzione', 'Cauzione al ritiro'],
+    ['danni', 'Franchigia danni, al massimo'],
+    ['furto', 'Franchigia furto, al massimo'],
+  ].filter(([chiave]) => typeof protezione?.[chiave] === 'number');
 
   return (
     <Dialog.Root open onOpenChange={(v) => { if (!v) onChiudi(); }}>
@@ -45,115 +52,126 @@ export default function DettaglioRichiesta({
         <Dialog.Overlay className="DialogOverlay" />
         <Dialog.Content className="ric-fin" aria-describedby={undefined}>
           <div className="ric-fin-testa">
-            <Dialog.Title className="ric-fin-titolo">Richiesta di {p.cliente || 'cliente'}</Dialog.Title>
+            <div className="ric-fin-intesta">
+              <Dialog.Title className="ric-fin-titolo">{p.cliente || 'Cliente'}</Dialog.Title>
+              <span className="ric-fin-sotto">Richiesta di noleggio dal sito</span>
+            </div>
             <span className={`ric-tempo ${tempo.urgente ? 'ric-tempo--urgente' : ''}`}>
               <Clock size={14} aria-hidden="true" /> {tempo.testo}
             </span>
             <button type="button" className="ric-fin-chiudi" aria-label="Chiudi" onClick={onChiudi}><X size={20} aria-hidden="true" /></button>
           </div>
 
-          {/* A sinistra chi e quando, a destra i soldi. */}
+          {/* A sinistra noleggio e cliente, a destra i soldi. */}
           <div className="ric-fin-corpo">
             <div className="ric-colonna">
-              <Parte Icona={Car} titolo="Cosa vuole e quando">
-                <div className="ric-cat">
-                  <div><span className="ric-et">Categoria richiesta</span><span className="ric-cat-nome">{p.categoria || '—'}</span></div>
+              <Parte Icona={Car} titolo="Noleggio">
+                <span className="ric-et">Categoria richiesta</span>
+                <span className="ric-cat-nome">{p.categoria || '—'}</span>
+                <div className="ric-quando">
+                  <div className="ric-periodo">
+                    <div className="ric-giorno">
+                      <span className="ric-et">Ritiro</span><b>{giornoMedio(p.dataInizio)}</b>{p.oraInizio && <span>ore {p.oraInizio}</span>}
+                    </div>
+                    {giorni > 0 && <span className="ric-durata">{giorni} {giorni === 1 ? 'giorno' : 'giorni'}</span>}
+                    <div className="ric-giorno">
+                      <span className="ric-et">Riconsegna</span><b>{giornoMedio(p.dataFine)}</b>{p.oraFine && <span>ore {p.oraFine}</span>}
+                    </div>
+                  </div>
                   {libere && (libere.quante === 0 ? (
                     <div className="ric-libere ric-libere--zero">
-                      <b><TriangleAlert size={20} aria-hidden="true" /> Nessuna auto libera</b>
-                      <span>In queste date la categoria è piena.</span>
+                      <TriangleAlert size={18} aria-hidden="true" />
+                      <span><b>Nessuna auto disponibile.</b> In queste date la categoria è piena.</span>
                     </div>
                   ) : (
-                    <div className="ric-libere">
-                      <b><Check size={20} aria-hidden="true" /> {libere.quante} {libere.quante === 1 ? 'auto libera' : 'auto libere'}</b>
-                      <span>{libere.quante < libere.auto.length ? 'Tra: ' : ''}{libere.auto.map(nomeAuto).join(' · ')}</span>
-                      {libere.quante < libere.auto.length && <span>Le altre servono a prenotazioni o richieste ancora senza targa.</span>}
-                    </div>
+                    <details className="ric-libere">
+                      <summary>
+                        <b><Check size={18} aria-hidden="true" /> {libere.quante} {libere.quante === 1 ? 'auto disponibile' : 'auto disponibili'}</b>
+                        <span className="ric-libere-apri ric-chiuso">Vedi veicoli <ChevronDown size={18} aria-hidden="true" /></span>
+                        <span className="ric-libere-apri ric-aperto">Nascondi veicoli <ChevronUp size={18} aria-hidden="true" /></span>
+                      </summary>
+                      <ul>{libere.auto.map((v) => <li key={v.targa}>{nomeAuto(v)}</li>)}</ul>
+                      {libere.quante < libere.auto.length && (
+                        <p>Di queste ne restano {libere.quante}: le altre servono a prenotazioni o richieste ancora senza targa.</p>
+                      )}
+                    </details>
                   ))}
-                </div>
-                <div className="ric-periodo">
-                  <div className="ric-giorno">
-                    <span className="ric-et">Ritiro</span><b>{giornoMedio(p.dataInizio)}</b>{p.oraInizio && <span>ore {p.oraInizio}</span>}
-                  </div>
-                  <ArrowRight size={22} className="ric-freccia" aria-hidden="true" />
-                  <div className="ric-giorno">
-                    <span className="ric-et">Riconsegna</span><b>{giornoMedio(p.dataFine)}</b>{p.oraFine && <span>ore {p.oraFine}</span>}
-                  </div>
-                  {giorni > 0 && <div className="ric-durata"><b>{giorni}</b><span>{giorni === 1 ? 'giorno' : 'giorni'}</span></div>}
                 </div>
               </Parte>
 
-              <Parte Icona={User} titolo="Chi è il cliente">
-                <div className="ric-contatti">
+              <Parte Icona={User} titolo="Cliente">
+                <div className="ric-dati">
                   {p.telefono && (
-                    <a className="ric-tel ric-tel--grande" href={`tel:${String(p.telefono).replace(/\s/g, '')}`}><Phone size={20} aria-hidden="true" /> {p.telefono}</a>
+                    <div>
+                      <span className="ric-et">Telefono</span>
+                      <a className="ric-tel ric-tel--grande" href={`tel:${String(p.telefono).replace(/\s/g, '')}`}>{telefonoLeggibile(p.telefono)}</a>
+                    </div>
                   )}
-                  {p.emailCliente && <span className="ric-email"><Mail size={18} aria-hidden="true" /> {p.emailCliente}</span>}
+                  {p.emailCliente && <div><span className="ric-et">Email</span>{p.emailCliente}</div>}
+                  {typeof p.etaConducente === 'number' && <div><span className="ric-et">Età dichiarata</span>{p.etaConducente} anni</div>}
+                  {p.rilascioPatente && (
+                    <div>
+                      <span className="ric-et">Patente presa il</span>{formattaData(p.rilascioPatente)}
+                      {neopatentato && <span className="ric-fin-tag"><TriangleAlert size={16} aria-hidden="true" /> Neopatentato</span>}
+                    </div>
+                  )}
                 </div>
-                {(typeof p.etaConducente === 'number' || p.rilascioPatente) && (
-                  <div className="ric-patente">
-                    {typeof p.etaConducente === 'number' && <div><span className="ric-et">Età dichiarata</span><b>{p.etaConducente} anni</b></div>}
-                    {p.rilascioPatente && (
-                      <div>
-                        <span className="ric-et">Patente presa il</span><b>{formattaData(p.rilascioPatente)}</b>
-                        {neopatentato && <span className="ric-fin-tag"><TriangleAlert size={15} aria-hidden="true" /> Neopatentato</span>}
-                      </div>
-                    )}
-                  </div>
-                )}
-                {p.note && (
-                  <p className="ric-nota"><MessageSquare size={18} aria-hidden="true" /><span><span className="ric-et">Nota del cliente</span>«{p.note}»</span></p>
-                )}
+                {p.note && <p className="ric-nota"><span className="ric-et">Nota del cliente</span>«{p.note}»</p>}
               </Parte>
             </div>
 
-            <Parte Icona={ReceiptEuro} titolo="Il conto da listino">
-              <table className="ric-fin-conto">
-                <tbody>
-                  {righe.map((r) => (
-                    <tr key={r.chiave}>
-                      <td><b>{r.titolo}</b>{r.dettaglio && <small>{r.dettaglio}</small>}</td>
-                      <td className="ric-fin-importo">{r.importo === null ? 'da decidere' : euro(r.importo)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="ric-totale"><span>Totale da listino</span><b>{listino === null ? 'da decidere' : euro(listino)}</b></p>
-              {(cauzione !== null || franchigie) && (
-                <div className="ric-fuori">
-                  {cauzione !== null && (
-                    <div><Shield size={20} aria-hidden="true" /><span><span className="ric-et">Cauzione al ritiro (non è nel prezzo)</span><b>{euro(cauzione)}</b></span></div>
-                  )}
-                  {franchigie && (
-                    <div><Shield size={20} aria-hidden="true" /><span><span className="ric-et">Franchigia: il cliente paga al massimo</span><b>{franchigie}</b></span></div>
-                  )}
-                </div>
-              )}
-            </Parte>
+            <div className="ric-fin-lato">
+              <Parte Icona={ReceiptEuro} titolo="Conto da listino">
+                <table className="ric-fin-conto">
+                  <tbody>
+                    {righe.map((r) => (
+                      <tr key={r.chiave}>
+                        <td><b>{r.titolo}</b>{r.dettaglio && <small>{r.dettaglio}</small>}</td>
+                        <td className={`ric-fin-importo ${r.importo === null ? 'ric-da-decidere' : ''}`}>{r.importo === null ? 'Da decidere' : euro(r.importo)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="ric-totale">
+                  <span>Totale da listino</span>
+                  <b className={listino === null ? 'ric-da-decidere' : ''}>{listino === null ? 'Da decidere' : euro(listino)}</b>
+                </p>
+                {fuori.length > 0 && (
+                  <div className="ric-fuori">
+                    <p className="ric-fuori-titolo">Non compresi nel totale</p>
+                    <dl>
+                      {fuori.map(([chiave, nome]) => <div key={chiave}><dt>{nome}</dt><dd>{euro(protezione[chiave])}</dd></div>)}
+                    </dl>
+                  </div>
+                )}
+              </Parte>
+            </div>
           </div>
 
           {/* Fuori dalla parte che scorre: prezzo e risposte si vedono sempre. */}
           <div className="ric-fin-piede">
             {kmDaPrezzare && (
-              <p className="ric-fin-avviso"><b>Attenzione:</b> il listino non comprende i km dichiarati. Aggiungili tu al prezzo.</p>
+              <p className="ric-fin-avviso"><TriangleAlert size={18} aria-hidden="true" /> Il listino non comprende i km dichiarati: aggiungili tu al prezzo.</p>
             )}
-            {inviato !== null && <p className="ric-fin-gia">Hai già inviato un preventivo di <b>{euro(inviato)}</b>.</p>}
             <div className="ric-mio">
-              <label htmlFor="ric-scheda-prezzo">Il tuo prezzo</label>
+              <div>
+                <label htmlFor="ric-scheda-prezzo">Il tuo prezzo</label>
+                <span className="ric-fin-diff" aria-live="polite">
+                  {listino === null && prezzo ? 'Nessun listino di confronto' : differenzaListino(prezzo, listino)}
+                </span>
+                {inviato !== null && <span className="ric-fin-diff">Hai già inviato {euro(inviato)}</span>}
+              </div>
               <div className="ric-campo ric-campo--prezzo">
                 <input id="ric-scheda-prezzo" inputMode="decimal" value={prezzo} onChange={(e) => onPrezzo(e.target.value)} />
                 <span aria-hidden="true">€</span>
               </div>
-              <span className="ric-fin-diff" aria-live="polite">
-                {listino === null && prezzo ? 'Nessun listino di confronto' : differenzaListino(prezzo, listino)}
-              </span>
             </div>
             <div className="ric-risposte">
-              <button type="button" className="ric-btn ric-btn--no" onClick={() => onRifiuta(p)}><X size={16} aria-hidden="true" /> Rifiuta</button>
+              <button type="button" className="ric-btn ric-btn--no" onClick={() => onRifiuta(p)}>Rifiuta</button>
               <button type="button" className="ric-btn" onClick={() => onPreventivo(p)}>
-                <Mail size={16} aria-hidden="true" /> {inviato !== null ? 'Nuovo preventivo' : 'Invia preventivo'}
+                {inviato !== null ? 'Nuovo preventivo' : 'Invia preventivo'}
               </button>
-              <button type="button" className="ric-btn ric-btn--si" onClick={() => onConferma(p)}><Check size={16} aria-hidden="true" /> Conferma, paga al ritiro</button>
+              <button type="button" className="ric-btn ric-btn--si" onClick={() => onConferma(p)}>Conferma, paga al ritiro</button>
             </div>
           </div>
         </Dialog.Content>

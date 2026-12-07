@@ -92,101 +92,107 @@
 .ric-det-btn:focus-visible { outline: 3px solid #0f3d63; outline-offset: 2px; }
 .ric-det-btn--sm { min-height: 44px; min-width: 0; padding: 0 14px; font-size: 14.5px; }
 
-/* Finestra «Dettagli»: due colonne, testata e fondo fermi. Colore solo con un
-   significato: verde va bene, giallo attenzione, rosso no, blu si clicca. */
+/* Finestra «Dettagli»: a sinistra noleggio e cliente, a destra il conto, in
+   basso prezzo e risposte. Colori, misure e spazi: vedi DESIGN.md. */
 .ric-fin {
+  --testo: #1e2a36; --testo-2: #5d6b79; --sfondo-2: #f5f6f8; --linea: #e3e8ee; --bordo-campo: #8794a2;
+  --primario: #1a6fb0; --primario-su: #14598d; --ok: #176b40; --ok-sfondo: #e7f5ec;
+  --attenzione: #7a5000; --attenzione-sfondo: #fff4db; --errore: #a93226; --errore-sfondo: #fdecea;
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10000;
   display: flex; flex-direction: column; width: min(1180px, 94vw); height: min(820px, 92vh); overflow: hidden;
-  border-radius: 14px; background: #f2f3f5; color: #17212b; outline: none; box-shadow: 0 22px 60px rgba(15, 23, 42, 0.3);
+  border-radius: 12px; background: #fff; color: var(--testo); font-size: 16px; line-height: 1.5;
+  outline: none; box-shadow: 0 16px 48px rgba(15, 23, 42, 0.3);
 }
-.ric-fin-testa { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 18px 24px; border-bottom: 1px solid #dfe3e8; background: #fff; }
-.ric-fin-titolo { margin: 0; font-size: 23px; }
-.ric-fin-chiudi { display: grid; place-items: center; width: 40px; height: 40px; flex: none; margin-left: auto; border: 0; border-radius: 8px; background: none; color: #4a5560; cursor: pointer; }
-.ric-fin-chiudi:hover { background: #eef1f5; }
-.ric-fin-corpo { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; overflow-y: auto; padding: 16px; }
-.ric-colonna { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.ric-colonna > .ric-parte { flex: 1 0 auto; }
-.ric-parte { min-width: 0; overflow: hidden; border: 1px solid #cfd3d8; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
-.ric-parte h3 { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 18px; background: #23272e; color: #fff; font-size: 20px; font-weight: 800; }
-.ric-parte-bollo { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 8px; background: rgba(255, 255, 255, 0.14); }
-.ric-parte-dentro { padding: 18px; }
-.ric-et { display: block; color: #55616e; font-size: 14.5px; font-weight: 500; }
-.ric-cat { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
-.ric-cat-nome { display: block; font-size: 36px; font-weight: 800; line-height: 1.15; }
-.ric-libere { max-width: 320px; padding: 10px 14px; border-radius: 10px; background: #e5f5ea; color: #14532d; }
-.ric-libere b { display: flex; align-items: center; gap: 7px; font-size: 17.5px; }
-.ric-libere span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.45; }
-.ric-libere--zero { background: #fdecea; color: #8f2a1f; }
-.ric-periodo { display: flex; align-items: stretch; gap: 8px; margin-top: 16px; }
-.ric-giorno { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 10px; background: #f2f3f5; font-size: 16px; font-weight: 600; }
-.ric-giorno b { display: block; margin: 2px 0; font-size: 21px; }
-.ric-freccia { flex: none; align-self: center; color: #6b7580; }
-.ric-durata { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 84px; border: 2px solid #23272e; border-radius: 10px; font-weight: 700; }
-.ric-durata b { font-size: 30px; line-height: 1.1; }
-.ric-contatti { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px; }
-.ric-tel--grande { font-size: 24px; font-weight: 800; }
-.ric-email { display: inline-flex; align-items: center; gap: 7px; min-width: 0; overflow-wrap: anywhere; font-size: 16.5px; }
-.ric-patente { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e7eaee; font-size: 18.5px; }
-.ric-nota { display: flex; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border: 1px solid #f1d39a; border-radius: 10px; background: #fff8e6; font-size: 16.5px; line-height: 1.45; overflow-wrap: anywhere; }
-.ric-nota svg { flex: none; margin-top: 2px; }
-.ric-fin-tag { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 3px 10px; border-radius: 999px; background: #fff0c2; color: #6b4600; font-size: 14px; font-weight: 700; }
-.ric-fin-conto { width: 100%; border-collapse: collapse; font-size: 16.5px; }
-.ric-fin-conto td { padding: 10px 12px; border: 0; text-align: left; vertical-align: top; }
-.ric-fin-conto tr:nth-child(odd) { background: #f4f5f7; }
-.ric-fin-conto small { display: block; color: #55616e; font-size: 14.5px; }
-.ric-fin-conto .ric-fin-importo { text-align: right; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ric-totale { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 10px 0 0; padding: 12px 16px; border-radius: 10px; background: #17191d; color: #fff; font-size: 18px; font-weight: 700; }
-.ric-totale b { font-size: 30px; }
-.ric-fuori { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
-.ric-fuori > div { display: flex; gap: 10px; padding: 10px 12px; border: 1.5px dashed #a6adb6; border-radius: 10px; font-size: 16.5px; }
-.ric-fuori svg { flex: none; color: #55616e; }
-.ric-fin-piede { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; padding: 16px 20px; border-top: 1px solid #dfe3e8; background: #fff; }
-.ric-fin-avviso, .ric-fin-gia { flex-basis: 100%; margin: 0; font-size: 14px; line-height: 1.5; }
-.ric-fin-avviso { padding: 7px 11px; border-radius: 8px; background: #fff0c2; color: #3b2a07; }
-.ric-fin-gia { color: #55616e; }
-.ric-mio { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.ric-mio label { margin: 0; font-size: 17px; font-weight: 700; }
-.ric-campo--prezzo { width: 150px; height: 52px; padding: 0 10px; border: 2px solid #17212b; }
-.ric-campo--prezzo input { width: 100%; font-size: 25px; font-weight: 800; }
-.ric-fin-diff { color: #55616e; font-size: 15px; }
-.ric-risposte { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
-.ric-risposte .ric-btn { min-width: 0; min-height: 52px; padding: 0 20px; font-size: 16.5px; }
-.ric-risposte .ric-btn--no { border-color: transparent; }
+.ric-fin-testa { display: flex; align-items: center; gap: 16px; padding: 16px 32px; border-bottom: 1px solid var(--linea); }
+.ric-fin-intesta { min-width: 0; margin-right: auto; }
+.ric-fin-titolo { margin: 0; font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; text-transform: capitalize; }
+.ric-fin-sotto { display: block; color: var(--testo-2); }
+.ric-fin-chiudi { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 8px; background: none; color: var(--testo-2); cursor: pointer; }
+.ric-fin-chiudi:hover { background: var(--sfondo-2); }
+/* La colonna del conto ha il fondo grigio fino in basso, anche se e' corta. */
+.ric-fin-corpo { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1.35fr 1fr; overflow-y: auto; }
+.ric-colonna, .ric-fin-lato { min-width: 0; padding: 24px 32px; }
+.ric-fin-lato { border-left: 1px solid var(--linea); background: var(--sfondo-2); }
+.ric-parte + .ric-parte { margin-top: 32px; }
+.ric-parte h3 { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding-bottom: 12px; border-bottom: 2px solid var(--testo); font-size: 22px; line-height: 1.3; }
+.ric-et { display: block; color: var(--testo-2); font-size: 14px; font-weight: 400; }
+.ric-cat-nome { display: block; font-size: 28px; font-weight: 700; line-height: 1.25; }
+.ric-quando { margin-top: 12px; overflow: hidden; border: 1px solid var(--linea); border-radius: 12px; }
+.ric-periodo { display: flex; align-items: center; flex-wrap: wrap; }
+.ric-giorno { flex: 1; min-width: 0; padding: 12px 16px; }
+.ric-giorno b { display: block; font-size: 22px; line-height: 1.35; }
+.ric-giorno > span:last-child { display: block; }
+.ric-durata { flex: none; padding: 4px 12px; border-radius: 999px; background: var(--sfondo-2); font-weight: 600; white-space: nowrap; }
+.ric-libere { padding: 0 16px; border-top: 1px solid var(--linea); }
+.ric-libere summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.ric-libere summary::-webkit-details-marker { display: none; }
+.ric-libere summary b { display: inline-flex; align-items: center; gap: 8px; color: var(--ok); }
+.ric-libere-apri { display: inline-flex; align-items: center; gap: 4px; color: var(--primario); font-weight: 600; }
+.ric-libere .ric-aperto, .ric-libere[open] .ric-chiuso { display: none; }
+.ric-libere[open] .ric-aperto { display: inline-flex; }
+.ric-libere ul { margin: 0; padding: 8px 0; border-top: 1px solid var(--linea); list-style: none; font-size: 14px; }
+.ric-libere p { margin: 0 0 8px; color: var(--testo-2); font-size: 14px; }
+.ric-libere--zero { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--errore-sfondo); color: var(--errore); }
+.ric-libere--zero svg { flex: none; }
+.ric-dati { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; }
+.ric-dati > div { min-width: 0; overflow-wrap: anywhere; }
+.ric-tel--grande { font-size: 22px; font-weight: 700; }
+.ric-nota { margin: 16px 0 0; overflow-wrap: anywhere; }
+.ric-fin-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: var(--attenzione-sfondo); color: var(--attenzione); font-size: 14px; font-weight: 600; }
+.ric-fin-conto { width: 100%; border-collapse: collapse; border-bottom: 2px solid var(--testo); }
+.ric-fin-conto tr { background: none; }
+.ric-fin-conto td { padding: 12px 0; border: 0; border-top: 1px solid var(--linea); text-align: left; vertical-align: top; }
+.ric-fin-conto tr:first-child td { padding-top: 0; border-top: 0; }
+.ric-fin-conto td + td { padding-left: 12px; }
+.ric-fin-conto small { display: block; color: var(--testo-2); font-size: 14px; }
+.ric-fin-conto small::first-letter { text-transform: uppercase; }
+.ric-fin-conto .ric-fin-importo { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ric-fin-conto .ric-da-decidere { color: var(--testo-2); }
+.ric-totale { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0; padding: 16px 0; font-size: 18px; font-weight: 700; }
+.ric-totale b { font-size: 28px; font-variant-numeric: tabular-nums; }
+.ric-totale b.ric-da-decidere { font-size: 18px; }
+.ric-fuori { margin: 0; padding: 8px 16px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; font-size: 14px; }
+.ric-fuori-titolo { margin: 0; padding: 4px 0; font-weight: 700; }
+.ric-fuori dl { margin: 0; }
+.ric-fuori dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.ric-fuori dt { color: var(--testo-2); font-weight: 400; }
+.ric-fuori dd { margin: 0; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ric-fin-piede { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; padding: 16px 32px; border-top: 1px solid var(--linea); }
+.ric-fin-avviso { display: flex; align-items: center; gap: 8px; flex-basis: 100%; margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--attenzione-sfondo); color: var(--attenzione); font-size: 14px; }
+.ric-fin-avviso svg { flex: none; }
+.ric-mio { display: flex; align-items: center; gap: 16px; }
+.ric-mio label { margin: 0; font-weight: 700; }
+.ric-fin-diff { display: block; color: var(--testo-2); font-size: 14px; }
+.ric-campo--prezzo { width: 144px; height: 48px; flex: none; border: 1px solid var(--bordo-campo); }
+.ric-campo--prezzo input { width: 100%; font-size: 22px; font-weight: 700; color: var(--testo); }
+.ric-risposte { display: flex; flex-wrap: wrap; gap: 12px; margin-left: auto; }
+.ric-fin .ric-btn { min-width: 0; min-height: 44px; padding: 0 16px; border-width: 1px; border-color: var(--bordo-campo); border-radius: 8px; color: var(--testo); font-size: 16px; font-weight: 600; }
+.ric-fin .ric-btn--si { border-color: var(--primario); background: var(--primario); color: #fff; }
+.ric-fin .ric-btn--si:hover { background: var(--primario-su); }
+.ric-fin .ric-btn--no { border-color: transparent; color: var(--errore); }
+.ric-fin .ric-btn--no:hover { background: var(--errore-sfondo); }
+.ric-fin :is(button, a, summary):focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+@media (max-width: 980px) {
+  .ric-fin-testa, .ric-fin-piede { padding-left: 20px; padding-right: 20px; }
+  .ric-colonna, .ric-fin-lato { padding-left: 20px; padding-right: 20px; }
+}
 @media (max-width: 820px) {
-  .ric-fin-corpo { grid-template-columns: 1fr; }
-  .ric-colonna, .ric-parte, .ric-colonna > .ric-parte { flex: none; }
+  .ric-fin-corpo { display: block; }
+  .ric-fin-lato { border-left: 0; border-top: 1px solid var(--linea); }
 }
-@media (max-width: 560px) { .ric-freccia { display: none; } .ric-periodo { flex-wrap: wrap; } }
-/* Schermi bassi (portatili): spazi piu' stretti, per vedere tutto senza scorrere. */
+/* Schermi bassi (portatili): si stringono gli spazi, mai le scritte. */
 @media (min-width: 821px) and (max-height: 820px) {
-  .ric-fin { height: 94vh; max-height: 94vh; }
-  .ric-fin-testa { padding: 8px 20px; }
-  .ric-fin-titolo { font-size: 20px; }
-  .ric-fin-corpo { gap: 10px; padding: 10px; }
-  .ric-colonna { gap: 10px; }
-  .ric-parte h3 { padding: 5px 14px; font-size: 17px; }
-  .ric-parte-bollo { width: 28px; height: 28px; }
-  .ric-parte-dentro { padding: 9px 14px; }
-  .ric-et { font-size: 13px; }
-  .ric-cat-nome { font-size: 28px; }
-  .ric-libere { padding: 5px 10px; }
-  .ric-libere b { font-size: 15px; }
-  .ric-libere span { margin-top: 0; font-size: 12.5px; }
-  .ric-periodo { margin-top: 8px; }
-  .ric-giorno { padding: 5px 10px; font-size: 14px; }
-  .ric-giorno b { margin: 0; font-size: 18px; }
-  .ric-durata b { font-size: 24px; }
-  .ric-tel--grande { font-size: 20px; }
-  .ric-patente { margin-top: 6px; padding-top: 6px; font-size: 16px; }
-  .ric-nota { margin-top: 6px; padding: 5px 10px; font-size: 14.5px; }
-  .ric-fin-conto { font-size: 15px; }
-  .ric-fin-conto td { padding: 4px 10px; }
-  .ric-fin-conto small { font-size: 13px; }
-  .ric-totale { margin-top: 6px; padding: 5px 14px; font-size: 16px; }
-  .ric-totale b { font-size: 23px; }
-  .ric-fuori { gap: 8px; margin-top: 6px; }
-  .ric-fuori > div { padding: 5px 10px; font-size: 14.5px; }
-  .ric-fin-piede { padding: 8px 14px; }
-  .ric-campo--prezzo { height: 44px; }
-  .ric-risposte .ric-btn { min-height: 44px; }
+  .ric-fin { height: 94vh; }
+  .ric-fin-testa { padding-top: 8px; padding-bottom: 8px; }
+  .ric-colonna, .ric-fin-lato { padding-top: 12px; padding-bottom: 12px; }
+  .ric-parte + .ric-parte { margin-top: 12px; }
+  .ric-parte h3 { margin-bottom: 8px; padding-bottom: 4px; }
+  .ric-quando { margin-top: 4px; }
+  .ric-giorno { padding-top: 4px; padding-bottom: 4px; }
+  .ric-nota { margin-top: 8px; }
+  .ric-fin-conto td { padding-top: 4px; padding-bottom: 4px; }
+  .ric-totale { padding-top: 4px; padding-bottom: 4px; }
+  .ric-fuori { padding-top: 4px; padding-bottom: 4px; }
+  .ric-fuori dl > div { padding-top: 0; padding-bottom: 0; }
+  .ric-fin-piede { gap: 8px 16px; padding-top: 8px; padding-bottom: 8px; }
 }
