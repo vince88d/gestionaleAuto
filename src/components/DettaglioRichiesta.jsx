@@ -5,7 +5,7 @@ import { autoLibereRichiesta } from '../utils/autoLibereRichiesta';
 import { statoPatente } from '../utils/neopatentati';
 import { euro } from '../utils/protezioni';
 import { formattaData } from '../utils/scadenze';
-import { contoRichiesta, differenzaListino, giornoMedio, preventivoInviato, tempoRimasto } from '../utils/richiesteSito';
+import { contoRichiesta, differenzaListino, giornoMedio, preventivoInviato, tempoRimasto, telefonoLeggibile } from '../utils/richiesteSito';
 
 // Tutta la richiesta dal sito: chi e', quando, cosa ha scelto con il prezzo di
 // listino, il prezzo da proporre e le tre risposte. Le conferme restano in
@@ -64,12 +64,6 @@ const gruppiConto = (voci) => [
   { titolo: 'Scelto dal cliente sul sito', voci: voci.filter((v) => !['noleggio', 'giovane'].includes(v.chiave)) },
   { titolo: 'Aggiunto in automatico', voci: voci.filter((v) => v.chiave === 'giovane') },
 ].filter((g) => g.voci.length > 0);
-
-// «+39 333 000 0000»: a gruppi i cellulari italiani, gli altri come scritti.
-const telefonoLeggibile = (t) => {
-  const m = String(t).replace(/\s/g, '').match(/^(\+39)?(3\d{2})(\d{3})(\d{3,4})$/);
-  return m ? m.slice(1).filter(Boolean).join(' ') : t;
-};
 
 export default function DettaglioRichiesta({
   richiesta, giorni, veicoli, prenotazioni, holds, adesso, modoKm, prezzo, onPrezzo, onChiudi, onConferma, onPreventivo, onRifiuta,
