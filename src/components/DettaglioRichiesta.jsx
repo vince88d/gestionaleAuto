@@ -1,6 +1,6 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { CalendarArrowDown, CalendarArrowUp, Car, Check, ChevronDown, ChevronUp, Clock, ReceiptEuro, TriangleAlert, User, X } from 'lucide-react';
+import { CalendarArrowDown, CalendarArrowUp, Car, Check, ChevronDown, ChevronUp, Clock, Globe, ReceiptEuro, TriangleAlert, User, X } from 'lucide-react';
 import { autoLibereRichiesta } from '../utils/autoLibereRichiesta';
 import { statoPatente } from '../utils/neopatentati';
 import { euro } from '../utils/protezioni';
@@ -11,7 +11,17 @@ import { contoRichiesta, differenzaListino, giornoMedio, preventivoInviato, temp
 // listino, il prezzo da proporre e le tre risposte. Le conferme restano in
 // RichiesteSito, che riceve il prezzo scritto qui.
 // Mockup: formiarent-documenti/mockup/gestionale-richiesta-dettagli-v8.html (B)
-const nomeAuto = (v) => `${[v.marca, v.modello].filter(Boolean).join(' ')} ${v.targa}`;
+const nomeAuto = (v) => [v.marca, v.modello].filter(Boolean).join(' ');
+
+// Una delle auto libere: la foto caricata in Veicoli (o l'icona), nome e targa.
+const AutoLibera = ({ v }) => (
+  <li>
+    <span className="ric-auto-foto">
+      {v.immagine ? <img src={v.immagine} alt="" /> : <Car size={22} strokeWidth={1.75} aria-hidden="true" />}
+    </span>
+    <span><b>{nomeAuto(v)}</b><span className="ric-targa">{v.targa}</span></span>
+  </li>
+);
 
 // Un blocco della finestra: titolo con icona su fascia azzurra.
 const Parte = ({ Icona, titolo, children }) => (
@@ -53,8 +63,8 @@ export default function DettaglioRichiesta({
         <Dialog.Content className="ric-fin" aria-describedby={undefined}>
           <div className="ric-fin-testa">
             <div className="ric-fin-intesta">
+              <span className="ric-fin-origine"><Globe size={18} strokeWidth={1.75} aria-hidden="true" /> Richiesta di noleggio dal sito</span>
               <Dialog.Title className="ric-fin-titolo">{p.cliente || 'Cliente'}</Dialog.Title>
-              <span className="ric-fin-sotto">Richiesta di noleggio dal sito</span>
             </div>
             <span className={`ric-tempo ${tempo.urgente ? 'ric-tempo--urgente' : ''}`}>
               <Clock size={18} strokeWidth={1.75} aria-hidden="true" /> {tempo.testo}
@@ -90,7 +100,7 @@ export default function DettaglioRichiesta({
                         <span className="ric-libere-apri ric-chiuso">Vedi veicoli <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" /></span>
                         <span className="ric-libere-apri ric-aperto">Nascondi veicoli <ChevronUp size={18} strokeWidth={1.75} aria-hidden="true" /></span>
                       </summary>
-                      <ul>{libere.auto.map((v) => <li key={v.targa}>{nomeAuto(v)}</li>)}</ul>
+                      <ul>{libere.auto.map((v) => <AutoLibera key={v.targa} v={v} />)}</ul>
                       {libere.quante < libere.auto.length && (
                         <p>Di queste ne restano {libere.quante}: le altre servono a prenotazioni o richieste ancora senza targa.</p>
                       )}

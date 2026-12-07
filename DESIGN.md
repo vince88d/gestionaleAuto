@@ -58,6 +58,8 @@ Carattere di sistema. Solo cinque misure, **mai sotto 14 px**.
   quello che rifiuta o elimina è solo testo rosso.
 - Al massimo un riquadro per colonna, mai uno dentro l'altro.
   Dentro una sezione si separa con spazio e linee; la linea scura è solo sopra il totale.
+- L'origine di una richiesta («dal sito») è un'etichetta scura sopra il nome, nella testata ferma.
+- Un'auto in elenco ha foto, nome e targa.
 - Gli elenchi lunghi stanno chiusi e si aprono a richiesta («Vedi veicoli»).
 - Gli avvisi stanno vicino a ciò che riguardano.
 - Nei conti, ciò che è compreso si scrive «0 €» con la spiegazione sotto, non «Inclusa».
