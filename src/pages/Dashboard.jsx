@@ -505,6 +505,7 @@ function Dashboard() {
           {r.messeDaParte.length > 0 && (
             <div className="dash-parte">
               <TitoloGruppo conto={r.messeDaParte.length}>Messe da parte</TitoloGruppo>
+              <p className="dash-riga-secondaria dash-parte-nota">Non ti avvisiamo, ma restano segnate nella scheda dell&apos;auto.</p>
               <ul className="dash-lista">
                 {visibili('parte', r.messeDaParte).map((s) => (
                   <li key={`${s.veicolo.id}-${s.chiave}`} className="dash-riga">

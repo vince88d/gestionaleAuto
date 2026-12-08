@@ -160,6 +160,7 @@
 .dash-mostra:focus-visible { outline: 3px solid #5fb0f0; outline-offset: 2px; }
 .dash-mostra-ritardo { color: #a93226; }
 
+.dash-parte-nota { margin: 0; }
 .dash-parte { padding: 16px 24px; border-top: 1px solid #e3e8ee; background: #f5f6f8; }
 
 .dash-vuoto,
@@ -175,7 +176,7 @@
 .dash-campo-data input:focus { outline: 3px solid #5fb0f0; }
 .dash-btn { min-height: 44px; margin: 0; padding: 0 16px; border: 1px solid #8794a2; border-radius: 8px; background: #fff; color: #1e2a36; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 
-.dash-veicoli { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.dash-veicoli { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .dash-veicolo {
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
   margin: 0; padding: 8px;
