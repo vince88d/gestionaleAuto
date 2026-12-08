@@ -107,6 +107,17 @@ export function riepilogoDashboard({ veicoli = [], prenotazioni = [], holds = []
   };
 }
 
+// «Cerca un'auto libera»: le auto divise per categoria, in ordine di nome.
+export function perCategoria(veicoli) {
+  const gruppi = new Map();
+  (veicoli || []).forEach((v) => {
+    const nome = v.categoria || 'Senza categoria';
+    if (!gruppi.has(nome)) gruppi.set(nome, []);
+    gruppi.get(nome).push(v);
+  });
+  return [...gruppi].sort(([a], [b]) => a.localeCompare(b, 'it')).map(([nome, auto]) => ({ nome, auto }));
+}
+
 // Ultimi 12 mesi (compreso quello in corso), dal piu' vecchio: numero di
 // prenotazioni e incasso per mese di inizio. Prima i grafici sommavano lo
 // stesso mese di anni diversi.

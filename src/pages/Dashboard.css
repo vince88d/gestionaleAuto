@@ -91,10 +91,8 @@
   background: #dbe7f3; color: #12314f;
   font-size: 22px; font-weight: 700;
 }
-.dash-box-barra { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-right: 24px; background: #dbe7f3; }
 
 .dash-contatore { margin-left: auto; padding: 4px 12px; border-radius: 999px; background: #fff; font-size: 14px; font-weight: 700; }
-.dash-box-barra .dash-contatore { margin-left: 4px; }
 
 .dash-gruppo + .dash-gruppo { margin-top: 24px; }
 .dash .dash-gruppo-titolo { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; font-size: 18px; font-weight: 700; color: #1e2a36; }
@@ -176,16 +174,32 @@
 .dash-campo-data input:focus { outline: 3px solid #5fb0f0; }
 .dash-btn { min-height: 44px; margin: 0; padding: 0 16px; border: 1px solid #8794a2; border-radius: 8px; background: #fff; color: #1e2a36; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 
-.dash-veicoli { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
-.dash-veicolo {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
-  margin: 0; padding: 8px;
-  border: 1px solid #e3e8ee; border-radius: 12px; background: #fff; color: #1e2a36;
-  font-family: inherit; text-align: left; cursor: pointer;
+.dash-pila { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* Auto libere: una categoria per riga, le auto in elenco compatto. */
+.dash-categoria { border-top: 1px solid #e3e8ee; }
+.dash-filtro { margin-bottom: 12px; }
+.dash-categoria-testa {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  min-height: 48px; margin: 0; padding: 0;
+  border: none; background: none; color: #1e2a36;
+  font-family: inherit; font-size: 16px; text-align: left; cursor: pointer;
 }
-.dash-veicolo:hover { border-color: #1a6fb0; }
-.dash-veicolo-foto { display: flex; align-items: center; justify-content: center; width: 100%; height: 90px; margin-bottom: 4px; border-radius: 8px; background: #f5f6f8; color: #8794a2; overflow: hidden; }
-.dash-veicolo-foto img { width: 100%; height: 100%; margin: 0; padding: 4px; box-sizing: border-box; object-fit: contain; }
-.dash-veicolo-nome { font-size: 16px; font-weight: 700; text-transform: capitalize; }
-.dash-veicolo-meta { font-size: 14px; color: #455364; }
-.dash-veicoli + .dash-mostra { margin-top: 8px; }
+.dash-categoria-testa span { margin-left: auto; font-size: 14px; color: #455364; }
+.dash-categoria-auto { padding-left: 24px; }
+.dash-auto {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  margin: 0; padding: 8px 0;
+  border: none; border-top: 1px solid #e3e8ee; border-radius: 0; background: none; color: #1e2a36;
+  font-family: inherit; font-size: 16px; text-align: left; cursor: pointer;
+}
+.dash-auto:hover { background: #f5f6f8; }
+.dash-categoria-testa:focus-visible,
+.dash-auto:focus-visible { outline: 3px solid #5fb0f0; outline-offset: 2px; }
+.dash-auto-foto { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 56px; height: 44px; border-radius: 8px; background: #f5f6f8; color: #8794a2; overflow: hidden; }
+.dash-auto-foto img { width: 100%; height: 100%; margin: 0; object-fit: contain; }
+.dash-auto small { display: block; font-size: 14px; color: #455364; }
+.dash-auto-nome { flex: 1; min-width: 0; }
+.dash-auto-nome b { text-transform: capitalize; }
+.dash-auto-prezzo { text-align: right; white-space: nowrap; }
+.dash-auto-apri { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: #1a6fb0; }

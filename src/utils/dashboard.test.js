@@ -1,4 +1,4 @@
-import { riepilogoDashboard, serieUltimi12Mesi, prezzoPrenotazione, veicoliLiberiNelPeriodo, ritardiNascosti, RIGHE_OGGI_CON_I_CLIENTI } from './dashboard';
+import { riepilogoDashboard, serieUltimi12Mesi, prezzoPrenotazione, veicoliLiberiNelPeriodo, ritardiNascosti, RIGHE_OGGI_CON_I_CLIENTI, perCategoria } from './dashboard';
 
 jest.mock('../lib/firestorePrenotazioni', () => ({
   STATI_PRENOTAZIONE_NON_CONFERMATE: ['richiesta-sito', 'scaduta', 'pagamento-fallito'],
@@ -174,4 +174,9 @@ describe('scadenze messe da parte con «Non ora»', () => {
   test('torna se la data di scadenza cambia', () => {
     expect(conta(auto({ data: '2026-09-01', fino: '' }, '2026-09-02'))).toEqual([1, 0]);
   });
+});
+
+test('auto divise per categoria, in ordine di nome', () => {
+  const gruppi = perCategoria([{ id: 1, categoria: 'SUV' }, { id: 2 }, { id: 3, categoria: 'City Car' }, { id: 4, categoria: 'SUV' }]);
+  expect(gruppi.map((g) => [g.nome, g.auto.map((v) => v.id)])).toEqual([['City Car', [3]], ['Senza categoria', [2]], ['SUV', [1, 4]]]);
 });

@@ -1,18 +1,18 @@
 import './Dashboard.css';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { toast } from 'react-toastify';
 import {
-  Car, CalendarCheck, CalendarClock, Euro, BarChart3, CheckCircle2, KeyRound, LogIn, ChevronRight, BellOff, Undo2,
+  Car, CalendarCheck, CalendarClock, Euro, BarChart3, CheckCircle2, KeyRound, LogIn, ChevronRight, ChevronDown, BellOff, Undo2,
 } from 'lucide-react';
 import { setVeicoli } from '../store/veicoliSlice';
 import { updatePrenotazione } from '../store/prenotazioniSlice';
 import { isPrenotazioneVisibile, segnaDannoPrenotazioneRiparato } from '../lib/firestorePrenotazioni';
 import { readVeicoli, salvaVeicolo, nascondiAvvisoScadenza, rimettiAvvisoScadenza } from '../lib/firestoreVeicoli';
 import { useHolds } from '../lib/firestoreHolds';
-import { riepilogoDashboard, serieUltimi12Mesi, veicoliLiberiNelPeriodo, ritardiNascosti, RIGHE_OGGI_CON_I_CLIENTI } from '../utils/dashboard';
+import { riepilogoDashboard, serieUltimi12Mesi, veicoliLiberiNelPeriodo, ritardiNascosti, RIGHE_OGGI_CON_I_CLIENTI, perCategoria } from '../utils/dashboard';
 import { cambiaStatoRiparazione } from '../utils/danniVeicolo';
 import { dataEOra, formattaData, giornoLocale } from '../utils/scadenze';
 import { oraBreve } from '../utils/orari';
@@ -29,7 +29,8 @@ const nomeVeicolo = (v) => [v?.marca, v?.modello].filter(Boolean).join(' ') || '
 const giorniTra = (da, a) => Math.round((Date.parse(String(a).slice(0, 10)) - Date.parse(String(da).slice(0, 10))) / 86400000);
 // Righe mostrate per gruppo in "Da sistemare" prima di "Mostra le altre".
 const RIGHE_VISIBILI = 3;
-const AUTO_VISIBILI = 6;
+// Auto mostrate in una categoria prima di «Mostra le altre».
+const AUTO_VISIBILI = 4;
 
 // Saluto secondo l'ora del giorno.
 function saluto(ora = new Date().getHours()) {
@@ -93,8 +94,9 @@ function Dashboard() {
   const [selectedVeicolo, setSelectedVeicolo] = useState(null);
   const [daRinnovare, setDaRinnovare] = useState(null);
   const [daMettereDaParte, setDaMettereDaParte] = useState(null);
-  // «Cerca un'auto libera»: una fila, il resto a richiesta.
-  const [tutteLeAuto, setTutteLeAuto] = useState(false);
+  // «Cerca un'auto libera»: si apre una categoria alla volta.
+  const [categoriaAperta, setCategoriaAperta] = useState(null);
+  const ricercaAuto = useRef(null);
   const [inSalvataggio, setInSalvataggio] = useState(null);
   // Gruppi di "Da sistemare" aperti per intero.
   const [aperti, setAperti] = useState({});
@@ -127,6 +129,10 @@ function Dashboard() {
   const veicoliDaMostrare = dateValide
     ? veicoliLiberiNelPeriodo(veicoli, dataInizioRicerca, dataFineRicerca, prenotazioni, holds, oggi)
     : r.liberiOggi;
+
+  const categorie = perCategoria(veicoliDaMostrare);
+  // Con una categoria sola non c'e' niente da scegliere: e' gia' aperta.
+  const aperta = categoriaAperta ?? (categorie.length === 1 ? categorie[0].nome : '');
 
   const veicoloDellaPrenotazione = (p) => {
     const v = veicoli.find((x) => x.targa && x.targa === p.targa);
@@ -222,7 +228,7 @@ function Dashboard() {
   const stats = [
     {
       titolo: 'Auto libere oggi', valore: r.liberiOggi.length, extra: `su ${r.flotta}`,
-      link: 'Vedi auto', onClick: () => navigate('/vehicles'),
+      link: 'Cerca un\'auto', onClick: () => ricercaAuto.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
     },
     {
       titolo: 'Auto noleggiate ora', valore: r.fuori.length,
@@ -318,6 +324,7 @@ function Dashboard() {
       </div>
 
       <div className="dash-colonne">
+        <div className="dash-pila">
         <section className="dash-box">
           <h2 className="dash-box-titolo">
             <CalendarClock size={22} aria-hidden="true" /> Oggi con i clienti
@@ -395,6 +402,87 @@ function Dashboard() {
           </div>
           </div>
         </section>
+
+        <section className="dash-box" ref={ricercaAuto}>
+          <h2 className="dash-box-titolo">
+            <Car size={22} aria-hidden="true" />
+            {dateValide ? 'Auto libere nel periodo' : 'Cerca un\'auto libera'}
+            <span className="dash-contatore">{veicoliDaMostrare.length}</span>
+          </h2>
+          <div className="dash-corpo">
+            <div className="dash-filtro">
+              <label className="dash-campo-data">
+                <span>Dal</span>
+                <input type="date" value={dataInizioRicerca} onChange={(e) => setDataInizioRicerca(e.target.value)} />
+              </label>
+              <label className="dash-campo-data">
+                <span>Al</span>
+                <input type="date" value={dataFineRicerca} onChange={(e) => setDataFineRicerca(e.target.value)} />
+              </label>
+              {(dataInizioRicerca || dataFineRicerca) && (
+                <button
+                  type="button"
+                  className="dash-btn"
+                  onClick={() => {
+                    setDataInizioRicerca('');
+                    setDataFineRicerca('');
+                  }}
+                >
+                  Torna a oggi
+                </button>
+              )}
+            </div>
+            {dateInvertite && <p className="dash-avviso">La data di fine è prima di quella di inizio.</p>}
+
+            {categorie.length === 0 && (
+              <p className="dash-vuoto">Nessun veicolo libero {dateValide ? 'nel periodo scelto' : 'oggi'}.</p>
+            )}
+            {categorie.map(({ nome, auto }) => (
+              <div key={nome} className="dash-categoria">
+                <button type="button" className="dash-categoria-testa" aria-expanded={aperta === nome} onClick={() => setCategoriaAperta(aperta === nome ? '' : nome)}>
+                  {aperta === nome ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
+                  <b>{nome}</b>
+                  <span>{auto.length} {auto.length === 1 ? 'libera' : 'libere'}</span>
+                </button>
+                {aperta === nome && (
+                  <div className="dash-categoria-auto">
+                    <ul className="dash-lista">
+                      {visibili(`cat-${nome}`, auto, AUTO_VISIBILI).map((v) => (
+                        <li key={v.id}>
+                          <button
+                            type="button"
+                            className="dash-auto"
+                            onClick={() => {
+                              setSelectedVeicolo(v);
+                              setDetailModalOpen(true);
+                            }}
+                          >
+                            <span className="dash-auto-foto">
+                              {v.immagine ? <img src={v.immagine} alt="" /> : <Car size={22} aria-hidden="true" />}
+                            </span>
+                            <span className="dash-auto-nome">
+                              <b>{nomeVeicolo(v)}</b>
+                              <small>{[v.targa, v.cambio, v.carburante].filter(Boolean).join(' · ')}</small>
+                            </span>
+                            {Number(v.prezzo) > 0 && (
+                              <span className="dash-auto-prezzo">
+                                <b>{euro(v.prezzo)}</b>
+                                <small>al giorno</small>
+                              </span>
+                            )}
+                            <span className="dash-auto-apri">Apri <ChevronRight size={18} aria-hidden="true" /></span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <MostraAltre nome={`cat-${nome}`} elenco={auto} limite={AUTO_VISIBILI} />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+        </div>
 
         <section className="dash-box">
           <h2 className="dash-box-titolo">
@@ -526,73 +614,6 @@ function Dashboard() {
           )}
         </section>
       </div>
-
-      <section className="dash-box">
-        <div className="dash-box-barra">
-          <h2 className="dash-box-titolo">
-            <Car size={22} aria-hidden="true" />
-            {dateValide ? 'Auto libere nel periodo' : 'Cerca un\'auto libera'}
-            <span className="dash-contatore">{veicoliDaMostrare.length}</span>
-          </h2>
-          <div className="dash-filtro">
-            <label className="dash-campo-data">
-              <span>Dal</span>
-              <input type="date" value={dataInizioRicerca} onChange={(e) => setDataInizioRicerca(e.target.value)} />
-            </label>
-            <label className="dash-campo-data">
-              <span>Al</span>
-              <input type="date" value={dataFineRicerca} onChange={(e) => setDataFineRicerca(e.target.value)} />
-            </label>
-            {(dataInizioRicerca || dataFineRicerca) && (
-              <button
-                type="button"
-                className="dash-btn"
-                onClick={() => {
-                  setDataInizioRicerca('');
-                  setDataFineRicerca('');
-                }}
-              >
-                Torna a oggi
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="dash-corpo">
-        {dateInvertite && <p className="dash-avviso">La data di fine è prima di quella di inizio.</p>}
-
-        {veicoliDaMostrare.length > 0 ? (
-          <div className="dash-veicoli">
-            {(tutteLeAuto ? veicoliDaMostrare : veicoliDaMostrare.slice(0, AUTO_VISIBILI)).map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                className="dash-veicolo"
-                onClick={() => {
-                  setSelectedVeicolo(v);
-                  setDetailModalOpen(true);
-                }}
-              >
-                <span className="dash-veicolo-foto">
-                  {v.immagine ? <img src={v.immagine} alt="" /> : <Car size={28} aria-hidden="true" />}
-                </span>
-                <span className="dash-veicolo-nome">{nomeVeicolo(v)}</span>
-                <span className="dash-veicolo-meta">
-                  {v.targa}
-                  {v.categoria ? ` · ${v.categoria}` : ''}
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="dash-vuoto">Nessun veicolo libero {dateValide ? 'nel periodo scelto' : 'oggi'}.</p>
-        )}
-        {veicoliDaMostrare.length > AUTO_VISIBILI && (
-          <button type="button" className="dash-mostra" onClick={() => setTutteLeAuto((v) => !v)}>
-            {tutteLeAuto ? 'Mostra meno' : `Mostra tutte le ${veicoliDaMostrare.length} auto`}
-          </button>
-        )}
-        </div>
-      </section>
 
       <div className="dash-grafici">
         <section className="dash-box">
