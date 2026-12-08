@@ -92,18 +92,18 @@
 
 .pz .np-sezione-titolo {
   margin: 0;
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: #1e2a36;
 }
 
 .np-numero { color: #1f6fb2; }
 
 /* Campi */
-.np-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.np-campo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
-.np-etichetta { font-size: 15px; font-weight: 600; color: #3a4754; }
-.np-facoltativo { font-weight: 400; color: #6b7886; }
+.np-etichetta { font-size: 16px; font-weight: 600; color: #1e2a36; }
+.np-facoltativo { font-size: 14px; font-weight: 400; color: #455364; }
 
 .pz .np-campo input,
 .pz .np-cerca input {
@@ -225,7 +225,7 @@
 .sv-scelta-foto img { width: 100%; height: 100%; margin: 0; object-fit: contain; }
 .sv-scelta-testo { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 180px; }
 .sv-scelta-testo > b { font-size: 22px; color: #1e2a36; text-transform: capitalize; }
-.sv-scelta-titolo, .sv-scelta-no { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+.sv-scelta-titolo, .sv-scelta-no { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
 .sv-scelta-titolo { color: #1a6fb0; }
 .sv-scelta-ok { font-size: 14px; font-weight: 700; color: #176b40; }
 .sv-scelta-no { color: #a93226; }
@@ -235,21 +235,8 @@
 .pz .sv-cambia:hover { border-color: #1a6fb0; }
 .pz .sv-cambia:focus-visible { outline: 3px solid #5fb0f0; outline-offset: 2px; }
 
-/* La scelta esistente, un po' piu' grande */
-.np .sv-nome { font-size: 16px; }
-.np .sv-dettagli { font-size: 13px; }
-.np .sv-prezzo { font-size: 14px; }
-.sv-totale { font-size: 14px; font-weight: 800; color: #1e2a36; white-space: nowrap; }
-.np .sv-stato { font-size: 12px; }
-.sv-ritardo {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 2px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #9a5b00;
-}
+.sv-totale { font-size: 14px; color: #455364; white-space: nowrap; }
+.sv-ritardo { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: #7a5000; }
 
 /* 3. Chi la prende: ricerca con tendina sopra il contenuto */
 .np-combo { position: relative; }

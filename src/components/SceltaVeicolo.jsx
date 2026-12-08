@@ -4,7 +4,7 @@ import { statoVeicoloNelPeriodo, rientroInRitardo } from '../utils/regolePrenota
 import { giornoLocale, formattaData } from '../utils/scadenze';
 
 const ETICHETTA_STATO = {
-  libero: 'Libero',
+  libero: 'Disponibile',
   occupato: 'Occupato',
   'categoria-piena': 'Categoria piena',
   sospeso: 'Sospeso',
@@ -155,7 +155,7 @@ function SceltaVeicolo({
                   onClick={() => setCategoria(c.nome)}
                 >
                   {c.etichetta}
-                  <span className="sv-conto">{dateScelte ? `${c.liberi} liberi` : c.totale}</span>
+                  <span className="sv-conto">{dateScelte ? `${c.liberi} ${c.liberi === 1 ? 'disponibile' : 'disponibili'}` : c.totale}</span>
                 </button>
               ))}
           </div>
@@ -173,19 +173,19 @@ function SceltaVeicolo({
             </label>
             {nonDisponibili.length > 0 && (
               <button type="button" className="pz-link" onClick={() => setMostraTutti((v) => !v)}>
-                {mostraTutti ? 'Nascondi i non disponibili' : `Mostra anche i ${nonDisponibili.length} non disponibili`}
+                {mostraTutti ? 'Nascondi le non disponibili' : nonDisponibili.length === 1 ? 'Mostra anche l\'auto non disponibile' : `Mostra anche le ${nonDisponibili.length} non disponibili`}
               </button>
             )}
           </div>
 
-          {!dateScelte && <p className="pz-aiuto">Scegli prima le date: vedrai quali veicoli sono liberi.</p>}
+          {!dateScelte && <p className="pz-aiuto">Scegli prima le date: vedrai quali auto sono disponibili.</p>}
 
           <div className="sv-lista" role="radiogroup" aria-label="Veicolo">
             {visibili.length === 0 ? (
               <p className="sv-vuoto">
                 {trovati.length === 0
                   ? 'Nessun veicolo trovato.'
-                  : 'Nessun veicolo libero in queste date per questa categoria.'}
+                  : 'Nessuna auto disponibile in queste date per questa categoria.'}
               </p>
             ) : visibili.map(({ veicolo, stato, motivo }) => {
               const scelto = veicolo.targa === targaScelta;
@@ -219,11 +219,11 @@ function SceltaVeicolo({
                     )}
                   </span>
                   <span className="sv-destra">
-                    {veicolo.prezzo ? <span className="sv-prezzo">€ {Number(veicolo.prezzo).toLocaleString('it-IT')}<small>/g</small></span> : null}
+                    {veicolo.prezzo ? <span className="sv-prezzo">€ {Number(veicolo.prezzo).toLocaleString('it-IT')} <small>al giorno</small></span> : null}
                     {veicolo.prezzo && giorni > 0 ? (
                       <span className="sv-totale">€ {(Number(veicolo.prezzo) * giorni).toLocaleString('it-IT')} in tutto</span>
                     ) : null}
-                    {ETICHETTA_STATO[stato] && <span className={`sv-stato sv-stato--${stato}`}>{stato === 'non-adatta' && /da verificare/i.test(motivo) ? 'Da verificare' : ETICHETTA_STATO[stato]}</span>}
+                    {ETICHETTA_STATO[stato] && (stato !== 'libero' || mostraTutti) && <span className={`sv-stato sv-stato--${stato}`}>{stato === 'non-adatta' && /da verificare/i.test(motivo) ? 'Da verificare' : ETICHETTA_STATO[stato]}</span>}
                   </span>
                 </button>
               );

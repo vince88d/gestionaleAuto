@@ -15,7 +15,7 @@ test('a un neopatentato le auto troppo potenti non si propongono e si possono mo
   render(<SceltaVeicolo veicoli={[panda, potente]} inizio="2026-10-20" fine="2026-10-22" motivoNonAdatta={motivoNonAdatta} onScegli={() => {}} />);
   expect(screen.getByText(/Panda/)).toBeInTheDocument();
   expect(screen.queryByText(/Giulietta/)).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /Mostra anche i 1 non disponibili/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Mostra anche l'auto non disponibile/ }));
   const giulietta = screen.getByRole('radio', { name: /Giulietta/ });
   expect(giulietta).toBeDisabled();
   expect(screen.getByText(/oltre il limite di 75/)).toBeInTheDocument();

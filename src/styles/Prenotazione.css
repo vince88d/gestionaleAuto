@@ -671,103 +671,104 @@
 /* Il bordo di focus solo quando si usa la tastiera. */
 .DialogContent.pz-dialog .DialogClose:focus:not(:focus-visible) { outline: none; }
 
-/* ---------- Scelta del veicolo (SceltaVeicolo.jsx) ---------- */
-.sv { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+/* ---------- Scelta del veicolo (SceltaVeicolo.jsx) ----------
+   Misure di DESIGN.md: testi mai sotto 14 px, spazi 4-8-12-16, pulsanti e
+   campi alti 44 px, angoli 8 (comandi) e 12 (riquadri). */
+.sv { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
-.sv-categorie { display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-categorie { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .pz .sv-categoria {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-height: 44px;
   margin: 0;
-  padding: 6px 11px;
-  border: 1px solid #d5dde6;
+  padding: 0 16px;
+  border: 1px solid #8794a2;
   border-radius: 999px;
   background: #fff;
-  color: #2c3e50;
-  font-size: 13px;
+  color: #1e2a36;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.pz .sv-categoria:hover { background: #f4f6f8; }
+.pz .sv-categoria:hover { background: #f5f6f8; }
 .pz .sv-categoria--attiva,
-.pz .sv-categoria--attiva:hover { border-color: #1a6fb0; background: #eaf4fc; color: #1f6fa8; }
+.pz .sv-categoria--attiva:hover { border-color: #1a6fb0; background: #1a6fb0; color: #fff; }
 
-.sv-conto {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #eafaf1;
-  color: #1e8449;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.sv-categoria--piena .sv-conto { background: #fdecea; color: #c0392b; }
+.sv-conto { font-size: 14px; font-weight: 400; color: #455364; }
+.sv-categoria--attiva .sv-conto { color: #fff; }
+.sv-categoria--piena:not(.sv-categoria--attiva) .sv-conto { color: #a93226; }
 
 .sv-barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pz .sv-barra .pz-link { min-height: 44px; font-size: 16px; }
 
 .pz .sv-cerca {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex: 1;
   min-width: 180px;
+  min-height: 44px;
   margin: 0;
-  padding: 0 10px;
-  border: 1px solid #d5dde6;
+  padding: 0 12px;
+  border: 1px solid #8794a2;
   border-radius: 8px;
   background: #fff;
-  color: #5d6b79;
+  color: #455364;
 }
 
-.pz .sv-cerca:focus-within { border-color: #1a6fb0; box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2); }
+.pz .sv-cerca:focus-within { border-color: #1a6fb0; box-shadow: 0 0 0 3px rgba(26, 111, 176, 0.2); }
 
 .pz .sv-cerca input {
   flex: 1;
   min-width: 0;
-  height: 34px;
+  height: 42px;
   border: none;
   outline: none;
   background: none;
-  font-size: 14px;
-  color: #2c3e50;
+  font-size: 16px;
+  color: #1e2a36;
 }
 
 .sv-lista {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  max-height: 290px;
+  max-height: 360px;
   overflow-y: auto;
-  padding: 2px;
+  padding: 4px;
 }
 
 .pz .sv-veicolo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   margin: 0;
-  padding: 8px 10px;
+  padding: 12px;
   border: 1px solid #e3e8ee;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff;
-  color: #2c3e50;
+  color: #1e2a36;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s, background 0.15s;
 }
 
-.pz .sv-veicolo:hover:not(:disabled) { border-color: #b6d4ee; background: #f8fbfe; }
-.pz .sv-veicolo:disabled { cursor: not-allowed; opacity: 0.55; background: #f8fafc; }
+.pz .sv-veicolo:hover:not(:disabled) { border-color: #1a6fb0; }
+.pz .sv-veicolo:disabled { cursor: not-allowed; background: #f5f6f8; }
+.pz .sv-veicolo:disabled .sv-foto { opacity: 0.5; }
+.pz .sv-veicolo:focus-visible,
+.pz .sv-categoria:focus-visible { outline: 3px solid #5fb0f0; outline-offset: 2px; }
 
 .pz .sv-veicolo--scelto,
 .pz .sv-veicolo--scelto:hover:not(:disabled) {
   border-color: #1a6fb0;
   background: #eaf4fc;
-  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.25);
+  box-shadow: inset 0 0 0 1px #1a6fb0;
 }
 
 .sv-foto {
@@ -776,58 +777,59 @@
   align-items: center;
   justify-content: center;
   width: 56px;
-  height: 40px;
-  border-radius: 6px;
-  background: #f4f6f8;
-  color: #b0bcc8;
+  height: 44px;
+  border-radius: 8px;
+  background: #f5f6f8;
+  color: #8794a2;
   overflow: hidden;
 }
 
 .pz .sv-foto img { width: 100%; height: 100%; margin: 0; object-fit: contain; }
 
-.sv-testo { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.sv-testo { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
 
 .sv-nome {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.sv-dettagli { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5d6b79; }
+.sv-dettagli { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: #455364; }
 
 .sv-targa {
-  padding: 0 6px;
-  border: 1px solid #d5dde6;
+  padding: 0 8px;
+  border: 1px solid #8794a2;
   border-radius: 4px;
-  background: #f8fafc;
-  font-family: Menlo, Consolas, monospace;
-  font-size: 11px;
-  font-weight: 600;
-  color: #34495e;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #1e2a36;
 }
 
-.sv-destra { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: 0 0 auto; }
+.sv-destra { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 0 auto; }
 
-.sv-prezzo { font-size: 13px; font-weight: 700; color: #2c3e50; }
-.sv-prezzo small { font-weight: 500; color: #5d6b79; }
+.sv-prezzo { font-size: 18px; font-weight: 700; color: #1e2a36; white-space: nowrap; }
+.sv-prezzo small { font-size: 14px; font-weight: 400; color: #455364; }
 
-.sv-stato { font-size: 11px; font-weight: 700; }
-.sv-stato--libero { color: #1e8449; }
-.sv-stato--occupato { color: #c0392b; }
-.sv-stato--categoria-piena { color: #b45309; }
-.sv-stato--sospeso { color: #5d6b79; }
+.sv-stato { font-size: 14px; font-weight: 600; }
+.sv-stato--libero { color: #176b40; }
+.sv-stato--occupato { color: #a93226; }
+.sv-stato--categoria-piena { color: #7a5000; }
+.sv-stato--sospeso { color: #455364; }
 .sv-stato--non-adatta { color: #a93226; }
-.sv-motivo { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: #a93226; }
+.sv-motivo { display: block; font-size: 14px; line-height: 1.35; color: #a93226; }
 
 .sv-vuoto {
   grid-column: 1 / -1;
   margin: 0;
-  padding: 18px;
-  border: 1px dashed #d5dde6;
-  border-radius: 10px;
-  color: #5d6b79;
+  padding: 16px;
+  border: 1px dashed #8794a2;
+  border-radius: 12px;
+  font-size: 16px;
+  color: #455364;
   text-align: center;
 }
 
