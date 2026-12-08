@@ -407,6 +407,9 @@
   background: #fff;
 }
 
+.np-conto, .np-azioni { display: flex; flex-direction: column; gap: 16px; }
+.np-azioni { gap: 8px; }
+
 .pz .np-riepilogo-titolo { margin: 0; font-size: 18px; font-weight: 700; color: #1e2a36; }
 
 .np-dati { display: flex; flex-direction: column; gap: 12px; margin: 0; }
@@ -429,7 +432,9 @@
 .np-totale {
   display: flex;
   justify-content: space-between;
-  margin-top: 4px;
+  align-items: baseline;
+  padding-top: 8px;
+  border-top: 1px solid #e3e8ee;
   font-size: 28px;
   font-weight: 700;
 }
@@ -501,13 +506,21 @@
 
 .pz .np-annulla:hover { background: #f5f6f8; }
 
-/* Schermo basso: il riepilogo scorre da solo e la conferma resta in vista
-   (sotto la testata da 69px e i margini da 24). */
+/* Schermo basso: i dati del riepilogo scorrono da soli, i pulsanti restano
+   fermi in fondo. 155px = testata (anche su due righe) piu' i margini. */
 @media (min-width: 901px) {
-  .np-riepilogo { max-height: calc(92vh - 117px); overflow-y: auto; }
-  .np-riepilogo > * { flex-shrink: 0; }
-  .pz .np-riepilogo > .np-conferma { position: sticky; bottom: 0; box-shadow: 0 0 0 8px #fff; }
-  .pz .np-riepilogo > .np-conferma:disabled { opacity: 1; background: #455364; }
+  .np-riepilogo { max-height: calc(92vh - 155px); overflow-y: auto; }
+  .np-conto { flex: 1 1 auto; min-height: 96px; overflow-y: auto; }
+  .np-azioni { flex-shrink: 0; }
+}
+
+/* Molto basso: «Solo prenota» e «Annulla» affiancati. */
+@media (min-width: 901px) and (max-height: 850px) {
+  .np-azioni { display: grid; grid-template-columns: 1fr 1fr; }
+  .np-azioni > * { grid-column: 1 / -1; }
+  .np-azioni:has(.np-solo) > .np-solo,
+  .np-azioni:has(.np-solo) > .np-annulla { grid-column: auto; }
+  .np-azioni > .np-chiedi, .np-azioni > .np-dopo, .np-azioni > .np-manca { order: 1; }
 }
 
 /* Finestra stretta: una colonna, riepilogo in fondo */
