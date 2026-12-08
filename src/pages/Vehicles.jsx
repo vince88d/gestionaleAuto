@@ -7,7 +7,7 @@ import Modal from 'react-modal';
 import VehicleDetailModal from '../components/VehicleDetailModal';
 import { setPrenotazioni } from '../store/prenotazioniSlice';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { Plus, Search, Car, TriangleAlert } from 'lucide-react';
+import { Plus, Search, Car, TriangleAlert, ChevronRight, CircleCheck, ClockAlert, KeyRound, UserRound, CalendarClock, CirclePause } from 'lucide-react';
 import FiltroCategorie from '../components/FiltroCategorie';
 import VehicleForm from '../components/VehicleForm';
 import SospendiVeicoloModal from '../components/SospendiVeicoloModal';
@@ -68,6 +68,15 @@ const FILTRI = [
 ];
 // Prima le auto impegnate (ritardi in testa), poi le libere, in fondo le sospese.
 const ORDINE_GRUPPI = { fuori: 0, libere: 1, sospese: 2 };
+// Icona della fascia di stato in testa alla card.
+const ICONE_STATO = {
+  'In ritardo': ClockAlert,
+  'Da consegnare': KeyRound,
+  'Dal cliente': UserRound,
+  Impegnata: CalendarClock,
+  Libera: CircleCheck,
+  Sospesa: CirclePause,
+};
 // Card mostrate prima di «Mostra le altre» (tre file da quattro).
 const CARD_ALL_INIZIO = 12;
 const nomeAuto = (v) => [v.marca, v.modello].filter(Boolean).join(' ') || 'Veicolo senza nome';
@@ -461,31 +470,49 @@ const filtrando = filtro !== 'tutte' || paroleCercate.length > 0 || chipAttivi.l
 const nascoste = filtrando ? 0 : Math.max(0, mostrate.length - CARD_ALL_INIZIO);
 const visibili = nascoste && !mostraTutte ? mostrate.slice(0, CARD_ALL_INIZIO) : mostrate;
 
-const cardVeicolo = ({ v, situazione, avvisi }) => (
-  <li key={v.id}>
-    <button
-      type="button"
-      className={`vl-card${situazione.gruppo === 'sospese' ? ' vl-card--sospesa' : ''}`}
-      onClick={() => handleOpenDetailModal(v)}
-    >
-      <span className="vl-foto">
-        {v.immagine ? <img src={v.immagine} alt="" /> : <Car size={32} aria-hidden="true" />}
-      </span>
-      <b className="vl-nome">{nomeAuto(v)}</b>
-      <small>{[v.targa, v.categoria].filter(Boolean).join(' · ')}</small>
-      <span className={`vl-etichetta vl-etichetta--${situazione.tono}`}>{situazione.etichetta}</span>
-      <small>{situazione.dettaglio}</small>
-      {avvisi.map((a) => (
-        <span key={a.chiave} className={`vl-avviso vl-avviso--${a.tono}`}>
-          <TriangleAlert size={18} aria-hidden="true" /> {a.testo}
+const cardVeicolo = ({ v, situazione, avvisi }) => {
+  const Icona = ICONE_STATO[situazione.etichetta];
+  return (
+    <li key={v.id}>
+      <button
+        type="button"
+        className={`vl-card${situazione.gruppo === 'sospese' ? ' vl-card--sospesa' : ''}`}
+        onClick={() => handleOpenDetailModal(v)}
+      >
+        <span className={`vl-stato vl-stato--${situazione.tono}`}>
+          <Icona size={22} aria-hidden="true" />
+          <span>
+            <b>{situazione.etichetta}</b>
+            <small>{situazione.dettaglio}</small>
+          </span>
         </span>
-      ))}
-      {Number(v.prezzo) > 0 && (
-        <span className="vl-prezzo"><b>€ {Number(v.prezzo).toLocaleString('it-IT')}</b> al giorno</span>
-      )}
-    </button>
-  </li>
-);
+        <span className="vl-corpo">
+          <span className="vl-foto">
+            {v.immagine ? <img src={v.immagine} alt="" /> : <Car size={44} aria-hidden="true" />}
+          </span>
+          <b className="vl-nome">{nomeAuto(v)}</b>
+          <span className="vl-dati">
+            {v.targa && <span className="vl-targa">{v.targa}</span>}
+            {v.categoria}
+          </span>
+          {avvisi.map((a) => (
+            <span key={a.chiave} className={`vl-avviso vl-avviso--${a.tono}`}>
+              <TriangleAlert size={16} aria-hidden="true" /> {a.testo}
+            </span>
+          ))}
+        </span>
+        <span className="vl-piede">
+          <span>
+            {Number(v.prezzo) > 0
+              ? <><b className="vl-prezzo">€ {Number(v.prezzo).toLocaleString('it-IT')}</b> al giorno</>
+              : 'Prezzo non indicato'}
+          </span>
+          <span className="vl-apri">Apri <ChevronRight size={18} aria-hidden="true" /></span>
+        </span>
+      </button>
+    </li>
+  );
+};
 
 
 // Nuovo danno dalla scheda: la foto va su Storage (cartella danni/), nel
