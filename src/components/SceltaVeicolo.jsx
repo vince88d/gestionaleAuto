@@ -12,6 +12,8 @@ const ETICHETTA_STATO = {
   'non-adatta': 'Oltre i limiti per neopatentati',
 };
 
+// Nel riquadro «Auto scelta» si parla dell'auto, quindi al femminile.
+const STATO_AUTO = { occupato: 'Occupata', 'categoria-piena': 'Categoria piena', sospeso: 'Sospesa' };
 const NON_SCEGLIBILI = ['occupato', 'categoria-piena', 'sospeso', 'non-adatta'];
 const SENZA_CATEGORIA = 'Senza categoria';
 const nomeVeicolo = (v) => [v.marca, v.modello].filter(Boolean).join(' ') || v.targa;
@@ -93,7 +95,7 @@ function SceltaVeicolo({
   const testoStato = !scelta || !dateScelte ? ''
     : scelta.stato === 'libero' ? 'Disponibile in queste date'
     : scelta.stato === 'non-adatta' ? scelta.motivo
-    : `${ETICHETTA_STATO[scelta.stato]} in queste date: scegli un'altra auto`;
+    : `${STATO_AUTO[scelta.stato]} in queste date: scegli un'altra auto`;
   const prezzoScelta = Number(scelta?.veicolo.prezzo) || 0;
 
   return (
