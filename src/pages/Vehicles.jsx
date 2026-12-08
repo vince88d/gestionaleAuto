@@ -7,7 +7,7 @@ import Modal from 'react-modal';
 import VehicleDetailModal from '../components/VehicleDetailModal';
 import { setPrenotazioni } from '../store/prenotazioniSlice';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { Plus, Search, Car, KeyRound, CirclePause, ChevronRight, TriangleAlert } from 'lucide-react';
+import { Plus, Search, Car, TriangleAlert } from 'lucide-react';
 import FiltroCategorie from '../components/FiltroCategorie';
 import VehicleForm from '../components/VehicleForm';
 import SospendiVeicoloModal from '../components/SospendiVeicoloModal';
@@ -58,7 +58,7 @@ const emptyFormData = {
   gommeInvernali: false,
 };
 
-// Filtri rapidi e gruppi dell'elenco.
+// Filtri rapidi dell'elenco.
 const FILTRI = [
   { id: 'tutte', nome: 'Tutte' },
   { id: 'libere', nome: 'Libere oggi' },
@@ -66,13 +66,10 @@ const FILTRI = [
   { id: 'sospese', nome: 'Sospese' },
   { id: 'scadenze', nome: 'Con scadenze' },
 ];
-const GRUPPI = [
-  { id: 'fuori', titolo: 'Dal cliente o in uscita oggi', Icona: KeyRound },
-  { id: 'libere', titolo: 'Libere oggi', Icona: Car },
-  { id: 'sospese', titolo: 'Sospese', Icona: CirclePause },
-];
-// Righe per gruppo prima di «Mostra le altre».
-const RIGHE_PER_GRUPPO = 5;
+// Prima le auto impegnate (ritardi in testa), poi le libere, in fondo le sospese.
+const ORDINE_GRUPPI = { fuori: 0, libere: 1, sospese: 2 };
+// Card mostrate prima di «Mostra le altre» (tre file da quattro).
+const CARD_ALL_INIZIO = 12;
 const nomeAuto = (v) => [v.marca, v.modello].filter(Boolean).join(' ') || 'Veicolo senza nome';
 
 function Vehicles() {
@@ -89,7 +86,7 @@ function Vehicles() {
   const [search, setSearch] = useState('');
   const [categorieScelte, setCategorieScelte] = useState([]);
   const [filtro, setFiltro] = useState('tutte');
-  const [gruppiAperti, setGruppiAperti] = useState({});
+  const [mostraTutte, setMostraTutte] = useState(false);
   const [nuovaManutenzione, setNuovaManutenzione] = useState({
     data: '',
     descrizione: '',
@@ -455,40 +452,37 @@ const voci = veicoliFiltrati.map((v) => ({
   avvisi: avvisiScadenze(v, oggi),
 }));
 const rientra = (voce, id) => id === 'tutte' || (id === 'scadenze' ? voce.avvisi.length > 0 : voce.situazione.gruppo === id);
-const mostrate = voci.filter((voce) => rientra(voce, filtro));
+const mostrate = voci
+  .filter((voce) => rientra(voce, filtro))
+  .sort((a, b) => ORDINE_GRUPPI[a.situazione.gruppo] - ORDINE_GRUPPI[b.situazione.gruppo]
+    || a.situazione.ordine - b.situazione.ordine);
 // Cercando o filtrando si vede tutto quello che corrisponde.
-const tutteLeRighe = filtro !== 'tutte' || paroleCercate.length > 0 || chipAttivi.length > 0;
+const filtrando = filtro !== 'tutte' || paroleCercate.length > 0 || chipAttivi.length > 0;
+const nascoste = filtrando ? 0 : Math.max(0, mostrate.length - CARD_ALL_INIZIO);
+const visibili = nascoste && !mostraTutte ? mostrate.slice(0, CARD_ALL_INIZIO) : mostrate;
 
-const rigaVeicolo = ({ v, situazione, avvisi }) => (
+const cardVeicolo = ({ v, situazione, avvisi }) => (
   <li key={v.id}>
-    <button type="button" className="vl-riga" onClick={() => handleOpenDetailModal(v)}>
+    <button
+      type="button"
+      className={`vl-card${situazione.gruppo === 'sospese' ? ' vl-card--sospesa' : ''}`}
+      onClick={() => handleOpenDetailModal(v)}
+    >
       <span className="vl-foto">
-        {v.immagine ? <img src={v.immagine} alt="" /> : <Car size={22} aria-hidden="true" />}
+        {v.immagine ? <img src={v.immagine} alt="" /> : <Car size={32} aria-hidden="true" />}
       </span>
-      <span className="vl-nome">
-        <b>{nomeAuto(v)}</b>
-        <small>{[v.targa, v.categoria].filter(Boolean).join(' · ')}</small>
-      </span>
-      <span className="vl-stato">
-        <span className={`vl-etichetta vl-etichetta--${situazione.tono}`}>{situazione.etichetta}</span>
-        <small>{situazione.dettaglio}</small>
-      </span>
-      <span className="vl-scadenze">
-        {avvisi.map((a) => (
-          <span key={a.chiave} className={`vl-avviso vl-avviso--${a.tono}`}>
-            <TriangleAlert size={18} aria-hidden="true" /> {a.testo}
-          </span>
-        ))}
-      </span>
-      <span className="vl-prezzo">
-        {Number(v.prezzo) > 0 && (
-          <>
-            <b>€ {Number(v.prezzo).toLocaleString('it-IT')}</b>
-            <small>al giorno</small>
-          </>
-        )}
-      </span>
-      <span className="vl-apri">Apri <ChevronRight size={18} aria-hidden="true" /></span>
+      <b className="vl-nome">{nomeAuto(v)}</b>
+      <small>{[v.targa, v.categoria].filter(Boolean).join(' · ')}</small>
+      <span className={`vl-etichetta vl-etichetta--${situazione.tono}`}>{situazione.etichetta}</span>
+      <small>{situazione.dettaglio}</small>
+      {avvisi.map((a) => (
+        <span key={a.chiave} className={`vl-avviso vl-avviso--${a.tono}`}>
+          <TriangleAlert size={18} aria-hidden="true" /> {a.testo}
+        </span>
+      ))}
+      {Number(v.prezzo) > 0 && (
+        <span className="vl-prezzo"><b>€ {Number(v.prezzo).toLocaleString('it-IT')}</b> al giorno</span>
+      )}
     </button>
   </li>
 );
@@ -588,28 +582,14 @@ const handleToggleRepairStatus = (index) => {
             : 'Nessun veicolo con i filtri scelti.'}
         </p>
       ) : (
-        GRUPPI.map(({ id, titolo, Icona }) => {
-          const righe = mostrate
-            .filter((voce) => voce.situazione.gruppo === id)
-            .sort((a, b) => a.situazione.ordine - b.situazione.ordine);
-          if (righe.length === 0) return null;
-          const aperto = tutteLeRighe || gruppiAperti[id];
-          const nascoste = righe.length - RIGHE_PER_GRUPPO;
-          return (
-            <section key={id} className="vl-gruppo">
-              <h2 className="vl-gruppo-titolo">
-                <Icona size={22} aria-hidden="true" /> {titolo}
-                <span className="vl-conto">{righe.length}</span>
-              </h2>
-              <ul>{(aperto ? righe : righe.slice(0, RIGHE_PER_GRUPPO)).map(rigaVeicolo)}</ul>
-              {!tutteLeRighe && nascoste > 0 && (
-                <button type="button" className="vl-mostra" onClick={() => setGruppiAperti((g) => ({ ...g, [id]: !g[id] }))}>
-                  {aperto ? 'Mostra meno' : nascoste === 1 ? 'Mostra l\'altra' : `Mostra le altre ${nascoste}`}
-                </button>
-              )}
-            </section>
-          );
-        })
+        <>
+          <ul className="vl-griglia">{visibili.map(cardVeicolo)}</ul>
+          {nascoste > 0 && (
+            <button type="button" className="vl-mostra" onClick={() => setMostraTutte((aperte) => !aperte)}>
+              {mostraTutte ? 'Mostra meno' : nascoste === 1 ? 'Mostra l\'altra' : `Mostra le altre ${nascoste}`}
+            </button>
+          )}
+        </>
       )}
 
 <VehicleDetailModal
