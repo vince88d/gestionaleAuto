@@ -374,6 +374,13 @@ export function analizzaRecupero({
     },
     nelCestino,
     veicoliStessaTarga: targheInConflitto.length,
+    // Per ricalcolare foto e avvisi quando si sceglie cosa importare.
+    nuovi,
+    conFile: {
+      veicoli: [...nuovi.veicoli, ...giaPresenti.veicoli],
+      prenotazioni: [...nuovi.prenotazioni, ...giaPresenti.prenotazioni],
+      clienti: [...nuovi.clienti, ...giaPresenti.clienti],
+    },
     conteggi: {
       veicoli: conta(veicoliPronti, nuovi.veicoli),
       prenotazioni: conta(prenotazioniPronte, nuovi.prenotazioni),
@@ -387,6 +394,60 @@ export function analizzaRecupero({
       contrattiGiaInArchivio: contrattiArchivio.length - contrattiArchivioNuovi.length,
     },
     problemi,
+  };
+}
+
+// ---------- Scelta di cosa importare ----------
+
+export const TUTTO_SCELTO = {
+  veicoli: true, prenotazioni: true, clienti: true, foto: true, contratti: true,
+};
+
+const NOMI_SCELTA = {
+  veicoli: 'veicoli', prenotazioni: 'prenotazioni', clienti: 'clienti', foto: 'foto e allegati', contratti: 'contratti PDF',
+};
+
+export const nonScelti = (scelta) => Object.keys(NOMI_SCELTA).filter((k) => !scelta[k]).map((k) => NOMI_SCELTA[k]);
+
+// Restringe l'analisi e i file letti a quello che e' stato scelto: la schermata
+// e l'importazione usano lo stesso risultato, cosi' i numeri coincidono. Cio'
+// che non e' scelto non si scrive e non si completa; si puo' importare dopo.
+// Le foto incorporate nei dati (data:) viaggiano sempre con la loro voce.
+export function applicaScelta(analisi, letti, scelta) {
+  const solo = (nome, elenco) => (scelta[nome] ? elenco : []);
+  const tutti = { immagini: letti.immagini, contratti: letti.contratti };
+  const disponibili = scelta.foto ? tutti : { immagini: [], contratti: [] };
+  const conFile = {
+    veicoli: solo('veicoli', analisi.conFile.veicoli),
+    prenotazioni: solo('prenotazioni', analisi.conFile.prenotazioni),
+    clienti: solo('clienti', analisi.conFile.clienti),
+  };
+  const targheEscluse = new Set(scelta.veicoli ? [] : analisi.nuovi.veicoli.map((v) => v.targa).filter(Boolean));
+  const nelCestino = {
+    veicoli: scelta.veicoli ? analisi.nelCestino.veicoli : 0,
+    prenotazioni: scelta.prenotazioni ? analisi.nelCestino.prenotazioni : 0,
+    clienti: scelta.clienti ? analisi.nelCestino.clienti : 0,
+  };
+  const file = pianificaFile(conFile, disponibili).length;
+  const nuovi = ['veicoli', 'prenotazioni', 'clienti'].reduce((n, k) => n + solo(k, analisi.nuovi[k]).length, 0);
+  return {
+    letti: { ...letti, ...disponibili },
+    analisi: {
+      ...analisi,
+      nelCestino,
+      veicoliStessaTarga: scelta.veicoli ? analisi.veicoliStessaTarga : 0,
+      dati: {
+        veicoli: solo('veicoli', analisi.dati.veicoli),
+        prenotazioni: solo('prenotazioni', analisi.dati.prenotazioni),
+        clienti: solo('clienti', analisi.dati.clienti),
+        contrattiArchivio: solo('contratti', analisi.dati.contrattiArchivio),
+      },
+    },
+    // Foto che entrerebbero con le voci scelte (anche se le foto sono tolte).
+    foto: pianificaFile(conFile, tutti).length,
+    // Prenotazioni nuove di auto che non entrano perche' si sono tolti i veicoli.
+    senzaAuto: solo('prenotazioni', analisi.nuovi.prenotazioni).filter((p) => targheEscluse.has(p.targa)).length,
+    vuota: !nuovi && !file && !(scelta.contratti && analisi.conteggi.contrattiArchivio),
   };
 }
 
@@ -507,6 +568,7 @@ export function testoEsitoRecupero(esito, { data = new Date() } = {}) {
   return [
     'ESITO RECUPERO DATI DALLA VERSIONE PRECEDENTE',
     `Data: ${data.toLocaleString('it-IT')}`,
+    ...(esito.nonScelti?.length ? [`Non scelti (non importati): ${esito.nonScelti.join(', ')}`] : []),
     '',
     riga('Veicoli:', esito.veicoli),
     riga('Clienti:', esito.clienti),
