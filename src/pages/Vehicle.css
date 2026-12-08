@@ -502,18 +502,17 @@
   font-family: inherit; font-size: 16px; text-align: left; cursor: pointer;
 }
 .vl-card:hover { border-color: #1a6fb0; }
-/* Stato in testa: e' la prima cosa da leggere. */
-.vl-stato { display: flex; gap: 8px; min-height: 84px; padding: 12px; }
+/* Stato in testa, su bianco: icona e scritta nel colore dello stato, una linea
+   lo separa dall'auto (DESIGN.md). */
+.vl-stato { display: flex; gap: 8px; min-height: 84px; padding: 12px; border-bottom: 1px solid #e3e8ee; }
 .vl-stato svg { flex-shrink: 0; }
 .vl-stato b { display: block; font-size: 18px; }
-.vl-stato small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; color: #1e2a36; }
-/* «Disponibile»: verde prato chiaro (DESIGN.md), con scritta verde scuro. */
-.vl-stato--verde { background: #cdeec0; color: #1f4d14; }
-.vl-stato--verde small { color: #1f4d14; }
-.vl-stato--rosso { background: #fdecea; color: #a93226; }
-.vl-stato--giallo { background: #fff4db; color: #7a5000; }
-.vl-stato--blu { background: #dbe7f3; color: #12314f; }
-.vl-stato--grigio { background: #e9edf2; color: #455364; }
+.vl-stato small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; color: #455364; }
+.vl-stato--verde { color: #176b40; }
+.vl-stato--rosso { color: #a93226; }
+.vl-stato--giallo { color: #7a5000; }
+.vl-stato--blu { color: #12314f; }
+.vl-stato--grigio { color: #455364; }
 .vl-corpo { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 12px; }
 .vl-foto { display: flex; align-items: center; justify-content: center; height: 112px; margin-bottom: 4px; border-radius: 8px; background: #f5f6f8; color: #8794a2; overflow: hidden; }
 .vl-foto img { width: 100%; height: 100%; margin: 0; object-fit: contain; }
