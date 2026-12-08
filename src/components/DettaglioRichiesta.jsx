@@ -24,7 +24,7 @@ const AutoLibera = ({ v }) => (
 );
 
 // Un blocco della finestra: titolo con icona su fascia azzurra.
-const Parte = ({ Icona, titolo, children }) => (
+export const Parte = ({ Icona, titolo, children }) => (
   <section className="ric-parte">
     <h3><Icona size={22} strokeWidth={1.75} aria-hidden="true" />{titolo}</h3>
     {children}
@@ -32,7 +32,7 @@ const Parte = ({ Icona, titolo, children }) => (
 );
 
 // Ogni voce del conto: che tipo e' e, in grassetto, cosa c'e' dentro.
-function voceConto(r, p) {
+export function voceConto(r, p) {
   const base = { chiave: r.chiave, importo: r.importo, dettaglio: r.dettaglio };
   if (r.chiave === 'noleggio') return { ...base, Icona: Car, tipo: 'Noleggio', valore: p.categoria || '' };
   if (r.chiave === 'protezione') {

@@ -11,6 +11,9 @@ jest.mock('../utils/pdfRientro', () => ({
   stampaVerbaleRientro: jest.fn(),
 }));
 
+// Solo quello che si vede: la copia nascosta per il PDF sta fuori dalla finestra.
+const finestra = () => within(screen.getByRole('dialog'));
+
 const azioni = { onClose: jest.fn(), onModifica: jest.fn(), onElimina: jest.fn(), onConcludi: jest.fn() };
 
 // Una prenotazione nata dal sito non ha `schedaVeicolo`: la compila lo staff
@@ -23,7 +26,7 @@ const prenotazioneDalSito = {
 
 test('le info di una prenotazione del sito, senza scheda veicolo, si aprono senza errori', () => {
   render(<InfoModal isOpen prenotazione={prenotazioneDalSito} {...azioni} />);
-  expect(screen.getAllByText('Mario Rossi').length).toBeGreaterThan(0);
+  expect(finestra().getByRole('heading', { name: 'Mario Rossi' })).toBeInTheDocument();
   expect(screen.queryByText('Accessori')).toBeNull();
 });
 
@@ -33,20 +36,19 @@ test('una prenotazione pagata online mostra "Annulla e rimborsa" invece di "Annu
   expect(screen.queryByText('Annulla prenotazione')).toBeNull();
 });
 
-test('una prenotazione creata dal gestionale (senza pagamento online) mostra "Annulla prenotazione" tra le altre azioni', () => {
+test('una prenotazione creata dal gestionale (senza pagamento online) mostra "Annulla prenotazione"', () => {
   render(<InfoModal isOpen prenotazione={{ ...prenotazioneDalSito, origine: undefined }} {...azioni} />);
   expect(screen.getByText('Annulla prenotazione')).toBeTruthy();
-  expect(screen.getByText('Altre azioni')).toBeTruthy();
 });
 
 test('consegne di prima con gli accessori: solo quelli presenti, non quelli spenti', () => {
   const conScheda = {
     ...prenotazioneDalSito,
+    consegnataIl: '2026-10-10T09:00:00Z',
     schedaVeicolo: { accessori: { cric: true, triangolo: false, altro: '' } },
   };
   render(<InfoModal isOpen prenotazione={conScheda} {...azioni} />);
-  expect(screen.getAllByText('Dotazione a bordo').length).toBeGreaterThan(0);
-  expect(screen.getAllByText('✓ Cric').length).toBeGreaterThan(0);
+  expect(finestra().getByText('✓ Cric')).toBeInTheDocument();
   expect(screen.queryByText(/Triangolo/)).toBeNull();
 });
 
@@ -57,8 +59,8 @@ test('dotazione alla consegna: presenti, mancanti, chiavi e nota', () => {
     schedaVeicolo: { kmIniziali: '1000', dotazione: { voci: ['Cric', 'Cavo di ricarica'], presenti: ['Cric'], impostata: true, chiaviConsegnate: 2, note: 'in officina' } },
   };
   render(<InfoModal isOpen prenotazione={conScheda} {...azioni} />);
-  expect(screen.getAllByText('Mancava: Cavo di ricarica').length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/in officina/).length).toBeGreaterThan(0);
+  expect(finestra().getByText('Mancava: Cavo di ricarica')).toBeInTheDocument();
+  expect(finestra().getByText(/in officina/)).toBeInTheDocument();
 });
 
 test('dopo la consegna il registro del controllo neopatentati si vede; senza registro no', () => {
@@ -71,14 +73,14 @@ test('dopo la consegna il registro del controllo neopatentati si vede; senza reg
   expect(screen.getAllByText('Auto non adatta ai neopatentati').length).toBeGreaterThan(0);
   unmount();
   render(<InfoModal isOpen prenotazione={consegnata} {...azioni} />);
-  expect(screen.queryByText('Controllo neopatentati')).toBeNull();
+  expect(screen.queryByText(/Controllo neopatentati/)).toBeNull();
 });
 
 test('veicolo assegnato ma non consegnato: prossimo passo "Consegna l\'auto", non "Ricevi"', () => {
   const onConsegna = jest.fn();
   const assegnata = { ...prenotazioneDalSito, targa: 'AA111AA', veicolo: 'Fiat Panda' };
   render(<InfoModal isOpen prenotazione={assegnata} {...azioni} onConsegna={onConsegna} />);
-  expect(screen.getByText('Prossimo passo')).toBeTruthy();
+  expect(screen.getByText('Alla consegna segni km, carburante, dotazione e firma')).toBeTruthy();
   screen.getByRole('button', { name: /Consegna l'auto/ }).click();
   expect(onConsegna).toHaveBeenCalledWith(assegnata);
   expect(screen.queryByRole('button', { name: /Ricevi l'auto/ })).toBeNull();
@@ -94,9 +96,9 @@ test('prenotazione del sito senza auto: prossimo passo "Scegli l\'auto", categor
   expect(screen.queryByRole('button', { name: /Consegna l'auto/ })).toBeNull();
 });
 
-test('in sola lettura (archivio) nessun prossimo passo', () => {
+test('in sola lettura (archivio) nessun prossimo passo, ne\' modifica o annullamento', () => {
   render(<InfoModal isOpen prenotazione={prenotazioneDalSito} onClose={jest.fn()} soloLettura />);
-  expect(screen.queryByText('Prossimo passo')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Scegli l'auto|Consegna l'auto|Modifica|Annulla/ })).toBeNull();
 });
 
 test('dopo la consegna: "Ricevi l\'auto" e i km alla consegna', () => {
@@ -190,43 +192,40 @@ describe('email di riepilogo', () => {
   });
 });
 
-describe('schede richiudibili', () => {
-  const consegnata = {
-    ...prenotazioneDalSito, veicolo: 'Panda', targa: 'AA111AA', consegnataIl: '2026-10-10T09:00:00',
-    schedaVeicolo: { kmIniziali: 48250, carburante: '3/4' },
+describe('conto, rientro e stati', () => {
+  const rientrata = {
+    ...prenotazioneDalSito, status: 'completata', veicolo: 'Panda', targa: 'AA111AA', prezzoTotale: 168,
+    consegnataIl: '2026-10-10T09:00:00', schedaVeicolo: { kmIniziali: '48318', carburante: 'Pieno' },
+    rientro: {
+      dataRientro: '2026-10-12', oraRientro: '09:00', km: 48400, kmConsegna: 48318, carburante: '3/4', carburanteConsegna: 'Pieno',
+      addebiti: [{ id: 'pulizia', nome: 'Pulizia straordinaria', importo: 30 }], totaleAddebiti: 30,
+      cauzione: { importo: 500, trattenuta: 30, sbloccata: 470, restano: 0 },
+    },
   };
 
-  test('da consegnare: aperto il Noleggio, chiusi Cliente e Consegna con il loro riassunto', () => {
-    render(<InfoModal isOpen prenotazione={{ ...prenotazioneDalSito, veicolo: 'Panda', targa: 'AA111AA' }} {...azioni} />);
-    expect(screen.getByRole('button', { name: /^Cliente/ })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: /^Noleggio/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: /^Consegna/ })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByText('Non ancora consegnata')).toBeInTheDocument();
+  test('concluso: confronto consegna/rientro e conto del rientro', () => {
+    render(<InfoModal isOpen prenotazione={rientrata} onClose={jest.fn()} soloLettura />);
+    expect(finestra().getByText('48.400')).toBeInTheDocument();
+    expect(finestra().getByText('82 percorsi')).toBeInTheDocument();
+    expect(finestra().getByText('3/4')).toBeInTheDocument();
+    expect(finestra().getByText('Addebito: Pulizia straordinaria')).toBeInTheDocument();
+    expect(finestra().getByText('Cauzione sbloccata')).toBeInTheDocument();
   });
 
-  test('auto fuori: si apre la Consegna, il Rientro e\' chiuso e dice che non e\' avvenuto', () => {
-    render(<InfoModal isOpen prenotazione={consegnata} {...azioni} />);
-    expect(screen.getByRole('button', { name: /^Consegna/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: /^Cliente/ })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: /^Rientro/ })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByText('Non ancora avvenuto')).toBeInTheDocument();
+  test('auto da scegliere: dice quante sono libere', () => {
+    render(<InfoModal isOpen prenotazione={prenotazioneDalSito} {...azioni} onScegliAuto={jest.fn()} libere={2} />);
+    expect(finestra().getByText('2 auto disponibili')).toBeInTheDocument();
   });
 
-  test('«Apri tutte» / «Chiudi tutte» e il clic sulla singola scheda', () => {
-    render(<InfoModal isOpen prenotazione={consegnata} {...azioni} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Apri tutte' }));
-    expect(screen.getByRole('button', { name: /^Cliente/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: 'Chiudi tutte' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Cliente/ }));
-    expect(screen.getByRole('button', { name: /^Cliente/ })).toHaveAttribute('aria-expanded', 'false');
+  test('annullata con rimborso: lo dice', () => {
+    render(<InfoModal isOpen prenotazione={{ ...prenotazioneDalSito, status: 'annullata', rimborsato: 90 }} onClose={jest.fn()} soloLettura />);
+    expect(finestra().getByText('Rimborsati 90 €')).toBeInTheDocument();
   });
 
-  test('aprendo un\'altra prenotazione si riparte dalle schede che servono', () => {
-    const { rerender } = render(<InfoModal isOpen prenotazione={consegnata} {...azioni} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Apri tutte' }));
-    rerender(<InfoModal isOpen prenotazione={{ ...prenotazioneDalSito, id: 'p2' }} {...azioni} />);
-    expect(screen.getByRole('button', { name: /^Consegna/ })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: /^Noleggio/ })).toHaveAttribute('aria-expanded', 'true');
+  test('concluso prima del rientro completo: restano i danni scritti', () => {
+    render(<InfoModal isOpen prenotazione={{ ...prenotazioneDalSito, status: 'completata', descrizioneDanno: 'Paraurti graffiato', daRiparare: true }} onClose={jest.fn()} soloLettura />);
+    expect(finestra().getByText('Paraurti graffiato')).toBeInTheDocument();
+    expect(finestra().getByText('Da riparare')).toBeInTheDocument();
   });
 });
 
@@ -236,9 +235,9 @@ describe('dettagli: titolo e auto da cambiare', () => {
     dataInizio: '2026-10-19', dataFine: '2026-10-22', rilascioPatente: '2025-03-14',
   };
 
-  test('sopra il nome c\'e\' «Prenotazione · stato» e il Cliente dice cosa manca', () => {
+  test('in testata c\'e\' lo stato e il Cliente dice cosa manca', () => {
     render(<InfoModal isOpen prenotazione={daConsegnare} {...azioni} onConsegna={jest.fn()} />);
-    expect(screen.getByText('Prenotazione · Da consegnare')).toBeInTheDocument();
+    expect(finestra().getByText('Da consegnare')).toBeInTheDocument();
     expect(screen.getByText(/codice fiscale e patente da inserire alla consegna/)).toBeInTheDocument();
     expect(screen.getByText('Da completare')).toBeInTheDocument();
   });
@@ -247,7 +246,7 @@ describe('dettagli: titolo e auto da cambiare', () => {
     const onCambiaAuto = jest.fn();
     render(<InfoModal isOpen prenotazione={daConsegnare} {...azioni} onConsegna={jest.fn()} onCambiaAuto={onCambiaAuto}
       daCambiare={{ esito: 'no', messaggio: 'Auto oltre i limiti di legge per un neopatentato.' }} />);
-    expect(screen.getByText("Cambia l'auto prima di consegnare")).toBeInTheDocument();
+    expect(screen.getByText("Cambia l'auto prima di consegnare.")).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Consegna l'auto/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Cambia auto/ }));
     expect(onCambiaAuto).toHaveBeenCalledWith(daConsegnare);

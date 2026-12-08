@@ -1,0 +1,49 @@
+/* «Dettagli» di una prenotazione: stessa finestra delle richieste dal sito
+   (.ric-fin in RichiesteSito.css) piu' i pezzi che servono qui. Spazi, raggi e
+   misure come da DESIGN.md. Mockup: formiarent-documenti/mockup/gestionale-prenotazione-dettagli-v1.html */
+/* transform ripetuto: InfoModal.css sposta tutti i .ReactModal__Content. */
+.ric-fin.pd { z-index: auto; transform: translate(-50%, -50%); }
+.pd-stato { flex: none; padding: 4px 16px; border-radius: 999px; font-size: 16px; font-weight: 700; }
+.pd-stato--blu { background: #dbe7f3; color: #12314f; }
+.pd-stato--giallo { background: var(--attenzione-sfondo); color: var(--attenzione); }
+.pd-stato--verde { background: var(--ok-sfondo); color: var(--ok); }
+.pd-auto { display: flex; align-items: center; gap: 16px; }
+.pd-auto > div { min-width: 0; }
+.pd-auto .ric-cat-nome { font-size: 22px; }
+.pd-foto { display: grid; place-items: center; width: 64px; height: 48px; flex: none; border-radius: 8px; background: var(--sfondo-2); color: var(--testo-2); }
+.pd-targa { margin-left: auto; padding: 4px 12px; border: 2px solid var(--testo); border-radius: 8px; font-size: 22px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+.pd-auto--manca { padding: 8px 12px; border-radius: 12px; background: var(--attenzione-sfondo); color: var(--attenzione); }
+.pd-auto--manca .pd-foto { background: #fff; color: var(--attenzione); }
+.pd-auto--manca > b { margin-left: auto; text-align: right; }
+.pd-sotto { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; padding: 8px 16px; background: var(--ok-sfondo); color: var(--ok); }
+.pd-sotto--no { background: var(--errore-sfondo); color: var(--errore); }
+.pd-blocco { display: flex; gap: 12px; margin: 12px 0 0; padding: 12px 16px; border-radius: 8px; background: var(--errore-sfondo); color: var(--errore); }
+.pd-blocco svg { flex: none; margin-top: 4px; }
+.pd-paga { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; padding: 8px 16px; border-radius: 8px; font-size: 14px; }
+.pd-paga svg { flex: none; }
+.pd-paga b { display: block; font-size: 18px; }
+.pd-paga--no { background: var(--attenzione-sfondo); color: var(--attenzione); }
+.pd-paga--si { background: var(--ok-sfondo); color: var(--ok); }
+.pd .ric-fuori { margin-bottom: 12px; }
+.pd-nota { display: block; margin: 4px 0 0; color: var(--testo-2); font-size: 14px; }
+.pd-completa { margin: 0 0 12px; font-size: 14px; }
+.pd-completa .ric-fin-tag { margin: 0 8px 0 0; }
+.pd table.pd-confronto { width: 100%; margin: 0; border-collapse: collapse; box-shadow: none; }
+.pd .pd-confronto th, .pd .pd-confronto td { padding: 8px; border: 0; border-bottom: 1px solid var(--linea); background: none; color: var(--testo); font-size: 16px; text-align: left; text-transform: none; vertical-align: top; }
+.pd .pd-confronto thead th { border-bottom: 2px solid var(--testo); font-size: 18px; font-weight: 700; }
+.pd .pd-confronto tbody th { width: 112px; color: var(--testo-2); font-size: 14px; font-weight: 400; }
+.pd .pd-confronto tr:hover { background: none; }
+.pd-confronto small { display: block; color: var(--testo-2); font-size: 14px; font-weight: 400; }
+.pd-diff { display: inline-flex; align-items: flex-start; gap: 4px; color: var(--attenzione); font-weight: 600; }
+.pd-diff svg { flex: none; margin-top: 3px; }
+.pd-nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pd-danni { margin: 8px 0 0; }
+.pd-apri { margin-top: 12px; }
+.pd-apri summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--bordo-campo); border-radius: 8px; font-weight: 600; cursor: pointer; list-style: none; }
+.pd-apri summary::-webkit-details-marker { display: none; }
+.pd-spazio { flex: 1 1 160px; color: var(--testo-2); font-size: 14px; text-align: right; }
+/* La barra in fondo usa anche i menu (.pz), che altrimenti si impilano. */
+.ric-fin.pd .ric-fin-piede.pz { flex: none; flex-direction: row; font-size: 16px; }
+.ric-fin.pd .ric-fin-piede .vd-btn { min-height: 44px; padding: 0 16px; border-color: var(--bordo-campo); font-size: 16px; }
+.ric-fin.pd .ric-fin-piede .vd-btn--primario { border-color: var(--primario); background: var(--primario); color: #fff; }
+.ric-fin.pd .ric-btn svg { flex: none; }
