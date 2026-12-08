@@ -43,13 +43,21 @@ export function nomeFileDaPercorso(percorso) {
   return { nome, cartella };
 }
 
+// Solo gli oggetti semplici si esplorano: le date di Firebase (Timestamp)
+// vanno lasciate come sono.
+const eOggettoSemplice = (valore) => {
+  if (!valore || typeof valore !== 'object') return false;
+  const proto = Object.getPrototypeOf(valore);
+  return proto === null || Object.getPrototypeOf(proto) === null;
+};
+
 // Tutti i riferimenti a file dentro un dato (anche annidati), con il percorso
 // del campo, per il resoconto e per sostituirli dopo il caricamento.
 export function raccogliRiferimenti(valore, campo = '') {
   const tipo = tipoRiferimento(valore);
   if (tipo && tipo !== 'online') return [{ campo, tipo, valore }];
   if (Array.isArray(valore)) return valore.flatMap((v, i) => raccogliRiferimenti(v, `${campo}[${i}]`));
-  if (valore && typeof valore === 'object') {
+  if (eOggettoSemplice(valore)) {
     return Object.entries(valore).flatMap(([k, v]) => raccogliRiferimenti(v, campo ? `${campo}.${k}` : k));
   }
   return [];
@@ -64,7 +72,7 @@ export function sostituisciRiferimenti(valore, nuovo) {
     return sostituto === undefined ? valore : sostituto;
   }
   if (Array.isArray(valore)) return valore.map((v) => sostituisciRiferimenti(v, nuovo));
-  if (valore && typeof valore === 'object') {
+  if (eOggettoSemplice(valore)) {
     return Object.fromEntries(Object.entries(valore).map(([k, v]) => [k, sostituisciRiferimenti(v, nuovo)]));
   }
   return valore;
@@ -177,6 +185,31 @@ export function preparaClienti(vecchiClienti = [], prenotazioni = []) {
   return { clienti, senzaCf, doppi };
 }
 
+// ---------- Cio' che c'e' gia' ----------
+
+const comeDocumenti = (elenco = []) => elenco.map((x) => (typeof x === 'string' ? { id: x } : x));
+
+// Documenti gia' su Firebase che corrispondono (stesso id) ai vecchi dati.
+export function giaSuFirebase(vecchi, esistenti) {
+  const ids = new Set(vecchi.map((d) => d.id));
+  return comeDocumenti(esistenti).filter((d) => ids.has(d.id));
+}
+
+// Campi di un documento gia' presente in cui un vecchio percorso si puo' ora
+// sostituire con la foto caricata. Tutto il resto non viene toccato.
+export function campiDaCompletare(documento, indirizzi) {
+  const campi = {};
+  Object.entries(documento).forEach(([campo, valore]) => {
+    let cambiato = false;
+    const nuovo = sostituisciRiferimenti(valore, (v) => {
+      if (indirizzi.has(v)) cambiato = true;
+      return indirizzi.get(v);
+    });
+    if (cambiato) campi[campo] = nuovo;
+  });
+  return campi;
+}
+
 // ---------- Analisi ----------
 
 const dataValida = (valore) => typeof valore === 'string' && DATA_ISO.test(valore)
@@ -184,8 +217,8 @@ const dataValida = (valore) => typeof valore === 'string' && DATA_ISO.test(valor
 
 // Legge i vecchi dati (gia' caricati dai file) e prepara tutto quello che
 // verrebbe recuperato, piu' il resoconto con conteggi e problemi.
-// `esistenti`: cio' che c'e' gia' su Firebase ({ veicoli: [{id, targa}],
-// prenotazioni: [id], clienti: [id] }).
+// `esistenti`: cio' che c'e' gia' su Firebase ({ veicoli, prenotazioni,
+// clienti: documenti con id (o solo l'id), archivio: [id] }).
 // `fileDisponibili`: { immagini: ['1749.jpg'], contratti: [{ nome, cartella }] }.
 export function analizzaRecupero({
   veicoli = [], prenotazioni = [], clienti = [], conferme = [], erroriLettura = [],
@@ -204,22 +237,22 @@ export function analizzaRecupero({
   });
   const senzaTarga = veicoliPronti.filter((v) => !v.targa);
   if (senzaTarga.length) {
-    aggiungi('attenzione', `${senzaTarga.length} veicoli senza targa: verranno recuperati, ma nessuna prenotazione potra' collegarsi a loro.`,
+    aggiungi('attenzione', `${senzaTarga.length} veicoli senza targa: verranno importati, ma nessuna prenotazione potrà collegarsi a loro.`,
       senzaTarga.map((v) => `${v.marca || ''} ${v.modello || ''}`.trim() || v.id));
   }
   const targheDoppie = [...perTarga.entries()].filter(([, lista]) => lista.length > 1);
   if (targheDoppie.length) {
-    aggiungi('attenzione', 'Targhe presenti su piu\' veicoli: dopo il recupero va tenuto un solo veicolo per targa.',
+    aggiungi('attenzione', 'Targhe presenti su più veicoli: dopo l\'importazione tienine uno solo per targa.',
       targheDoppie.map(([t, lista]) => `${t} (${lista.length} veicoli)`));
   }
 
-  const veicoliEsistenti = esistenti.veicoli || [];
+  const veicoliEsistenti = comeDocumenti(esistenti.veicoli);
   const idVeicoliEsistenti = new Set(veicoliEsistenti.map((v) => v.id));
   const targaEsistente = new Map(veicoliEsistenti.map((v) => [normalizzaTarga(v.targa), v.id]));
   const targheInConflitto = veicoliPronti.filter((v) => v.targa && !idVeicoliEsistenti.has(v.id)
     && targaEsistente.has(v.targa) && targaEsistente.get(v.targa) !== v.id);
   if (targheInConflitto.length) {
-    aggiungi('attenzione', 'Veicoli con una targa gia\' usata da un altro veicolo nel gestionale nuovo: non verranno recuperati.',
+    aggiungi('attenzione', 'Veicoli con una targa già usata da un altro veicolo del gestionale: non vengono aggiunti.',
       targheInConflitto.map((v) => v.targa));
   }
 
@@ -228,13 +261,13 @@ export function analizzaRecupero({
   const targheFlotta = new Set([...perTarga.keys(), ...targaEsistente.keys()]);
   const senzaVeicolo = prenotazioniPronte.filter((p) => p.targa && !targheFlotta.has(p.targa));
   if (senzaVeicolo.length) {
-    aggiungi('info', `${senzaVeicolo.length} prenotazioni di veicoli che non ci sono piu' (eliminati o con targa cambiata): verranno recuperate come storico.`,
+    aggiungi('info', `${senzaVeicolo.length} prenotazioni di veicoli che non ci sono più (eliminati o con targa cambiata): verranno importate come storico.`,
       [...new Set(senzaVeicolo.map((p) => p.targa))]);
   }
   const dateSbagliate = prenotazioniPronte.filter((p) => !dataValida(p.dataInizio) || !dataValida(p.dataFine)
     || String(p.dataFine).slice(0, 10) < String(p.dataInizio).slice(0, 10));
   if (dateSbagliate.length) {
-    aggiungi('attenzione', `${dateSbagliate.length} prenotazioni con date mancanti o non valide: controllale dopo il recupero.`,
+    aggiungi('attenzione', `${dateSbagliate.length} prenotazioni con date mancanti o non valide: controllale dopo l’importazione.`,
       dateSbagliate.map((p) => `${p.targa || '?'} ${p.dataInizio || '?'} → ${p.dataFine || '?'}`));
   }
   const statiStrani = prenotazioniPronte.filter((p) => !STATI_NOTI.includes(p.status));
@@ -244,16 +277,16 @@ export function analizzaRecupero({
   }
   const prenotazioniSenzaCf = prenotazioniPronte.filter((p) => !p.codiceFiscale);
   if (prenotazioniSenzaCf.length) {
-    aggiungi('info', `${prenotazioniSenzaCf.length} prenotazioni senza codice fiscale: il cliente non potra' essere aggiunto in anagrafica.`);
+    aggiungi('info', `${prenotazioniSenzaCf.length} prenotazioni senza codice fiscale: il cliente non potrà essere aggiunto in anagrafica.`);
   }
   if (nonCollegate.length) {
-    aggiungi('info', `${nonCollegate.length} conferme OTP di prenotazioni che non ci sono piu': restano nella copia di sicurezza.`);
+    aggiungi('info', `${nonCollegate.length} conferme OTP di prenotazioni che non ci sono più: restano solo tra i vecchi dati.`);
   }
 
   // Clienti
   const { clienti: clientiPronti, senzaCf, doppi } = preparaClienti(clienti, prenotazioniPronte);
   if (senzaCf.length) {
-    aggiungi('attenzione', `${senzaCf.length} clienti senza codice fiscale: non verranno recuperati (restano nella copia di sicurezza).`,
+    aggiungi('attenzione', `${senzaCf.length} clienti senza codice fiscale: non verranno importati (restano solo tra i vecchi dati).`,
       senzaCf.map((c) => `${c.nome || ''} ${c.cognome || ''}`.trim() || '(senza nome)'));
   }
   if (doppi > 0) aggiungi('info', `${doppi} clienti registrati due volte con lo stesso codice fiscale: verranno uniti.`);
@@ -267,19 +300,47 @@ export function analizzaRecupero({
   ];
   const fileTrovati = new Set();
   const fileMancanti = [];
+  const eDisponibile = (nome) => immaginiDisponibili.has(nome)
+    || (fileDisponibili.contratti || []).some((c) => c.nome === nome);
   riferimenti.filter((r) => r.tipo === 'file').forEach((r) => {
     const { nome } = nomeFileDaPercorso(r.valore);
-    const contratto = (fileDisponibili.contratti || []).some((c) => c.nome === nome);
-    if (immaginiDisponibili.has(nome) || contratto) fileTrovati.add(nome);
-    else fileMancanti.push(`${nome} (${r.dove})`);
+    if (eDisponibile(nome)) fileTrovati.add(nome);
   });
-  const incorporate = riferimenti.filter((r) => r.tipo === 'incorporata');
+
+  // Cio' che c'e' gia' su Firebase: i dati non si toccano, ma si completano le
+  // foto rimaste col vecchio percorso (importate prima senza foto, o non
+  // caricate per un errore di rete).
+  const giaPresenti = {
+    veicoli: giaSuFirebase(veicoliPronti, esistenti.veicoli),
+    prenotazioni: giaSuFirebase(prenotazioniPronte, esistenti.prenotazioni),
+    clienti: giaSuFirebase(clientiPronti, esistenti.clienti),
+  };
+  const idPresenti = (nome) => new Set(giaPresenti[nome].map((d) => d.id));
+  const idPrenotazioniEsistenti = idPresenti('prenotazioni');
+  const idClientiEsistenti = idPresenti('clienti');
+  const veicoliDaScrivere = veicoliPronti.filter((v) => !targheInConflitto.includes(v));
+  const nuovi = {
+    veicoli: veicoliDaScrivere.filter((v) => !idVeicoliEsistenti.has(v.id)),
+    prenotazioni: prenotazioniPronte.filter((p) => !idPrenotazioniEsistenti.has(p.id)),
+    clienti: clientiPronti.filter((cl) => !idClientiEsistenti.has(cl.id)),
+  };
+
+  // Mancano solo le foto che servirebbero davvero: dei dati nuovi, o di quelli
+  // gia' presenti che hanno ancora il vecchio percorso.
+  [...nuovi.veicoli, ...nuovi.prenotazioni, ...nuovi.clienti,
+    ...giaPresenti.veicoli, ...giaPresenti.prenotazioni, ...giaPresenti.clienti]
+    .flatMap((d) => raccogliRiferimenti(d).map((r) => ({ ...r, dove: d.targa || d.id })))
+    .filter((r) => r.tipo === 'file')
+    .forEach((r) => {
+      const { nome } = nomeFileDaPercorso(r.valore);
+      if (!eDisponibile(nome)) fileMancanti.push(`${nome} (${r.dove})`);
+    });
   const temporanee = riferimenti.filter((r) => r.tipo === 'temporanea');
   if (fileMancanti.length) {
-    aggiungi('attenzione', `${fileMancanti.length} foto o documenti indicati nei dati ma non trovati nella cartella: al loro posto restera' il vecchio percorso.`, fileMancanti);
+    aggiungi('attenzione', `${fileMancanti.length} foto o documenti non trovati: si possono aggiungere dopo, importando la cartella completa.`, fileMancanti);
   }
   if (temporanee.length) {
-    aggiungi('info', `${temporanee.length} foto erano solo temporanee nella vecchia versione e non si possono recuperare.`,
+    aggiungi('info', `${temporanee.length} foto erano solo temporanee nel vecchio programma e non si possono recuperare.`,
       temporanee.map((r) => r.dove));
   }
   const contrattiCollegati = new Set([...fileTrovati].filter((n) => (fileDisponibili.contratti || []).some((c) => c.nome === n)));
@@ -287,19 +348,21 @@ export function analizzaRecupero({
   const giaInArchivio = new Set(esistenti.archivio || []);
   const contrattiArchivioNuovi = contrattiArchivio.filter((c) => !giaInArchivio.has(idArchivioContratto(c.nome)));
 
-  // Gia' presenti su Firebase: non si toccano.
-  const idPrenotazioniEsistenti = new Set(esistenti.prenotazioni || []);
-  const idClientiEsistenti = new Set(esistenti.clienti || []);
-  const conta = (lista, esistentiSet) => {
-    const gia = lista.filter((x) => esistentiSet.has(x.id)).length;
-    return { totale: lista.length, nuovi: lista.length - gia, giaPresenti: gia };
+  // Cio' che c'era gia' ma sta nel Cestino: va detto, o sembra sparito.
+  const nelCestino = {
+    veicoli: giaPresenti.veicoli.filter((v) => v.eliminato).length
+      + targheInConflitto.filter((v) => veicoliEsistenti.some((e) => e.eliminato && normalizzaTarga(e.targa) === v.targa)).length,
+    prenotazioni: giaPresenti.prenotazioni.filter((p) => p.eliminato).length,
+    clienti: giaPresenti.clienti.filter((c) => c.eliminato).length,
   };
-  const veicoliDaScrivere = veicoliPronti.filter((v) => !targheInConflitto.includes(v));
-  // Foto e file da caricare: solo quelli dei dati che non sono ancora su Firebase.
-  const fileNuovi = pianificaFile({
-    veicoli: veicoliDaScrivere.filter((v) => !idVeicoliEsistenti.has(v.id)),
-    prenotazioni: prenotazioniPronte.filter((p) => !idPrenotazioniEsistenti.has(p.id)),
-    clienti: clientiPronti.filter((cl) => !idClientiEsistenti.has(cl.id)),
+  const conta = (lista, daScrivere) => ({
+    totale: lista.length, nuovi: daScrivere.length, giaPresenti: lista.length - daScrivere.length,
+  });
+  // Foto e file da caricare: dei dati nuovi e di quelli da completare.
+  const filePiano = pianificaFile({
+    veicoli: [...nuovi.veicoli, ...giaPresenti.veicoli],
+    prenotazioni: [...nuovi.prenotazioni, ...giaPresenti.prenotazioni],
+    clienti: [...nuovi.clienti, ...giaPresenti.clienti],
   }, fileDisponibili);
 
   return {
@@ -309,13 +372,15 @@ export function analizzaRecupero({
       clienti: clientiPronti,
       contrattiArchivio,
     },
+    nelCestino,
+    veicoliStessaTarga: targheInConflitto.length,
     conteggi: {
-      veicoli: conta(veicoliDaScrivere, idVeicoliEsistenti),
-      prenotazioni: conta(prenotazioniPronte, idPrenotazioniEsistenti),
-      clienti: conta(clientiPronti, idClientiEsistenti),
+      veicoli: conta(veicoliPronti, nuovi.veicoli),
+      prenotazioni: conta(prenotazioniPronte, nuovi.prenotazioni),
+      clienti: conta(clientiPronti, nuovi.clienti),
       clientiRicavati: clientiPronti.filter((c) => c.ricavatoDaPrenotazioni).length,
       confermeOtpCollegate: prenotazioniPronte.filter((p) => p.confermaOtp).length,
-      fileDaCaricare: fileNuovi.length,
+      fileDaCaricare: filePiano.length,
       fileMancanti: fileMancanti.length,
       immaginiNonUsate: Math.max(0, immaginiDisponibili.size - [...fileTrovati].filter((n) => immaginiDisponibili.has(n)).length),
       contrattiArchivio: contrattiArchivioNuovi.length,
@@ -432,10 +497,13 @@ export function applicaIndirizzi(documento, indirizzi, recuperatoIl) {
   };
 }
 
+export const erroriEsito = (esito) => ['veicoli', 'clienti', 'prenotazioni', 'file', 'archivio']
+  .flatMap((chiave) => esito[chiave].errori);
+
 // Resoconto finale del recupero, da salvare in un file di testo.
 export function testoEsitoRecupero(esito, { data = new Date() } = {}) {
   const riga = (nome, e) => `${nome.padEnd(13)} scritti ${e.scritti}, gia' presenti ${e.giaPresenti}, errori ${e.errori.length}`;
-  const errori = [...esito.veicoli.errori, ...esito.clienti.errori, ...esito.prenotazioni.errori, ...esito.file.errori];
+  const errori = erroriEsito(esito);
   return [
     'ESITO RECUPERO DATI DALLA VERSIONE PRECEDENTE',
     `Data: ${data.toLocaleString('it-IT')}`,
@@ -445,6 +513,7 @@ export function testoEsitoRecupero(esito, { data = new Date() } = {}) {
     riga('Prenotazioni:', esito.prenotazioni),
     `Foto e contratti caricati: ${esito.file.caricati} (errori ${esito.file.errori.length})`,
     `Contratti nell'archivio documenti: ${esito.archivio.scritti} (gia' presenti ${esito.archivio.giaPresenti})`,
+    `Dati gia' presenti a cui sono state aggiunte le foto: ${esito.completati || 0}`,
     '',
     errori.length ? 'ERRORI:' : 'Nessun errore.',
     ...errori.map((e) => `- ${e}`),

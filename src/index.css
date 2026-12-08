@@ -17,3 +17,8 @@ code {
   z-index: 2147483647 !important; /* Massimo valore possibile */
 }
 
+
+/* Foto importate dal vecchio gestionale ma non ancora caricate: resta salvato
+   il percorso del vecchio computer (serve per aggiungerle dopo), da non
+   mostrare come immagine rotta. */
+img[src^="file:"] { visibility: hidden; }

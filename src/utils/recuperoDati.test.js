@@ -2,6 +2,7 @@ import {
   tipoRiferimento, nomeFileDaPercorso, raccogliRiferimenti, sostituisciRiferimenti,
   preparaVeicolo, preparaPrenotazione, collegaConfermeOtp, preparaClienti, analizzaRecupero, testoResoconto,
   impronta, nomeStorageRecupero, idArchivioContratto, pianificaFile, applicaIndirizzi, testoEsitoRecupero,
+  campiDaCompletare,
 } from './recuperoDati';
 
 // Formato reale della versione precedente su Windows (slash mescolati).
@@ -121,7 +122,7 @@ describe('analizzaRecupero', () => {
   it('conta cosa verrebbe recuperato ed elenca i problemi', () => {
     const r = analizzaRecupero(vecchi, { veicoli: [{ id: 'v1', targa: 'AB123CD' }], prenotazioni: [], clienti: [] }, file);
     // v2 ha la targa di v1, che e' gia' su Firebase: non si recupera (sarebbe un doppione).
-    expect(r.conteggi.veicoli).toEqual({ totale: 2, nuovi: 1, giaPresenti: 1 });
+    expect(r.conteggi.veicoli).toEqual({ totale: 3, nuovi: 1, giaPresenti: 2 });
     expect(r.conteggi.prenotazioni).toEqual({ totale: 2, nuovi: 2, giaPresenti: 0 });
     expect(r.conteggi.clienti).toEqual({ totale: 1, nuovi: 1, giaPresenti: 0 });
     // La foto di v1 non si carica: v1 e' gia' su Firebase. Nessun altro file da caricare.
@@ -133,19 +134,44 @@ describe('analizzaRecupero', () => {
     const dopo = analizzaRecupero(vecchi, { archivio: ['recupero-contratto_1748349579063'] }, file);
     expect(dopo.conteggi).toMatchObject({ contrattiArchivio: 0, contrattiGiaInArchivio: 1 });
     const messaggi = r.problemi.map((p) => p.messaggio).join('\n');
-    expect(messaggi).toMatch(/Targhe presenti su piu/);
-    expect(messaggi).toMatch(/targa gia' usata da un altro veicolo/);
-    expect(messaggi).toMatch(/veicoli che non ci sono piu/);
+    expect(messaggi).toMatch(/Targhe presenti su più/);
+    expect(messaggi).toMatch(/targa già usata da un altro veicolo/);
+    expect(messaggi).toMatch(/veicoli che non ci sono più/);
     expect(messaggi).toMatch(/date mancanti o non valide/);
     expect(messaggi).toMatch(/stato sconosciuto/);
-    expect(messaggi).toMatch(/non trovati nella cartella/);
-    expect(testoResoconto(r)).toMatch(/Veicoli: +2 \(nuovi 1, gia' presenti 1\)/);
+    expect(messaggi).toMatch(/foto o documenti non trovati/);
+    expect(testoResoconto(r)).toMatch(/Veicoli: +3 \(nuovi 1, gia' presenti 2\)/);
   });
 
   it('non recupera un veicolo la cui targa e\' gia\' di un altro veicolo nel gestionale nuovo', () => {
     const r = analizzaRecupero({ veicoli: [{ id: 'nuovo', targa: 'EE555EE' }] }, { veicoli: [{ id: 'altro', targa: 'EE555EE' }] });
     expect(r.dati.veicoli).toHaveLength(0);
     expect(r.problemi[0].dettagli).toEqual(['EE555EE']);
+  });
+
+  it('dati gia\' presenti senza foto: la foto si carica, e il Cestino viene segnalato', () => {
+    const soloVeicolo = { veicoli: [{ id: 'v1', targa: 'AB123CD', immagine: FOTO_WIN }] };
+    const presente = { id: 'v1', targa: 'AB123CD', immagine: FOTO_WIN, eliminato: true };
+    const conFoto = analizzaRecupero(soloVeicolo, { veicoli: [presente] }, file);
+    expect(conFoto.conteggi.fileDaCaricare).toBe(1);
+    expect(conFoto.nelCestino.veicoli).toBe(1);
+    const senzaFoto = analizzaRecupero(soloVeicolo, { veicoli: [presente] }, {});
+    expect(senzaFoto.conteggi).toMatchObject({ fileDaCaricare: 0, fileMancanti: 1 });
+    // foto gia' online (messa a mano): non si tocca e non risulta mancante
+    const aMano = analizzaRecupero(soloVeicolo, { veicoli: [{ id: 'v1', immagine: 'https://x/f.webp' }] }, file);
+    expect(aMano.conteggi).toMatchObject({ fileDaCaricare: 0, fileMancanti: 0 });
+  });
+
+  it('completa solo i campi con il vecchio percorso, lasciando intatte le date di Firebase', () => {
+    class Data { constructor() { this.seconds = 1; } }
+    const quando = new Data();
+    const campi = campiDaCompletare(
+      { immagine: FOTO_WIN, note: 'x', eliminatoIl: quando, scheda: { il: quando, fotoDanni: [FOTO_WIN] } },
+      new Map([[FOTO_WIN, 'https://x/f.webp']]),
+    );
+    expect(Object.keys(campi)).toEqual(['immagine', 'scheda']);
+    expect(campi.scheda.il).toBe(quando);
+    expect(campi.scheda.fotoDanni).toEqual(['https://x/f.webp']);
   });
 
   it('segnala i file che non si sono potuti leggere', () => {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import './ImpostazioniAzienda.css';
 import {
-  Download, KeyRound, Clock, CheckCircle, AlertTriangle, Building2, Save, DatabaseBackup, History, ChevronsUpDown,
+  Download, KeyRound, Clock, CheckCircle, AlertTriangle, Building2, Save, DatabaseBackup, Upload, ChevronsUpDown,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -31,7 +31,7 @@ const CAMPI = [
 ];
 const ETICHETTE = { ...Object.fromEntries(CAMPI.map((c) => [c.nome, c.etichetta])), coloreAccento: 'Colore dei documenti', logo: 'Logo' };
 
-const SEZIONI = ['dati', 'aspetto', 'orari', 'copiaCartacea', 'licenza', 'backup', 'recupero'];
+const SEZIONI = ['dati', 'aspetto', 'orari', 'copiaCartacea', 'licenza', 'backup'];
 const CHIAVE_APERTE = 'impostazioni-sezioni-aperte';
 const leggiAperte = () => {
   try {
@@ -291,30 +291,18 @@ function ImpostazioniAzienda() {
 
       <SezioneImpostazioni
         Icona={DatabaseBackup}
-        titolo="Backup dei dati"
-        riassunto="Scarica una copia di tutti i dati in un file"
-        descrizione="Scarica in un file una copia di veicoli, prenotazioni, clienti, categorie, tariffe e dati dell'azienda. Le foto restano online: nel file ci sono i loro collegamenti."
+        titolo="Copia e importazione dei dati"
+        riassunto="Importa dal vecchio gestionale o scarica una copia di oggi"
+        descrizione="«Importa» porta qui veicoli, prenotazioni, clienti, foto e contratti del vecchio programma. «Scarica una copia» salva in un file i dati di oggi (le foto restano online: nel file ci sono i loro collegamenti)."
         aperta={aperte.backup}
         onToggle={toggle('backup')}
       >
         <div className="imp-piede imp-piede--sinistra">
-          <button type="button" className="imp-btn imp-btn--primario" onClick={scaricaBackup} disabled={preparandoBackup}>
-            <Download size={16} aria-hidden="true" /> {preparandoBackup ? 'Preparazione…' : 'Scarica backup'}
+          <button type="button" className="imp-btn imp-btn--primario" onClick={() => navigate('/recupero-dati')}>
+            <Upload size={16} aria-hidden="true" /> Importa dal vecchio gestionale
           </button>
-        </div>
-      </SezioneImpostazioni>
-
-      <SezioneImpostazioni
-        Icona={History}
-        titolo="Dati della versione precedente"
-        riassunto="Recupera i dati salvati sul computer dalla versione precedente"
-        descrizione="Recupera veicoli, prenotazioni, clienti, foto e contratti salvati sul computer dalla versione precedente del gestionale."
-        aperta={aperte.recupero}
-        onToggle={toggle('recupero')}
-      >
-        <div className="imp-piede imp-piede--sinistra">
-          <button type="button" className="imp-btn" onClick={() => navigate('/recupero-dati')}>
-            <History size={16} aria-hidden="true" /> Apri il recupero dati
+          <button type="button" className="imp-btn" onClick={scaricaBackup} disabled={preparandoBackup}>
+            <Download size={16} aria-hidden="true" /> {preparandoBackup ? 'Preparazione…' : 'Scarica una copia dei dati'}
           </button>
         </div>
       </SezioneImpostazioni>
