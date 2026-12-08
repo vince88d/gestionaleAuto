@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Car, Search, AlertTriangle } from 'lucide-react';
+import { Car, Search, AlertTriangle, CircleCheck, ChevronDown, ChevronUp } from 'lucide-react';
 import { statoVeicoloNelPeriodo, rientroInRitardo } from '../utils/regolePrenotazione';
 import { giornoLocale, formattaData } from '../utils/scadenze';
 
@@ -29,6 +29,7 @@ function SceltaVeicolo({
   holds = [],
   idEscluso,
   targaIniziale,
+  targaProposta,
   giorni = 0,
   motivoNonAdatta,
 }) {
@@ -36,8 +37,12 @@ function SceltaVeicolo({
   const [cerca, setCerca] = useState('');
   const [mostraTutti, setMostraTutti] = useState(false);
   const [categoria, setCategoria] = useState(
-    () => veicoli.find((v) => v.targa === (targaScelta || targaIniziale))?.categoria || 'tutte'
+    () => veicoli.find((v) => v.targa === (targaScelta || targaProposta || targaIniziale))?.categoria || 'tutte'
   );
+  // Con un'auto gia' scelta (dalla sua scheda, o modificando) la si mette in
+  // primo piano e l'elenco si apre solo per cambiarla.
+  const [conRiquadro] = useState(() => Boolean(targaScelta || targaProposta || targaIniziale));
+  const [elencoAperto, setElencoAperto] = useState(false);
 
   // Stato di ogni veicolo nelle date scelte. Quello gia' assegnato a questa
   // prenotazione resta sempre sceglibile.
@@ -82,94 +87,148 @@ function SceltaVeicolo({
     });
   const liberiTotali = categorie.reduce((n, c) => n + c.liberi, 0);
 
+  const scelta = conRiquadro ? conStato.find(({ veicolo }) => veicolo.targa === targaScelta) : null;
+  const mostraElenco = !scelta || elencoAperto;
+  const problema = scelta && NON_SCEGLIBILI.includes(scelta.stato);
+  const testoStato = !scelta || !dateScelte ? ''
+    : scelta.stato === 'libero' ? 'Disponibile in queste date'
+    : scelta.stato === 'non-adatta' ? scelta.motivo
+    : `${ETICHETTA_STATO[scelta.stato]} in queste date: scegli un'altra auto`;
+  const prezzoScelta = Number(scelta?.veicolo.prezzo) || 0;
+
   return (
     <div className="sv">
-      <div className="sv-categorie" role="tablist" aria-label="Categoria">
-        {[{ nome: 'tutte', etichetta: 'Tutte', liberi: liberiTotali, totale: conStato.length }, ...categorie.map((c) => ({ ...c, etichetta: c.nome }))]
-          .map((c) => (
-            <button
-              key={c.nome}
-              type="button"
-              role="tab"
-              aria-selected={categoria === c.nome}
-              className={`sv-categoria ${categoria === c.nome ? 'sv-categoria--attiva' : ''} ${dateScelte && c.liberi === 0 ? 'sv-categoria--piena' : ''}`}
-              onClick={() => setCategoria(c.nome)}
-            >
-              {c.etichetta}
-              <span className="sv-conto">{dateScelte ? `${c.liberi} liberi` : c.totale}</span>
-            </button>
-          ))}
-      </div>
-
-      <div className="sv-barra">
-        <label className="sv-cerca">
-          <Search size={15} aria-hidden="true" />
-          <input
-            type="search"
-            value={cerca}
-            onChange={(e) => setCerca(e.target.value)}
-            placeholder="Cerca modello o targa…"
-            aria-label="Cerca veicolo"
-          />
-        </label>
-        {nonDisponibili.length > 0 && (
-          <button type="button" className="pz-link" onClick={() => setMostraTutti((v) => !v)}>
-            {mostraTutti ? 'Nascondi i non disponibili' : `Mostra anche i ${nonDisponibili.length} non disponibili`}
-          </button>
-        )}
-      </div>
-
-      {!dateScelte && <p className="pz-aiuto">Scegli prima le date: vedrai quali veicoli sono liberi.</p>}
-
-      <div className="sv-lista" role="radiogroup" aria-label="Veicolo">
-        {visibili.length === 0 ? (
-          <p className="sv-vuoto">
-            {trovati.length === 0
-              ? 'Nessun veicolo trovato.'
-              : 'Nessun veicolo libero in queste date per questa categoria.'}
-          </p>
-        ) : visibili.map(({ veicolo, stato, motivo }) => {
-          const scelto = veicolo.targa === targaScelta;
-          const bloccato = NON_SCEGLIBILI.includes(stato) && !scelto;
-          return (
-            <button
-              key={veicolo.targa}
-              type="button"
-              role="radio"
-              aria-checked={scelto}
-              disabled={bloccato}
-              className={`sv-veicolo ${scelto ? 'sv-veicolo--scelto' : ''}`}
-              onClick={() => onScegli(veicolo)}
-              title={bloccato ? (stato === 'non-adatta' ? motivo : `${nomeVeicolo(veicolo)}: ${ETICHETTA_STATO[stato].toLowerCase()} in queste date`) : nomeVeicolo(veicolo)}
-            >
-              <span className="sv-foto">
-                {veicolo.immagine ? <img src={veicolo.immagine} alt="" /> : <Car size={22} aria-hidden="true" />}
+      {scelta && (
+        <>
+          <div className={`sv-scelta${problema ? ' sv-scelta--problema' : ''}`}>
+            <span className="sv-scelta-foto">
+              {scelta.veicolo.immagine ? <img src={scelta.veicolo.immagine} alt="" /> : <Car size={44} aria-hidden="true" />}
+            </span>
+            <span className="sv-scelta-testo">
+              <span className="sv-scelta-titolo"><CircleCheck size={18} aria-hidden="true" /> Auto scelta</span>
+              <b>{nomeVeicolo(scelta.veicolo)}</b>
+              <span className="sv-dettagli">
+                <span className="sv-targa">{scelta.veicolo.targa}</span>
+                {scelta.veicolo.categoria}
               </span>
-              <span className="sv-testo">
-                <span className="sv-nome">{nomeVeicolo(veicolo)}</span>
-                <span className="sv-dettagli">
-                  <span className="sv-targa">{veicolo.targa}</span>
-                  {categoria === 'tutte' && veicolo.categoria && <span>{veicolo.categoria}</span>}
+              {testoStato && (
+                <span className={problema ? 'sv-scelta-no' : 'sv-scelta-ok'}>
+                  {problema && <AlertTriangle size={16} aria-hidden="true" />}
+                  {testoStato}
                 </span>
-                {stato === 'non-adatta' && <span className="sv-motivo">{motivo}</span>}
-                {ritardi[veicolo.targa] && (
-                  <span className="sv-ritardo" title={`Non ancora rientrata: doveva tornare il ${formattaData(ritardi[veicolo.targa].dataFine)}`}>
-                    <AlertTriangle size={14} aria-hidden="true" />
-                    Non rientrata (doveva il {formattaData(ritardi[veicolo.targa].dataFine).slice(0, 5)})
+              )}
+              {ritardi[scelta.veicolo.targa] && (
+                <span className="sv-ritardo">
+                  <AlertTriangle size={14} aria-hidden="true" />
+                  Non rientrata (doveva il {formattaData(ritardi[scelta.veicolo.targa].dataFine).slice(0, 5)})
+                </span>
+              )}
+            </span>
+            {prezzoScelta > 0 && (
+              <span className="sv-scelta-prezzo">
+                <b>€ {prezzoScelta.toLocaleString('it-IT')}</b>
+                al giorno
+                {giorni > 0 && <span className="sv-totale">€ {(prezzoScelta * giorni).toLocaleString('it-IT')} in tutto</span>}
+              </span>
+            )}
+          </div>
+          <button type="button" className="sv-cambia" aria-expanded={elencoAperto} onClick={() => setElencoAperto((v) => !v)}>
+            {elencoAperto ? 'Chiudi l\'elenco' : 'Cambia auto'}
+            {elencoAperto ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+          </button>
+        </>
+      )}
+
+      {mostraElenco && (
+        <>
+          <div className="sv-categorie" role="tablist" aria-label="Categoria">
+            {[{ nome: 'tutte', etichetta: 'Tutte', liberi: liberiTotali, totale: conStato.length }, ...categorie.map((c) => ({ ...c, etichetta: c.nome }))]
+              .map((c) => (
+                <button
+                  key={c.nome}
+                  type="button"
+                  role="tab"
+                  aria-selected={categoria === c.nome}
+                  className={`sv-categoria ${categoria === c.nome ? 'sv-categoria--attiva' : ''} ${dateScelte && c.liberi === 0 ? 'sv-categoria--piena' : ''}`}
+                  onClick={() => setCategoria(c.nome)}
+                >
+                  {c.etichetta}
+                  <span className="sv-conto">{dateScelte ? `${c.liberi} liberi` : c.totale}</span>
+                </button>
+              ))}
+          </div>
+
+          <div className="sv-barra">
+            <label className="sv-cerca">
+              <Search size={15} aria-hidden="true" />
+              <input
+                type="search"
+                value={cerca}
+                onChange={(e) => setCerca(e.target.value)}
+                placeholder="Cerca modello o targa…"
+                aria-label="Cerca veicolo"
+              />
+            </label>
+            {nonDisponibili.length > 0 && (
+              <button type="button" className="pz-link" onClick={() => setMostraTutti((v) => !v)}>
+                {mostraTutti ? 'Nascondi i non disponibili' : `Mostra anche i ${nonDisponibili.length} non disponibili`}
+              </button>
+            )}
+          </div>
+
+          {!dateScelte && <p className="pz-aiuto">Scegli prima le date: vedrai quali veicoli sono liberi.</p>}
+
+          <div className="sv-lista" role="radiogroup" aria-label="Veicolo">
+            {visibili.length === 0 ? (
+              <p className="sv-vuoto">
+                {trovati.length === 0
+                  ? 'Nessun veicolo trovato.'
+                  : 'Nessun veicolo libero in queste date per questa categoria.'}
+              </p>
+            ) : visibili.map(({ veicolo, stato, motivo }) => {
+              const scelto = veicolo.targa === targaScelta;
+              const bloccato = NON_SCEGLIBILI.includes(stato) && !scelto;
+              return (
+                <button
+                  key={veicolo.targa}
+                  type="button"
+                  role="radio"
+                  aria-checked={scelto}
+                  disabled={bloccato}
+                  className={`sv-veicolo ${scelto ? 'sv-veicolo--scelto' : ''}`}
+                  onClick={() => { onScegli(veicolo); setElencoAperto(false); }}
+                  title={bloccato ? (stato === 'non-adatta' ? motivo : `${nomeVeicolo(veicolo)}: ${ETICHETTA_STATO[stato].toLowerCase()} in queste date`) : nomeVeicolo(veicolo)}
+                >
+                  <span className="sv-foto">
+                    {veicolo.immagine ? <img src={veicolo.immagine} alt="" /> : <Car size={22} aria-hidden="true" />}
                   </span>
-                )}
-              </span>
-              <span className="sv-destra">
-                {veicolo.prezzo ? <span className="sv-prezzo">€ {Number(veicolo.prezzo).toLocaleString('it-IT')}<small>/g</small></span> : null}
-                {veicolo.prezzo && giorni > 0 ? (
-                  <span className="sv-totale">€ {(Number(veicolo.prezzo) * giorni).toLocaleString('it-IT')} in tutto</span>
-                ) : null}
-                {ETICHETTA_STATO[stato] && <span className={`sv-stato sv-stato--${stato}`}>{stato === 'non-adatta' && /da verificare/i.test(motivo) ? 'Da verificare' : ETICHETTA_STATO[stato]}</span>}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                  <span className="sv-testo">
+                    <span className="sv-nome">{nomeVeicolo(veicolo)}</span>
+                    <span className="sv-dettagli">
+                      <span className="sv-targa">{veicolo.targa}</span>
+                      {categoria === 'tutte' && veicolo.categoria && <span>{veicolo.categoria}</span>}
+                    </span>
+                    {stato === 'non-adatta' && <span className="sv-motivo">{motivo}</span>}
+                    {ritardi[veicolo.targa] && (
+                      <span className="sv-ritardo" title={`Non ancora rientrata: doveva tornare il ${formattaData(ritardi[veicolo.targa].dataFine)}`}>
+                        <AlertTriangle size={14} aria-hidden="true" />
+                        Non rientrata (doveva il {formattaData(ritardi[veicolo.targa].dataFine).slice(0, 5)})
+                      </span>
+                    )}
+                  </span>
+                  <span className="sv-destra">
+                    {veicolo.prezzo ? <span className="sv-prezzo">€ {Number(veicolo.prezzo).toLocaleString('it-IT')}<small>/g</small></span> : null}
+                    {veicolo.prezzo && giorni > 0 ? (
+                      <span className="sv-totale">€ {(Number(veicolo.prezzo) * giorni).toLocaleString('it-IT')} in tutto</span>
+                    ) : null}
+                    {ETICHETTA_STATO[stato] && <span className={`sv-stato sv-stato--${stato}`}>{stato === 'non-adatta' && /da verificare/i.test(motivo) ? 'Da verificare' : ETICHETTA_STATO[stato]}</span>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }

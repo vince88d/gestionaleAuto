@@ -25,3 +25,20 @@ test('senza limiti da rispettare tutte le auto si scelgono', () => {
   render(<SceltaVeicolo veicoli={[panda, potente]} inizio="2026-10-20" fine="2026-10-22" onScegli={() => {}} />);
   expect(screen.getByRole('radio', { name: /Giulietta/ })).toBeEnabled();
 });
+
+test('con un\'auto gia\' scelta la si vede in primo piano e l\'elenco si apre per cambiarla', () => {
+  const onScegli = jest.fn();
+  render(<SceltaVeicolo veicoli={[panda, potente]} targaScelta="AB123CD" targaProposta="AB123CD" inizio="2026-10-20" fine="2026-10-22" onScegli={onScegli} />);
+  expect(screen.getByText('Auto scelta')).toBeInTheDocument();
+  expect(screen.getByText('Disponibile in queste date')).toBeInTheDocument();
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Cambia auto/ }));
+  fireEvent.click(screen.getByRole('radio', { name: /Giulietta/ }));
+  expect(onScegli).toHaveBeenCalledWith(potente);
+});
+
+test('l\'auto proposta ma occupata in quelle date lo dice subito', () => {
+  const prenotazioni = [{ id: 'p', targa: 'AB123CD', status: 'attiva', dataInizio: '2026-10-21', dataFine: '2026-10-23' }];
+  render(<SceltaVeicolo veicoli={[panda, potente]} targaScelta="AB123CD" targaProposta="AB123CD" inizio="2026-10-20" fine="2026-10-22" prenotazioni={prenotazioni} onScegli={() => {}} />);
+  expect(screen.getByText(/Occupato in queste date/)).toBeInTheDocument();
+});
