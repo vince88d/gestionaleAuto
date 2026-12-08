@@ -11,7 +11,11 @@ export const TIPI_CARBURANTE = [
   { id: 'testo', titolo: 'Scrivo io il testo', sotto: 'Una regola diversa' },
 ];
 
-export const DOCUMENTI_SUGGERITO = 'Serve la patente del conducente e un documento d’identità in corso di validità. La carta usata per il pagamento deve essere intestata al conducente.';
+export const DOCUMENTI_SUGGERITO = [
+  'Patente di chi guida, in corso di validità',
+  'Documento d’identità, in corso di validità',
+  'La carta usata per il pagamento, intestata a chi guida',
+].join('\n');
 
 export const REGOLE_DI_PARTENZA = {
   carburante: { mostra: true, tipo: '', testo: '' },

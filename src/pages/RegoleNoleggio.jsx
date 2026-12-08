@@ -83,11 +83,11 @@ function RegoleNoleggio({ onVaiA }) {
           <h2 className="opt-box-titolo">Regole del noleggio</h2>
         </div>
         <p className="opt-nota inc-intro">
-          Quello che il cliente legge nelle condizioni del sito prima di prenotare. Ogni regola ha un interruttore: spenta, sul sito non compare.
+          Quello che il cliente legge nelle condizioni del sito prima di prenotare; i documenti anche nella sua prenotazione e nelle email di conferma. Ogni regola ha un interruttore: spenta, non compare.
         </p>
         {!esiste && (
           <p className="inc-avviso" role="status">
-            Non ancora scritte: oggi sul sito non compaiono né il carburante né i documenti. Scrivili e premi «Salva».
+            Non ancora scritte: oggi nelle condizioni del sito non compaiono né il carburante né i documenti. Scrivili e premi «Salva».
           </p>
         )}
 
@@ -142,9 +142,12 @@ function RegoleNoleggio({ onVaiA }) {
                 <Interruttore acceso={form.documenti.mostra} etichetta="Mostra sul sito: documenti" onCambia={(v) => cambia('documenti', { mostra: v })} />
               </label>
             </div>
-            <p className="opt-aiuto">Scrivi in poche righe cosa deve avere il cliente. Se lasci vuoto, la regola non compare.</p>
+            <p className="opt-aiuto">
+              Scrivi cosa deve avere il cliente, <b>una cosa per riga</b>: diventa l’avviso «Da portare al ritiro» nella sua prenotazione e nelle email di conferma.
+              Se lasci vuoto, l’avviso chiede solo patente e documento d’identità.
+            </p>
             <textarea
-              className="opt-input reg-testo" rows={3} maxLength={MAX_TESTO_REGOLA + 50}
+              className="opt-input reg-testo" rows={4} maxLength={MAX_TESTO_REGOLA + 50}
               aria-label="Testo dei documenti da portare" value={form.documenti.testo}
               aria-invalid={errDocumenti ? true : undefined}
               onChange={(e) => cambia('documenti', { testo: e.target.value })}
