@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Recupero dati dalla versione precedente (solo lettura della vecchia cartella).
   recuperoTrovaCartella: () => ipcRenderer.invoke('recupero-trova-cartella'),
   recuperoScegliCartella: () => ipcRenderer.invoke('recupero-scegli-cartella'),
+  recuperoScegliZip: () => ipcRenderer.invoke('recupero-scegli-zip'),
   recuperoLeggi: (cartella) => ipcRenderer.invoke('recupero-leggi', cartella),
   recuperoLeggiFile: (dati) => ipcRenderer.invoke('recupero-leggi-file', dati),
   recuperoCopiaSicurezza: (dati) => ipcRenderer.invoke('recupero-copia-sicurezza', dati),

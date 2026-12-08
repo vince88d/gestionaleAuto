@@ -1,49 +1,81 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, FolderOpen, Archive, SearchCheck, CheckCircle, AlertTriangle, Info, FileText, DownloadCloud, ExternalLink,
+  AlertTriangle, Archive, ArrowLeft, ArrowRight, CalendarDays, Car, Check, CheckCircle, ExternalLink, FileArchive,
+  FileText, FolderOpen, Image, ListChecks, MonitorCheck, RotateCw, Trash2, Users,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import './ImpostazioniAzienda.css';
-import { analizzaRecupero, testoResoconto, testoEsitoRecupero } from '../utils/recuperoDati';
+import './RecuperoDati.css';
+import { analizzaRecupero, testoResoconto, testoEsitoRecupero, erroriEsito } from '../utils/recuperoDati';
 import {
   leggiEsistentiPerRecupero, leggiMemoriaInterna, eseguiRecupero, ascoltaArchivioDocumenti,
 } from '../lib/recuperoDati';
 
-// Recupero dei dati dalla versione precedente del gestionale (file sul
-// computer). Passo 1: trovare la cartella, farne una copia di sicurezza
-// completa e analizzare cosa verrebbe recuperato. Non scrive nulla su Firebase.
+// Importazione dei dati del vecchio gestionale (file sul computer, o il suo
+// backup ZIP) in tre passi: Scegli, Controlla, Fatto. I vecchi dati si leggono
+// soltanto; quello che c'e' gia' nel gestionale non si sovrascrive.
 
-const MB = (byte) => `${(byte / 1024 / 1024).toFixed(1)} MB`;
 const conta = (n, uno, tanti) => `${n} ${n === 1 ? uno : tanti}`;
+const dataLunga = (iso) => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+const dueCifre = (n) => String(n).padStart(2, '0');
+const nomeConData = (inizio, d) => `${inizio}-${d.getFullYear()}-${dueCifre(d.getMonth() + 1)}-${dueCifre(d.getDate())}.txt`;
 
-const ICONA_GRAVITA = { grave: AlertTriangle, attenzione: AlertTriangle, info: Info };
+const PASSI = ['Scegli', 'Controlla', 'Fatto'];
 
-function RigaConteggio({ etichetta, valore }) {
+function Passi({ numero }) {
   return (
-    <tr>
-      <td>{etichetta}</td>
-      <td className="rec-numero">{valore.totale}</td>
-      <td className="rec-numero">{valore.nuovi}</td>
-      <td className="rec-numero">{valore.giaPresenti}</td>
-    </tr>
+    <ol className="imd-passi">
+      {PASSI.map((nome, i) => {
+        const stato = i + 1 === numero ? 'ora' : i + 1 < numero ? 'fatto' : '';
+        return (
+          <li key={nome} className={stato} aria-current={stato === 'ora' ? 'step' : undefined}>
+            <b>{stato === 'fatto' ? <Check size={16} aria-label="fatto" /> : i + 1}</b>{nome}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Avviso({ tipo = 'attenzione', Icona = AlertTriangle, titolo, children }) {
+  return (
+    <div className={`imd-avviso imd-avviso--${tipo}`} role={tipo === 'errore' ? 'alert' : 'status'}>
+      <Icona size={22} aria-hidden="true" />
+      <div><strong>{titolo}</strong>{children}</div>
+    </div>
+  );
+}
+
+// "3 veicoli, 1 prenotazione", saltando gli zeri.
+function elencoCestino(nelCestino) {
+  return [
+    nelCestino.veicoli && conta(nelCestino.veicoli, 'veicolo', 'veicoli'),
+    nelCestino.prenotazioni && conta(nelCestino.prenotazioni, 'prenotazione', 'prenotazioni'),
+    nelCestino.clienti && conta(nelCestino.clienti, 'cliente', 'clienti'),
+  ].filter(Boolean).join(', ');
+}
+
+function AvvisoCestino({ nelCestino }) {
+  const elenco = elencoCestino(nelCestino);
+  if (!elenco) return null;
+  return (
+    <Avviso Icona={Trash2} titolo={`Nel Cestino: ${elenco}. Per questo non li vedi.`}>
+      <span>L&apos;importazione non li rimette a posto: apri il Cestino e premi «Ripristina».</span>
+    </Avviso>
   );
 }
 
 function RecuperoDati() {
   const navigate = useNavigate();
-  const [cartella, setCartella] = useState(null);
-  const [cercando, setCercando] = useState(true);
-  const [copia, setCopia] = useState(null);
-  const [copiando, setCopiando] = useState(false);
-  const [analisi, setAnalisi] = useState(null);
-  const [analizzando, setAnalizzando] = useState(false);
+  const [trovata, setTrovata] = useState(null);
+  const [sorgente, setSorgente] = useState(null);
   const [letti, setLetti] = useState(null);
-  const [conferma, setConferma] = useState(false);
+  const [analisi, setAnalisi] = useState(null);
   const [progresso, setProgresso] = useState(null);
   const [esito, setEsito] = useState(null);
+  const [occupato, setOccupato] = useState(false);
+  const [errore, setErrore] = useState('');
   const [documenti, setDocumenti] = useState([]);
-  const inCorso = Boolean(progresso) && !esito;
 
   useEffect(() => ascoltaArchivioDocumenti(
     setDocumenti,
@@ -52,97 +84,87 @@ function RecuperoDati() {
 
   useEffect(() => {
     window.electronAPI.recuperoTrovaCartella()
-      .then(setCartella)
-      .catch((error) => console.error('Errore ricerca cartella:', error))
-      .finally(() => setCercando(false));
+      .then((c) => setTrovata(c?.quanti > 0 ? c : null))
+      .catch((error) => console.error('Errore ricerca cartella:', error));
   }, []);
 
-  const cambiaCartella = async () => {
-    const scelta = await window.electronAPI.recuperoScegliCartella();
-    if (!scelta) return;
-    setCartella(scelta);
-    setCopia(null);
-    setAnalisi(null);
-    setEsito(null);
-    setProgresso(null);
-  };
-
-  const faiCopia = async () => {
-    setCopiando(true);
+  // Legge i vecchi dati e mostra subito cosa entrerebbe (non scrive nulla).
+  const apri = async (scegli) => {
+    setErrore('');
+    setOccupato(true);
     try {
-      const memoria = cartella.eQuestoComputer ? leggiMemoriaInterna() : null;
-      const extra = memoria
-        ? [{ nome: 'memoria-interna.json', contenuto: JSON.stringify(memoria, null, 2) }]
-        : [];
-      const res = await window.electronAPI.recuperoCopiaSicurezza({ cartella: cartella.cartella, extra });
-      if (res.success) {
-        setCopia(res);
-        toast.success('Copia di sicurezza salvata.');
-      } else if (!res.annullato) {
-        toast.error(`Copia non riuscita: ${res.error}`);
+      const scelta = await scegli();
+      if (!scelta) return;
+      if (scelta.errore || !scelta.haDati) {
+        setSorgente(null);
+        setErrore(scelta.errore
+          || 'In questa cartella non ci sono i dati del vecchio gestionale. Cerca la cartella «react-electron».');
+        return;
       }
-    } finally {
-      setCopiando(false);
-    }
-  };
-
-  const analizza = async () => {
-    setAnalizzando(true);
-    try {
-      const datiLetti = await window.electronAPI.recuperoLeggi(cartella.cartella);
+      const datiLetti = await window.electronAPI.recuperoLeggi(scelta.cartella);
       if (!datiLetti.success) throw new Error(datiLetti.error);
       const esistenti = await leggiEsistentiPerRecupero();
-      const risultato = analizzaRecupero(datiLetti, esistenti, { immagini: datiLetti.immagini, contratti: datiLetti.contratti });
+      setSorgente(scelta);
       setLetti(datiLetti);
-      setAnalisi({ ...risultato, fatta: new Date() });
-      setConferma(false);
+      setAnalisi({
+        ...analizzaRecupero(datiLetti, esistenti, { immagini: datiLetti.immagini, contratti: datiLetti.contratti }),
+        fatta: new Date(),
+      });
+      setEsito(null);
     } catch (error) {
-      console.error('Errore analisi recupero:', error);
-      toast.error('Analisi non riuscita: controlla la connessione e riprova.');
+      console.error('Errore lettura dei vecchi dati:', error);
+      setSorgente(null);
+      setErrore('Non riesco a leggere i dati: controlla la connessione a internet e riprova.');
     } finally {
-      setAnalizzando(false);
+      setOccupato(false);
     }
   };
 
-  const salvaResoconto = async () => {
-    const d = analisi.fatta;
-    const due = (n) => String(n).padStart(2, '0');
-    const res = await window.electronAPI.salvaBackup({
-      nomeFile: `resoconto-recupero-${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}.txt`,
-      contenuto: testoResoconto(analisi, { cartella: cartella.cartella, data: d }),
-    });
-    if (res.success) toast.success('Resoconto salvato.');
-    else if (!res.annullato) toast.error(`Errore: ${res.error}`);
+  const scegliCartella = () => apri(() => window.electronAPI.recuperoScegliCartella());
+  const scegliZip = () => apri(() => window.electronAPI.recuperoScegliZip());
+
+  const ricomincia = () => {
+    setSorgente(null);
+    setAnalisi(null);
+    setEsito(null);
+    setErrore('');
   };
 
-  const recupera = async () => {
-    setConferma(false);
-    setEsito(null);
+  const importa = async () => {
+    setErrore('');
     setProgresso({ fase: 'Preparazione', fatti: 0, totale: 0 });
     try {
       const risultato = await eseguiRecupero({
-        cartella: cartella.cartella, analisi, letti, onProgresso: setProgresso,
+        cartella: sorgente.cartella, analisi, letti, onProgresso: setProgresso,
       });
       setEsito({ ...risultato, finito: new Date() });
-      const errori = ['veicoli', 'clienti', 'prenotazioni', 'file'].reduce((n, k) => n + risultato[k].errori.length, 0);
-      if (errori) toast.warn(`Recupero finito con ${errori} errori: guarda l'elenco e ripetilo.`);
-      else toast.success('Recupero completato.');
     } catch (error) {
-      console.error('Errore recupero:', error);
+      console.error('Errore importazione:', error);
+      setEsito(null);
+      setErrore('L\'importazione si è interrotta: controlla la connessione e riprova. Non si creano doppioni.');
+    } finally {
       setProgresso(null);
-      toast.error(`Recupero interrotto: ${error.message}. Puoi ripeterlo: quello gia' scritto non viene duplicato.`);
     }
   };
 
-  const salvaEsito = async () => {
-    const d = esito.finito;
-    const due = (n) => String(n).padStart(2, '0');
-    const res = await window.electronAPI.salvaBackup({
-      nomeFile: `esito-recupero-${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}.txt`,
-      contenuto: testoEsitoRecupero(esito, { data: d }),
-    });
-    if (res.success) toast.success('Esito salvato.');
+  const salvaTesto = async (nomeFile, contenuto) => {
+    const res = await window.electronAPI.salvaBackup({ nomeFile, contenuto });
+    if (res.success) toast.success('File salvato.');
     else if (!res.annullato) toast.error(`Errore: ${res.error}`);
+  };
+
+  const salvaCopia = async () => {
+    setOccupato(true);
+    try {
+      const memoria = sorgente.eQuestoComputer ? leggiMemoriaInterna() : null;
+      const extra = memoria ? [{ nome: 'memoria-interna.json', contenuto: JSON.stringify(memoria, null, 2) }] : [];
+      const res = await window.electronAPI.recuperoCopiaSicurezza({ cartella: sorgente.cartella, extra });
+      if (res.success && res.saltati.length) toast.warn(`Copia salvata, ma ${res.saltati.length} file non si leggono.`);
+      else if (res.success) toast.success('Copia salvata. Conservala su una chiavetta.');
+      else if (!res.annullato) toast.error(`Copia non riuscita: ${res.error}`);
+    } finally {
+      setOccupato(false);
+    }
   };
 
   const apriDocumento = async (url) => {
@@ -150,303 +172,286 @@ function RecuperoDati() {
     if (!res.success) toast.error(`Non riesco ad aprire il documento: ${res.error}`);
   };
 
-  const c = analisi?.conteggi;
-  const haGravi = analisi?.problemi.some((p) => p.gravita === 'grave');
-  const erroriEsito = esito
-    ? [...esito.veicoli.errori, ...esito.clienti.errori, ...esito.prenotazioni.errori, ...esito.file.errori]
-    : [];
+  const passo = esito ? 3 : analisi && sorgente ? 2 : 1;
 
-  return (
-    <div className="imp">
-      <div className="imp-toolbar">
-        <h1 className="imp-titolo">Recupero dati</h1>
-        <button type="button" className="imp-btn" onClick={() => navigate('/impostazioni-azienda')}>
-          <ArrowLeft size={16} aria-hidden="true" /> Impostazioni
-        </button>
+  const testa = (
+    <div className="imd-testa">
+      <h1>Importa i dati del vecchio gestionale</h1>
+      <Passi numero={passo} />
+    </div>
+  );
+
+  if (progresso) {
+    return (
+      <div className="imd">
+        {testa}
+        <div className="imd-box" role="status">
+          <h2>{progresso.fase}{progresso.totale ? `: ${progresso.fatti} di ${progresso.totale}` : '…'}</h2>
+          <div className="imd-barra">
+            <div style={{ width: `${progresso.totale ? Math.round((progresso.fatti / progresso.totale) * 100) : 0}%` }} />
+          </div>
+          <p>Non chiudere il gestionale finché non ha finito.</p>
+        </div>
       </div>
-      <p className="imp-intro">
-        Porta nel gestionale i veicoli, le prenotazioni, i clienti, le foto e i contratti salvati dalla versione
-        precedente sul computer. La vecchia cartella viene solo letta: non viene mai modificata.
-      </p>
+    );
+  }
 
-      {/* 1. Cartella */}
-      <section className="imp-sezione">
-        <header className="imp-sezione-testa">
-          <span className="imp-sezione-icona" aria-hidden="true"><FolderOpen size={18} /></span>
-          <div>
-            <h2>1. Cartella della versione precedente</h2>
-            <p>Si trova da sola su questo computer. Per una prova puoi scegliere una copia portata da un altro computer.</p>
+  // ---------- 1. Scegli ----------
+  if (passo === 1) {
+    return (
+      <div className="imd">
+        {testa}
+        {errore && <Avviso tipo="errore" titolo={errore} />}
+        {occupato && <p className="imd-nota" role="status">Leggo i dati…</p>}
+        {trovata && (
+          <div className="imd-box imd-trovata">
+            <MonitorCheck size={32} aria-hidden="true" />
+            <div>
+              <h2>Ho trovato i vecchi dati su questo computer</h2>
+              {trovata.modificatoIl && <p>Ultima modifica: {dataLunga(trovata.modificatoIl)}</p>}
+            </div>
           </div>
-        </header>
-        {cercando && <p className="rec-nota">Ricerca in corso…</p>}
-        {!cercando && cartella?.haDati && (
-          <div className="rec-cartella">
-            <code>{cartella.cartella}</code>
+        )}
+        <p className="imd-nota">
+          {trovata ? 'Oppure prendili da una chiavetta o da un altro posto:' : 'Da dove prendo i vecchi dati?'}
+        </p>
+        <div className="imd-scelte">
+          <div className="imd-box">
+            <FolderOpen size={32} aria-hidden="true" />
+            <h2>Ho la cartella</h2>
+            <p>
+              Si chiama «react-electron» e contiene anche foto e contratti. Sul vecchio PC: premi il tasto Windows + R,
+              scrivi %APPDATA% e premi Invio.
+            </p>
+            <button type="button" className="imd-btn" onClick={scegliCartella} disabled={occupato}>Scegli la cartella</button>
+          </div>
+          <div className="imd-box">
+            <FileArchive size={32} aria-hidden="true" />
+            <h2>Ho il file di backup (ZIP)</h2>
+            <p>Il file fatto con «Esporta Backup» nel vecchio programma.</p>
+            <button type="button" className="imd-btn" onClick={scegliZip} disabled={occupato}>Scegli il file</button>
+          </div>
+        </div>
+
+        {documenti.length > 0 && (
+          <details className="imd-box">
+            <summary>Documenti del vecchio gestionale ({documenti.length})</summary>
+            <ul className="imd-documenti">
+              {documenti.map((d) => (
+                <li key={d.id}>
+                  <span>{d.nome}{d.data && <small> · {new Date(d.data).toLocaleDateString('it-IT')}</small>}</span>
+                  <button type="button" className="imd-btn" onClick={() => apriDocumento(d.url)}>
+                    <ExternalLink size={16} aria-hidden="true" /> Apri
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+
+        <div className="imd-piede">
+          <button type="button" className="imd-btn" onClick={() => navigate('/impostazioni-azienda')}>
+            <ArrowLeft size={18} aria-hidden="true" /> Impostazioni
+          </button>
+          <span className="imd-nota">I vecchi dati vengono solo letti.</span>
+          {trovata && (
+            <button type="button" className="imd-btn imd-btn--pieno" onClick={() => apri(async () => trovata)} disabled={occupato}>
+              Usa i dati di questo computer <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ---------- 2. Controlla ----------
+  if (passo === 2) {
+    const c = analisi.conteggi;
+    const cestinoPieno = Boolean(elencoCestino(analisi.nelCestino));
+    const gravi = analisi.problemi.filter((p) => p.gravita === 'grave');
+    const altri = analisi.problemi.filter((p) => p.gravita !== 'grave');
+    // Il vecchio ZIP non ha le foto, ma puo' avere i contratti.
+    const senzaFoto = c.fileMancanti > 0 && letti.immagini.length === 0;
+    const senzaContratti = letti.contratti.length === 0;
+    const niente = !c.veicoli.nuovi && !c.prenotazioni.nuovi && !c.clienti.nuovi && !c.fileDaCaricare && !c.contrattiArchivio;
+    const righe = [
+      [Car, c.veicoli.nuovi, c.veicoli.nuovi === 1 ? 'veicolo' : 'veicoli', c.veicoli.giaPresenti],
+      [CalendarDays, c.prenotazioni.nuovi, c.prenotazioni.nuovi === 1 ? 'prenotazione' : 'prenotazioni', c.prenotazioni.giaPresenti],
+      [Users, c.clienti.nuovi, c.clienti.nuovi === 1 ? 'cliente' : 'clienti', c.clienti.giaPresenti],
+      [Image, c.fileDaCaricare, 'foto e allegati', 0],
+      [FileText, c.contrattiArchivio, c.contrattiArchivio === 1 ? 'contratto PDF' : 'contratti PDF', c.contrattiGiaInArchivio],
+    ];
+
+    return (
+      <div className="imd">
+        {testa}
+        {errore && <Avviso tipo="errore" titolo={errore} />}
+        {gravi.length > 0 && (
+          <Avviso tipo="errore" titolo="Non posso importare: un file dei vecchi dati è rovinato.">
+            {gravi.map((p) => <span key={p.messaggio}>{p.messaggio}</span>)}
+          </Avviso>
+        )}
+        {senzaFoto && (
+          <Avviso titolo={`In ${sorgente.daZip ? 'questo file' : 'questa cartella'} non ci sono le foto${sorgente.daZip && senzaContratti ? ' e i contratti' : ''}.`}>
             <span>
-              {cartella.fileDati.join(', ')} · {cartella.immagini} foto · {cartella.contratti} contratti PDF
-              {cartella.eQuestoComputer ? ' · questo computer' : ' · copia da un altro computer'}
+              {sorgente.daZip && 'Il vecchio programma non le salvava nello ZIP. '}
+              Se hai la cartella «react-electron», scegli quella. Altrimenti importa pure: le foto si aggiungono dopo,
+              importando la cartella.
             </span>
-          </div>
+          </Avviso>
         )}
-        {!cercando && cartella && !cartella.haDati && (
-          <div className="imp-avviso">
-            <Info size={16} aria-hidden="true" />
-            <span>In questa cartella non ci sono dati della versione precedente ({cartella.cartella}).</span>
-          </div>
-        )}
-        <div className="imp-piede imp-piede--sinistra rec-spazio">
-          <button type="button" className="imp-btn" onClick={cambiaCartella} disabled={copiando || analizzando || inCorso}>
-            <FolderOpen size={16} aria-hidden="true" /> Scegli un&apos;altra cartella
-          </button>
-        </div>
-      </section>
-
-      {/* 2. Copia di sicurezza */}
-      <section className={`imp-sezione${cartella?.haDati ? '' : ' rec-spenta'}`}>
-        <header className="imp-sezione-testa">
-          <span className="imp-sezione-icona" aria-hidden="true"><Archive size={18} /></span>
-          <div>
-            <h2>2. Copia di sicurezza</h2>
-            <p>
-              Uno ZIP con tutta la cartella: dati, foto, contratti e conferme OTP. Conservalo fuori da questo computer
-              (chiavetta o cloud) e non cancellarlo per qualche mese.
-            </p>
-          </div>
-          {copia && <span className="imp-stato imp-stato--ok"><CheckCircle size={14} aria-hidden="true" /> Fatta</span>}
-        </header>
-        {copia && (
-          <p className="rec-nota">
-            {copia.file} file, {MB(copia.byte)} in <code>{copia.path}</code>
-            {copia.saltati.length > 0 && (
-              <span className="imp-errore"> — {copia.saltati.length} file non leggibili: {copia.saltati.join(', ')}</span>
-            )}
-          </p>
-        )}
-        <div className="imp-piede imp-piede--sinistra">
-          <button
-            type="button"
-            className={`imp-btn${copia ? '' : ' imp-btn--primario'}`}
-            onClick={faiCopia}
-            disabled={!cartella?.haDati || copiando || inCorso}
-          >
-            <Archive size={16} aria-hidden="true" /> {copiando ? 'Copia in corso…' : copia ? 'Rifai la copia' : 'Salva la copia di sicurezza'}
-          </button>
-        </div>
-      </section>
-
-      {/* 3. Analisi */}
-      <section className={`imp-sezione${copia ? '' : ' rec-spenta'}`}>
-        <header className="imp-sezione-testa">
-          <span className="imp-sezione-icona" aria-hidden="true"><SearchCheck size={18} /></span>
-          <div>
-            <h2>3. Analisi</h2>
-            <p>Mostra cosa verrebbe recuperato e cosa controllare prima. Non scrive nulla.</p>
-          </div>
-        </header>
-
-        {c && (
-          <>
-            <div className="rec-tabella-box">
-              <table className="rec-tabella">
-                <thead>
-                  <tr><th /><th>Trovati</th><th>Da recuperare</th><th>Già presenti</th></tr>
-                </thead>
-                <tbody>
-                  <RigaConteggio etichetta="Veicoli" valore={c.veicoli} />
-                  <RigaConteggio etichetta="Prenotazioni" valore={c.prenotazioni} />
-                  <RigaConteggio etichetta="Clienti" valore={c.clienti} />
-                </tbody>
-              </table>
-            </div>
-            <ul className="rec-elenco">
-              {c.clientiRicavati > 0 && <li>{conta(c.clientiRicavati, 'cliente ricavato', 'clienti ricavati')} dalle prenotazioni ({c.clientiRicavati === 1 ? 'mancava' : 'mancavano'} in anagrafica)</li>}
-              <li>{conta(c.fileDaCaricare, 'foto da caricare', 'foto da caricare')} online{c.fileMancanti > 0 ? `, ${c.fileMancanti} mancanti` : ''}</li>
-              <li>
-                {conta(c.contrattiArchivio, 'contratto PDF', 'contratti PDF')} per l&apos;archivio documenti
-                {c.contrattiGiaInArchivio > 0 ? ` (${c.contrattiGiaInArchivio} già in archivio)` : ''}
-              </li>
-              <li>{conta(c.confermeOtpCollegate, 'conferma OTP collegata alla sua prenotazione', 'conferme OTP collegate alle loro prenotazioni')}</li>
-              {c.immaginiNonUsate > 0 && <li>{conta(c.immaginiNonUsate, 'immagine non usata', 'immagini non usate')}: restano solo nella copia di sicurezza</li>}
-            </ul>
-
-            <h3 className="rec-sottotitolo">Da controllare</h3>
-            {analisi.problemi.length === 0 ? (
-              <p className="rec-nota"><CheckCircle size={14} aria-hidden="true" /> Nessun problema trovato.</p>
-            ) : (
-              <ul className="rec-problemi">
-                {analisi.problemi.map((p, i) => {
-                  const Icona = ICONA_GRAVITA[p.gravita] || Info;
-                  return (
-                    // eslint-disable-next-line react/no-array-index-key
-                    <li key={i} className={`rec-problema rec-problema--${p.gravita}`}>
-                      <Icona size={15} aria-hidden="true" />
-                      <div>
-                        <span>{p.messaggio}</span>
-                        {p.dettagli.length > 0 && (
-                          <details>
-                            <summary>Dettagli ({p.dettagli.length})</summary>
-                            <ul>{p.dettagli.map((d) => <li key={d}>{d}</li>)}</ul>
-                          </details>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </>
+        <AvvisoCestino nelCestino={analisi.nelCestino} />
+        {niente && gravi.length === 0 && (
+          <Avviso tipo="ok" Icona={CheckCircle} titolo="È già tutto nel gestionale: non c'è niente da aggiungere." />
         )}
 
-        <div className="imp-piede imp-piede--sinistra rec-spazio">
-          <button
-            type="button"
-            className={`imp-btn${analisi ? '' : ' imp-btn--primario'}`}
-            onClick={analizza}
-            disabled={!copia || analizzando || inCorso}
-          >
-            <SearchCheck size={16} aria-hidden="true" /> {analizzando ? 'Analisi in corso…' : analisi ? 'Rifai l\'analisi' : 'Analizza'}
-          </button>
-          {analisi && (
-            <button type="button" className="imp-btn" onClick={salvaResoconto}>
-              <FileText size={16} aria-hidden="true" /> Salva il resoconto
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/* 4. Recupero */}
-      <section className={`imp-sezione${analisi && !haGravi ? '' : ' rec-spenta'}`}>
-        <header className="imp-sezione-testa">
-          <span className="imp-sezione-icona" aria-hidden="true"><DownloadCloud size={18} /></span>
-          <div>
-            <h2>4. Recupero</h2>
-            <p>
-              Carica foto e contratti online e scrive i dati nel gestionale. Quello che c&apos;e&apos; gia&apos; non
-              viene mai sovrascritto: se si interrompe, puoi ripeterlo senza creare doppioni.
-            </p>
-          </div>
-          {esito && erroriEsito.length === 0 && (
-            <span className="imp-stato imp-stato--ok"><CheckCircle size={14} aria-hidden="true" /> Fatto</span>
-          )}
-        </header>
-
-        {haGravi && (
-          <div className="imp-avviso imp-avviso--errore">
-            <AlertTriangle size={16} aria-hidden="true" />
-            <span>Ci sono problemi gravi nell&apos;analisi: risolvili prima di recuperare.</span>
-          </div>
-        )}
-
-        {conferma && c && (
-          <div className="imp-avviso">
-            <Info size={16} aria-hidden="true" />
-            <div>
-              <span>
-                Verranno scritti {conta(c.veicoli.nuovi, 'veicolo', 'veicoli')}, {conta(c.clienti.nuovi, 'cliente', 'clienti')} e
-                {' '}{conta(c.prenotazioni.nuovi, 'prenotazione', 'prenotazioni')}, caricati
-                {' '}{conta(c.fileDaCaricare, 'foto o file', 'foto o file')} e {conta(c.contrattiArchivio, 'contratto', 'contratti')}.
-                I dati gia&apos; presenti non verranno toccati. Confermi?
-              </span>
-              <div className="imp-avviso-azioni">
-                <button type="button" className="imp-btn imp-btn--primario" onClick={recupera}>Si&apos;, recupera</button>
-                <button type="button" className="imp-btn" onClick={() => setConferma(false)}>Annulla</button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {inCorso && (
-          <div className="rec-progresso" role="status">
-            <span>{progresso.fase}{progresso.totale ? `: ${progresso.fatti} di ${progresso.totale}` : '…'}</span>
-            <div className="rec-barra">
-              <div style={{ width: `${progresso.totale ? Math.round((progresso.fatti / progresso.totale) * 100) : 0}%` }} />
-            </div>
-            <small>Non chiudere il gestionale finche&apos; non ha finito.</small>
-          </div>
-        )}
-
-        {esito && (
-          <>
-            <div className="rec-tabella-box">
-              <table className="rec-tabella">
-                <thead>
-                  <tr><th /><th>Scritti</th><th>Già presenti</th><th>Errori</th></tr>
-                </thead>
-                <tbody>
-                  {[['Veicoli', esito.veicoli], ['Clienti', esito.clienti], ['Prenotazioni', esito.prenotazioni]].map(([nome, e]) => (
-                    <tr key={nome}>
-                      <td>{nome}</td>
-                      <td className="rec-numero">{e.scritti}</td>
-                      <td className="rec-numero">{e.giaPresenti}</td>
-                      <td className="rec-numero">{e.errori.length}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <ul className="rec-elenco">
-              <li>{conta(esito.file.caricati, 'foto o file caricato', 'foto o file caricati')} online</li>
-              <li>{conta(esito.archivio.scritti, 'contratto aggiunto', 'contratti aggiunti')} all&apos;archivio documenti</li>
-            </ul>
-            {erroriEsito.length > 0 ? (
-              <ul className="rec-problemi">
-                {erroriEsito.map((e) => (
-                  <li key={e} className="rec-problema rec-problema--grave">
-                    <AlertTriangle size={15} aria-hidden="true" /><span>{e}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="rec-nota">
-                <CheckCircle size={14} aria-hidden="true" />
-                Tutto recuperato. Per verificare, rifai l&apos;analisi: ora deve dire &quot;gia&apos; presenti&quot; per tutto.
-              </p>
-            )}
-          </>
-        )}
-
-        <div className="imp-piede imp-piede--sinistra rec-spazio">
-          <button
-            type="button"
-            className="imp-btn imp-btn--primario"
-            onClick={() => setConferma(true)}
-            disabled={!analisi || haGravi || inCorso || conferma}
-          >
-            <DownloadCloud size={16} aria-hidden="true" /> {esito ? 'Ripeti il recupero' : 'Recupera i dati'}
-          </button>
-          {esito && (
-            <button type="button" className="imp-btn" onClick={salvaEsito}>
-              <FileText size={16} aria-hidden="true" /> Salva l&apos;esito
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/* 5. Documenti recuperati */}
-      {documenti.length > 0 && (
-        <section className="imp-sezione">
-          <header className="imp-sezione-testa">
-            <span className="imp-sezione-icona" aria-hidden="true"><FileText size={18} /></span>
-            <div>
-              <h2>Documenti della versione precedente</h2>
-              <p>Contratti PDF che non erano collegati a nessuna prenotazione. Visibili solo allo staff.</p>
-            </div>
-          </header>
-          <ul className="rec-documenti">
-            {documenti.map((d) => (
-              <li key={d.id}>
-                <span>
-                  <strong>{d.nome}</strong>
-                  {d.data && <small> · {new Date(d.data).toLocaleString('it-IT')}</small>}
-                </span>
-                <button type="button" className="imp-btn" onClick={() => apriDocumento(d.url)}>
-                  <ExternalLink size={15} aria-hidden="true" /> Apri
-                </button>
+        <div className="imd-box">
+          <h2 className="imd-fascia"><ListChecks size={22} aria-hidden="true" /> Ecco cosa entra nel gestionale</h2>
+          <ul className="imd-conta">
+            {righe.filter(([, n, , gia]) => n || gia).map(([Icona, n, nome, gia]) => (
+              <li key={nome}>
+                <Icona size={22} aria-hidden="true" />
+                <strong>{n}</strong>
+                <span>{nome}</span>
+                <em>{gia > 0 ? `${gia} ${gia === 1 ? 'c\'era' : 'c\'erano'} già` : ''}</em>
               </li>
             ))}
           </ul>
-        </section>
+        </div>
+
+        {altri.length > 0 && (
+          <details className="imd-box">
+            <summary>Cose da controllare ({altri.length})</summary>
+            <ul className="imd-problemi">
+              {altri.map((p) => (
+                <li key={p.messaggio}>
+                  {p.messaggio}
+                  {p.dettagli.length > 0 && <small>{p.dettagli.join(' · ')}</small>}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="imd-btn"
+              onClick={() => salvaTesto(
+                nomeConData('resoconto-importazione', analisi.fatta),
+                testoResoconto(analisi, { cartella: sorgente.file || sorgente.cartella, data: analisi.fatta }),
+              )}
+            >
+              <FileText size={18} aria-hidden="true" /> Salva l&apos;elenco in un file
+            </button>
+          </details>
+        )}
+
+        <p className="imd-nota">Quello che hai già inserito qui non viene cambiato.</p>
+
+        <div className="imd-piede">
+          <div className="imd-gruppo">
+            <button type="button" className="imd-btn" onClick={ricomincia}>
+              <ArrowLeft size={18} aria-hidden="true" /> Indietro
+            </button>
+            {senzaFoto && (
+              <button type="button" className="imd-btn" onClick={scegliCartella} disabled={occupato}>
+                <FolderOpen size={18} aria-hidden="true" /> Scegli la cartella
+              </button>
+            )}
+          </div>
+          {!niente && gravi.length === 0 && (
+            <button type="button" className="imd-btn imd-btn--pieno" onClick={importa} disabled={occupato}>
+              <Check size={18} aria-hidden="true" /> {senzaFoto ? 'Importa senza foto' : 'Importa tutto'}
+            </button>
+          )}
+          {niente && cestinoPieno && (
+            <button type="button" className="imd-btn imd-btn--pieno" onClick={() => navigate('/cestino')}>
+              <Trash2 size={18} aria-hidden="true" /> Apri il Cestino
+            </button>
+          )}
+          {niente && !cestinoPieno && gravi.length === 0 && (
+            <button type="button" className="imd-btn imd-btn--pieno" onClick={() => navigate('/vehicles')}>
+              Guarda i veicoli <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ---------- 3. Fatto ----------
+  const errori = erroriEsito(esito);
+  const cestinoPieno = Boolean(elencoCestino(esito.nelCestino));
+  const righe = [
+    ['Veicoli', esito.veicoli.scritti, esito.veicoli.giaPresenti, esito.veicoli.errori.length],
+    ['Prenotazioni', esito.prenotazioni.scritti, esito.prenotazioni.giaPresenti, esito.prenotazioni.errori.length],
+    ['Clienti', esito.clienti.scritti, esito.clienti.giaPresenti, esito.clienti.errori.length],
+    ['Foto e allegati', esito.file.caricati, '–', esito.file.errori.length],
+    ['Contratti PDF', esito.archivio.scritti, esito.archivio.giaPresenti, esito.archivio.errori.length],
+  ];
+  const bottoneCestino = (classe) => (
+    <button type="button" className={classe} onClick={() => navigate('/cestino')}>
+      <Trash2 size={18} aria-hidden="true" /> Apri il Cestino
+    </button>
+  );
+
+  return (
+    <div className="imd">
+      {testa}
+      {errori.length === 0 ? (
+        <Avviso tipo="ok" Icona={CheckCircle} titolo="Importazione finita, senza errori.">
+          <span>
+            {esito.completati > 0 && `Ho aggiunto le foto a ${conta(esito.completati, 'voce che c\'era già', 'voci che c\'erano già')}. `}
+            Puoi rifarla quando vuoi: non crea doppioni.
+          </span>
+        </Avviso>
+      ) : (
+        <Avviso titolo={`Importazione finita, ma ${conta(errori.length, 'cosa non è riuscita', 'cose non sono riuscite')}.`}>
+          {/* eslint-disable-next-line react/no-array-index-key */}
+          {errori.slice(0, 5).map((e, i) => <span key={i}>{e}</span>)}
+          {errori.length > 5 && <span>…e altre {errori.length - 5}: sono tutte nel file dell&apos;esito.</span>}
+          <span>Controlla la connessione e premi «Riprova»: il resto non viene duplicato. Se la stessa foto non riesce ancora, il file è rovinato.</span>
+        </Avviso>
       )}
+      <AvvisoCestino nelCestino={esito.nelCestino} />
+
+      <div className="imd-box">
+        <table className="imd-tabella">
+          <thead><tr><th aria-label="Cosa" /><th>Aggiunti</th><th>C&apos;erano già</th><th>Non riusciti</th></tr></thead>
+          <tbody>
+            {righe.map(([nome, ...valori]) => (
+              // eslint-disable-next-line react/no-array-index-key
+              <tr key={nome}><td>{nome}</td>{valori.map((v, i) => <td key={i}>{v}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="imd-piede">
+        <div className="imd-gruppo">
+          {!sorgente.daZip && (
+            <button type="button" className="imd-btn" onClick={salvaCopia} disabled={occupato}>
+              <Archive size={18} aria-hidden="true" /> Salva una copia dei vecchi dati
+            </button>
+          )}
+          <button
+            type="button"
+            className="imd-btn"
+            onClick={() => salvaTesto(nomeConData('esito-importazione', esito.finito), testoEsitoRecupero(esito, { data: esito.finito }))}
+          >
+            <FileText size={18} aria-hidden="true" /> Salva l&apos;esito
+          </button>
+          {cestinoPieno && errori.length > 0 && bottoneCestino('imd-btn')}
+        </div>
+        {errori.length > 0 && (
+          <button type="button" className="imd-btn imd-btn--pieno" onClick={importa}>
+            <RotateCw size={18} aria-hidden="true" /> Riprova
+          </button>
+        )}
+        {errori.length === 0 && cestinoPieno && bottoneCestino('imd-btn imd-btn--pieno')}
+        {errori.length === 0 && !cestinoPieno && (
+          <button type="button" className="imd-btn imd-btn--pieno" onClick={() => navigate('/vehicles')}>
+            Guarda i veicoli <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

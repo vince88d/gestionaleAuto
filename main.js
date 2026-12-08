@@ -5,6 +5,7 @@ const fsPromises = require('fs').promises;
 const crypto = require('crypto');
 const { PDFDocument } = require('pdf-lib');
 const archiver = require('archiver');
+const unzipper = require('unzipper');
 require('update-electron-app');
 
 const LICENSE_SALT = 'gestionaleAuto-license-v1';
@@ -469,33 +470,120 @@ function contrattiRecupero(cartella) {
   return contratti;
 }
 
+const FILE_DATI_VECCHI = ['veicoli.json', 'prenotazioni.json', 'clienti.json'];
+const haFileDati = (cartella) => FILE_DATI_VECCHI.some((f) => fs.existsSync(path.join(cartella, f)));
+
+// Se si sceglie la cartella che CONTIENE quella dei dati (la chiavetta, o la
+// cartella "Roaming"), si entra da soli in quella giusta.
+function cartellaConDati(cartella) {
+  if (!cartella || !fs.existsSync(cartella) || haFileDati(cartella)) return cartella;
+  try {
+    const sotto = fs.readdirSync(cartella, { withFileTypes: true })
+      .filter((v) => v.isDirectory() && !eFileDiSistema(v.name))
+      .map((v) => v.name)
+      .sort((a, b) => Number(b === 'react-electron') - Number(a === 'react-electron'));
+    const trovata = sotto.find((nome) => haFileDati(path.join(cartella, nome)));
+    return trovata ? path.join(cartella, trovata) : cartella;
+  } catch {
+    return cartella;
+  }
+}
+
 function descriviCartellaRecupero(cartella) {
   const esiste = Boolean(cartella) && fs.existsSync(cartella);
-  const file = ['veicoli.json', 'prenotazioni.json', 'clienti.json'];
-  const trovati = esiste ? file.filter((f) => fs.existsSync(path.join(cartella, f))) : [];
+  const trovati = esiste ? FILE_DATI_VECCHI.filter((f) => fs.existsSync(path.join(cartella, f))) : [];
+  // Quante voci ci sono e quando sono state toccate l'ultima volta.
+  let quanti = 0;
+  let modificato = 0;
+  trovati.forEach((nome) => {
+    const file = path.join(cartella, nome);
+    const dati = readJsonFile(file, []);
+    quanti += Array.isArray(dati) ? dati.length : 0;
+    modificato = Math.max(modificato, fs.statSync(file).mtimeMs);
+  });
   return {
     cartella,
     esiste,
     haDati: trovati.length > 0,
-    fileDati: trovati,
-    immagini: esiste && fs.existsSync(path.join(cartella, 'images'))
-      ? fs.readdirSync(path.join(cartella, 'images')).filter((n) => ESTENSIONI_IMMAGINI.test(n) && !eFileDiSistema(n)).length : 0,
-    contratti: esiste ? contrattiRecupero(cartella).length : 0,
+    quanti,
+    modificatoIl: modificato ? new Date(modificato).toISOString() : '',
     eQuestoComputer: path.resolve(cartella || '') === path.resolve(app.getPath('userData')),
   };
+}
+
+// File di un backup ZIP che servono: nomi fissi, niente percorsi liberi (cosi'
+// un file ZIP non puo' scrivere fuori dalla cartella temporanea).
+const FILE_UTILI_ZIP = [
+  /^(veicoli|prenotazioni|clienti|company-settings)\.json$/,
+  /^otpConfirmations\/[^/]+\.json$/,
+  /^images\/[^/]+\.(jpe?g|png|webp|gif|bmp)$/i,
+  /^(pdf\/)?[^/]+\.pdf$/i,
+];
+
+let cartellaZip = null;
+
+function eliminaCartellaZip() {
+  if (cartellaZip) fs.rmSync(cartellaZip, { recursive: true, force: true });
+  cartellaZip = null;
+}
+app.on('will-quit', eliminaCartellaZip);
+
+// Apre il backup ZIP in una cartella temporanea (mai nella cartella dati del
+// programma), che si cancella chiudendo il gestionale.
+async function estraiZip(fileZip) {
+  const archivio = await unzipper.Open.file(fileZip);
+  const voci = archivio.files
+    .filter((v) => v.type === 'File')
+    .map((v) => ({ voce: v, nome: v.path.replace(/\\/g, '/') }));
+  // Lo ZIP puo' avere i file dentro una cartella (es. "react-electron/").
+  const radice = voci
+    .map(({ nome }) => /^(.*?)(?:veicoli|prenotazioni|clienti)\.json$/.exec(nome)?.[1])
+    .filter((prefisso) => prefisso === '' || prefisso?.endsWith('/'))
+    .sort((a, b) => a.length - b.length)[0];
+  if (radice === undefined) return null;
+
+  eliminaCartellaZip();
+  cartellaZip = fs.mkdtempSync(path.join(app.getPath('temp'), 'importa-gestionale-'));
+  for (const { voce, nome } of voci) {
+    if (!nome.startsWith(radice)) continue;
+    const relativo = nome.slice(radice.length);
+    if (!FILE_UTILI_ZIP.some((re) => re.test(relativo)) || eFileDiSistema(path.posix.basename(relativo))) continue;
+    const destinazione = path.join(cartellaZip, relativo);
+    ensureDirectoryExists(path.dirname(destinazione));
+    await fsPromises.writeFile(destinazione, await voce.buffer());
+  }
+  return cartellaZip;
 }
 
 // Cartella di questo computer (quella della versione precedente, se c'era).
 ipcMain.handle('recupero-trova-cartella', async () => descriviCartellaRecupero(app.getPath('userData')));
 
-// Un'altra cartella: una copia portata da un altro computer (prova generale).
+// Un'altra cartella: una copia portata da un altro computer.
 ipcMain.handle('recupero-scegli-cartella', async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog({
-    title: 'Scegli la cartella della versione precedente (react-electron)',
+    title: 'Scegli la cartella del vecchio gestionale (react-electron)',
     properties: ['openDirectory'],
   });
   if (canceled || !filePaths.length) return null;
-  return descriviCartellaRecupero(filePaths[0]);
+  return descriviCartellaRecupero(cartellaConDati(filePaths[0]));
+});
+
+// Il file fatto con "Esporta Backup" nel vecchio gestionale.
+ipcMain.handle('recupero-scegli-zip', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    title: 'Scegli il file di backup (ZIP) del vecchio gestionale',
+    filters: [{ name: 'Backup ZIP', extensions: ['zip'] }],
+    properties: ['openFile'],
+  });
+  if (canceled || !filePaths.length) return null;
+  try {
+    const cartella = await estraiZip(filePaths[0]);
+    if (!cartella) return { errore: 'In questo file non ci sono i dati del vecchio gestionale.' };
+    return { ...descriviCartellaRecupero(cartella), daZip: true, file: path.basename(filePaths[0]) };
+  } catch (error) {
+    console.error('Errore lettura ZIP:', error);
+    return { errore: 'Non riesco ad aprire questo file ZIP: forse è rovinato o non è stato copiato per intero.' };
+  }
 });
 
 ipcMain.handle('recupero-leggi', async (_, cartella) => {

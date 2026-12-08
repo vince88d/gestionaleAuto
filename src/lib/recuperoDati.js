@@ -5,18 +5,21 @@ import { db } from '../components/firebase';
 import { caricaFotoRecuperata, caricaPdfRecuperato } from './storageFoto';
 import { copiaAziendaDalComputer } from './firestoreAzienda';
 import { senzaUndefined } from '../utils/senzaUndefined';
-import { pianificaFile, applicaIndirizzi, idArchivioContratto, nomeStorageRecupero } from '../utils/recuperoDati';
+import {
+  pianificaFile, applicaIndirizzi, idArchivioContratto, nomeStorageRecupero, giaSuFirebase, campiDaCompletare,
+  raccogliRiferimenti,
+} from '../utils/recuperoDati';
 
-// Cosa c'e' gia' su Firebase, per non sovrascriverlo: id e targhe dei
-// veicoli, id di prenotazioni, clienti e documenti in archivio.
+// Cosa c'e' gia' su Firebase (Cestino compreso), per non sovrascriverlo.
 export async function leggiEsistentiPerRecupero() {
   const [veicoli, prenotazioni, clienti, archivio] = await Promise.all(
     ['veicoli', 'prenotazioni', 'clienti', 'archivioDocumenti'].map((nome) => getDocs(collection(db, nome))),
   );
+  const documenti = (snap) => snap.docs.map((d) => ({ ...d.data(), id: d.id }));
   return {
-    veicoli: veicoli.docs.map((d) => ({ id: d.id, targa: d.data().targa || '' })),
-    prenotazioni: prenotazioni.docs.map((d) => d.id),
-    clienti: clienti.docs.map((d) => d.id),
+    veicoli: documenti(veicoli),
+    prenotazioni: documenti(prenotazioni),
+    clienti: documenti(clienti),
     archivio: archivio.docs.map((d) => d.id),
   };
 }
@@ -57,6 +60,22 @@ async function scriviSeNuovo(collezione, id, dati) {
   });
 }
 
+// Aggiunge a un documento gia' presente solo le foto rimaste col vecchio
+// percorso. true = qualcosa e' stato aggiunto.
+async function completaFoto(collezione, id, indirizzi) {
+  const rif = doc(db, collezione, id);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(rif);
+    if (!snap.exists()) return false;
+    const campi = campiDaCompletare(snap.data(), indirizzi);
+    if (!Object.keys(campi).length) return false;
+    tx.update(rif, campi);
+    return true;
+  });
+}
+
+const nomeDocumento = (d) => [d.marca, d.modello, d.targa].filter(Boolean).join(' ') || d.cliente || d.id;
+
 // Esegue `lavoro` su tutti gli elementi, pochi alla volta (Firebase regge
 // bene 5 scritture in parallelo, e l'avanzamento resta leggibile).
 async function aGruppi(elementi, lavoro, perVolta = 5) {
@@ -73,8 +92,13 @@ async function aGruppi(elementi, lavoro, perVolta = 5) {
 export async function eseguiRecupero({ cartella, analisi, letti, onProgresso = () => {} }) {
   const esistenti = await leggiEsistentiPerRecupero();
   const idVeicoli = new Set(esistenti.veicoli.map((v) => v.id));
-  const idPrenotazioni = new Set(esistenti.prenotazioni);
-  const idClienti = new Set(esistenti.clienti);
+  const idPrenotazioni = new Set(esistenti.prenotazioni.map((p) => p.id));
+  const idClienti = new Set(esistenti.clienti.map((c) => c.id));
+  const presenti = {
+    veicoli: giaSuFirebase(analisi.dati.veicoli, esistenti.veicoli),
+    clienti: giaSuFirebase(analisi.dati.clienti, esistenti.clienti),
+    prenotazioni: giaSuFirebase(analisi.dati.prenotazioni, esistenti.prenotazioni),
+  };
   const daScrivere = {
     veicoli: analisi.dati.veicoli.filter((v) => !idVeicoli.has(v.id)),
     clienti: analisi.dati.clienti.filter((c) => !idClienti.has(c.id)),
@@ -82,15 +106,30 @@ export async function eseguiRecupero({ cartella, analisi, letti, onProgresso = (
   };
   const fileDisponibili = { immagini: letti.immagini, contratti: letti.contratti };
   const esito = {
-    veicoli: { scritti: 0, giaPresenti: analisi.dati.veicoli.length - daScrivere.veicoli.length, errori: [] },
+    veicoli: {
+      scritti: 0,
+      giaPresenti: analisi.dati.veicoli.length - daScrivere.veicoli.length + (analisi.veicoliStessaTarga || 0),
+      errori: [],
+    },
     clienti: { scritti: 0, giaPresenti: analisi.dati.clienti.length - daScrivere.clienti.length, errori: [] },
     prenotazioni: { scritti: 0, giaPresenti: analisi.dati.prenotazioni.length - daScrivere.prenotazioni.length, errori: [] },
     file: { caricati: 0, errori: [] },
     archivio: { scritti: 0, giaPresenti: 0, errori: [] },
+    completati: 0,
+    nelCestino: analisi.nelCestino,
   };
 
   // 1. Foto e file citati nei dati da scrivere.
-  const piano = pianificaFile(daScrivere, fileDisponibili);
+  const piano = pianificaFile({
+    veicoli: [...daScrivere.veicoli, ...presenti.veicoli],
+    clienti: [...daScrivere.clienti, ...presenti.clienti],
+    prenotazioni: [...daScrivere.prenotazioni, ...presenti.prenotazioni],
+  }, fileDisponibili);
+  // A chi appartiene ogni file, per dirlo se non si riesce a caricarlo.
+  const diChi = new Map();
+  [daScrivere, presenti].forEach((gruppo) => Object.values(gruppo).flat().forEach((d) => {
+    raccogliRiferimenti(d).forEach((r) => diChi.set(r.valore, nomeDocumento(d)));
+  }));
   const indirizzi = new Map();
   let fatti = 0;
   onProgresso({ fase: 'Caricamento foto', fatti, totale: piano.length });
@@ -112,7 +151,8 @@ export async function eseguiRecupero({ cartella, analisi, letti, onProgresso = (
       indirizzi.set(voce.valore, url);
       esito.file.caricati += 1;
     } catch (error) {
-      esito.file.errori.push(`Foto/file ${voce.nome || 'incorporata'}: ${error.message}`);
+      console.error('Foto non caricata:', error);
+      esito.file.errori.push(`Foto non caricata: ${diChi.get(voce.valore) || 'senza nome'}${voce.nome ? ` (${voce.nome})` : ''}`);
     }
     fatti += 1;
     onProgresso({ fase: 'Caricamento foto', fatti, totale: piano.length });
@@ -135,10 +175,24 @@ export async function eseguiRecupero({ cartella, analisi, letti, onProgresso = (
         if (await scriviSeNuovo(collezione, id, dati)) esito[collezione].scritti += 1;
         else esito[collezione].giaPresenti += 1;
       } catch (error) {
-        esito[collezione].errori.push(`${fase} ${documento.targa || documento.id}: ${error.message}`);
+        esito[collezione].errori.push(`${fase}, non aggiunto: ${nomeDocumento(documento)} (${error.message})`);
       }
       contatore.fatti += 1;
       onProgresso({ fase, fatti: contatore.fatti, totale: elenco.length });
+    });
+  }
+
+  // 2b. Foto da aggiungere ai dati che c'erano gia'.
+  for (const [collezione, elenco] of Object.entries(presenti)) {
+    const daFare = elenco.filter((d) => Object.keys(campiDaCompletare(d, indirizzi)).length);
+    // eslint-disable-next-line no-await-in-loop
+    await aGruppi(daFare, async (documento) => {
+      try {
+        if (await completaFoto(collezione, documento.id, indirizzi)) esito.completati += 1;
+      } catch (error) {
+        console.error('Foto non aggiunta:', error);
+        esito.file.errori.push(`Foto non aggiunta: ${nomeDocumento(documento)}`);
+      }
     });
   }
 
@@ -166,7 +220,8 @@ export async function eseguiRecupero({ cartella, analisi, letti, onProgresso = (
       if (scritto) esito.archivio.scritti += 1;
       else esito.archivio.giaPresenti += 1;
     } catch (error) {
-      esito.file.errori.push(`Contratto ${contratto.nome}: ${error.message}`);
+      console.error('Contratto non salvato:', error);
+      esito.archivio.errori.push(`Contratto non salvato: ${contratto.nome}`);
     }
     fatti += 1;
     onProgresso({ fase: 'Contratti in archivio', fatti, totale: contratti.length });
