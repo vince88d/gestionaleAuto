@@ -341,6 +341,8 @@ function RecuperoDati() {
                     type="checkbox"
                     checked={scelta[chiave]}
                     disabled={niente || spenta}
+                    // Senza niente da aggiungere le spunte non servono: la colonna resta, per l'allineamento.
+                    style={niente ? { visibility: 'hidden' } : undefined}
                     onChange={(e) => setScelta({ ...scelta, [chiave]: e.target.checked })}
                   />
                   <Icona size={22} aria-hidden="true" />
