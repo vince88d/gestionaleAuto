@@ -10,10 +10,11 @@ import { euro } from '../utils/protezioni';
 import {
   contaRichieste, contoRichiesta, filtraRichieste, giornoMedio, RICHIESTE_VISIBILI,
   leggiPrezzo, modoPagamento, ORE_PREVENTIVO_DEFAULT, preventivoInviato, richiesteDaGestire, scadenzaPreventivo, tempoRimasto,
-  ordinaPerStato, riassuntoStati, scadutaQuando, statoRichiesta, telefonoLeggibile,
+  millisRitiro, ordinaPerStato, riassuntoStati, scadutaQuando, statoRichiesta, telefonoLeggibile,
 } from '../utils/richiesteSito';
 import { confermaRichiestaSito, inviaPreventivoRichiesta, messaggioErroreRichiesta, rifiutaRichiestaSito } from '../lib/richiesteSito';
 import { useFormuleKm } from '../lib/firestoreChilometri';
+import { giornoLocale } from '../utils/scadenze';
 import { ascoltaPagamentoInSede } from '../lib/firestoreSito';
 import { riepilogoVoci, vociIniziali } from '../utils/componiPreventivo';
 import './BookingModal.css';
@@ -137,6 +138,9 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
   // Preventivo ancora valido: «ha accettato al telefono» conferma quella cifra e nessun'altra.
   const preventivoAperto = (p) => richieste.some((r) => r.prenotazione.id === p?.id && statoRichiesta(r) === 'attesa');
   const alTelefono = preventivoAperto(daConfermare);
+  // Ritiro passato: con il giorno passato non si conferma, con la sola ora si avvisa (come sul server).
+  const oraRitiroPassata = Boolean(daConfermare) && (millisRitiro(daConfermare.dataInizio, daConfermare.oraInizio) ?? Infinity) <= Date.now();
+  const giornoRitiroPassato = Boolean(daConfermare) && String(daConfermare.dataInizio || '').slice(0, 10) < giornoLocale();
   const conferma = async () => {
     const totale = leggiPrezzo(prezzo);
     if (totale === null) { setErrore('Scrivi il prezzo che hai detto al cliente, ad esempio 135.'); return; }
@@ -297,6 +301,13 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
               Diventa una prenotazione: il cliente riceve un'email con il prezzo, da pagare al ritiro.
               {alTelefono && ' Il link del preventivo smette di funzionare: non potrà più pagare online.'}
             </Dialog.Description>
+            {oraRitiroPassata && (
+              <p className="ric-errore" role="alert">
+                {giornoRitiroPassato
+                  ? 'Il giorno del ritiro è già passato: non si può confermare. Se il cliente viene ancora, inserisci una nuova prenotazione.'
+                  : `L’ora del ritiro (${daConfermare.oraInizio}) è già passata: conferma solo se il cliente viene lo stesso.`}
+              </p>
+            )}
             <form onSubmit={(e) => { e.preventDefault(); conferma(); }}>
               <label className="ric-campo-etichetta" htmlFor="ric-prezzo">Prezzo concordato</label>
               <p className="ric-campo-aiuto" id="ric-prezzo-aiuto">
@@ -311,7 +322,7 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
               {errore && <p className="ric-errore" role="alert">{errore}</p>}
               <div className="confirm-dialog-actions">
                 <button type="button" onClick={() => setDaConfermare(null)} disabled={inCorso} className="confirm-dialog-btn confirm-dialog-btn-secondary">Annulla</button>
-                <button type="submit" disabled={inCorso} className="confirm-dialog-btn confirm-dialog-btn-primary">
+                <button type="submit" disabled={inCorso || giornoRitiroPassato} className="confirm-dialog-btn confirm-dialog-btn-primary">
                   {inCorso ? 'Conferma in corso…' : 'Conferma e avvisa il cliente'}
                 </button>
               </div>

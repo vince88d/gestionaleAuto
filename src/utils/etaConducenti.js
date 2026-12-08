@@ -184,10 +184,10 @@ export function controlloEtaConsegna({ prenotazione, etaConducenti, codiceFiscal
   const n = normalizzaEtaConducenti(etaConducenti);
   const dichiarata = typeof prenotazione?.etaConducente === 'number' ? prenotazione.etaConducente : null;
   const g = prenotazione?.giovaneConducente || null;
-  if (!chiedeEta(n) && dichiarata === null && !g) return null;
-
   const daCf = etaDaCodiceFiscale(codiceFiscale, oggi);
   const x = daCf !== null ? daCf : etaDaDataNascita(dataNascita, oggi);
+  // Sotto l'eta' minima si avvisa sempre, anche se non si chiede l'eta' a nessuno.
+  if (!chiedeEta(n) && dichiarata === null && !g && !(x !== null && x < n.etaMinima)) return null;
   const fonte = daCf !== null ? 'Dal codice fiscale' : 'Dalla data di nascita';
   if (x !== null) {
     const v = valutaEta(n, x);

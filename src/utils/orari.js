@@ -20,6 +20,8 @@ const DA_GETDAY = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
 
 export const PASSO_MINUTI = 30;
 export const TOLLERANZA_PREDEFINITA = 29;
+// Ore di anticipo per chiedere un ritiro dal sito (0 = nessuna).
+export const PREAVVISO_PREDEFINITO = 3;
 
 const feriale = () => ({ aperto: true, fasce: [{ da: '08:30', a: '13:00' }, { da: '15:00', a: '19:30' }] });
 
@@ -32,6 +34,7 @@ export const ORARI_PREDEFINITI = {
   },
   chiusure: [],
   tolleranzaMinuti: TOLLERANZA_PREDEFINITA,
+  preavvisoOre: PREAVVISO_PREDEFINITO,
 };
 
 const ORA = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -71,10 +74,12 @@ export function normalizzaOrari(dati) {
     .map((c) => ({ dal: c.dal, al: DATA.test(c?.al || '') && c.al >= c.dal ? c.al : c.dal, motivo: String(c?.motivo || '').trim() }))
     .sort((a, b) => a.dal.localeCompare(b.dal));
   const t = Number(dati.tolleranzaMinuti);
+  const a = dati.preavvisoOre === undefined || dati.preavvisoOre === '' ? NaN : Number(dati.preavvisoOre);
   return {
     settimana,
     chiusure,
     tolleranzaMinuti: Number.isInteger(t) && t >= 0 && t <= 180 ? t : TOLLERANZA_PREDEFINITA,
+    preavvisoOre: Number.isInteger(a) && a >= 0 && a <= 72 ? a : PREAVVISO_PREDEFINITO,
   };
 }
 
@@ -99,6 +104,8 @@ export function validaOrari(form) {
   });
   const t = Number(form.tolleranzaMinuti);
   if (!(Number.isInteger(t) && t >= 0 && t <= 180)) errori.tolleranza = 'Da 0 a 180 minuti.';
+  const a = form.preavvisoOre === '' ? NaN : Number(form.preavvisoOre ?? PREAVVISO_PREDEFINITO);
+  if (!(Number.isInteger(a) && a >= 0 && a <= 72)) errori.preavviso = 'Da 0 a 72 ore.';
   return errori;
 }
 

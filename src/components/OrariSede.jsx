@@ -220,6 +220,23 @@ function OrariSede({ aperta = true, onToggle }) {
       {mostra('tolleranza') && <span className="imp-errore">{errori.tolleranza}</span>}
       </Blocco>
 
+      <Blocco icona={Timer} titolo="Preavviso per le prenotazioni dal sito" testo="Quante ore prima del ritiro il cliente deve prenotare online. Per ritiri più vicini il sito gli dice di chiamare.">
+      <label className="or-riga">
+        Preavviso:
+        <input
+          type="number"
+          min="0"
+          max="72"
+          className={`imp-input or-tolleranza${mostra('preavviso') ? ' imp-input--errore' : ''}`}
+          value={form.preavvisoOre}
+          onChange={(e) => setForm((f) => ({ ...f, preavvisoOre: e.target.value }))}
+        />
+        ore
+      </label>
+      <p className="or-nota or-esempio">Con 0 si può prenotare fino all’ultimo, ma il preventivo scade all’ora del ritiro e può valere pochi minuti. Le prenotazioni che inserite voi non cambiano.</p>
+      {mostra('preavviso') && <span className="imp-errore">{errori.preavviso}</span>}
+      </Blocco>
+
       <p className="or-anteprima">
         Sul sito si legge: <b>{testoSettimana(anteprima)}</b>
         {chiusureTesto && <> · chiuso {chiusureTesto}</>}

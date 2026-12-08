@@ -199,6 +199,12 @@ describe('controlloEtaConsegna', () => {
   test('senza regole e senza eta\': niente', () => {
     expect(controlloEtaConsegna({ prenotazione: {}, etaConducenti: undefined, codiceFiscale: CF22, oggi: OGGI })).toBeNull();
   });
+  test('minorenne: avvisa anche con le impostazioni di partenza', () => {
+    const r = controlloEtaConsegna({ prenotazione: {}, etaConducenti: undefined, codiceFiscale: 'RSSMRA10C15H501X', oggi: OGGI });
+    expect(r.livello).toBe('errore');
+    expect(r.testo).toMatch(/ha 16 anni: si noleggia dai 18 anni/);
+    expect(controlloEtaConsegna({ prenotazione: {}, etaConducenti: undefined, dataNascita: '2010-01-05', oggi: OGGI }).livello).toBe('errore');
+  });
   test('codice fiscale che torna: niente avviso', () => {
     expect(controlloEtaConsegna({ prenotazione: pren(22), etaConducenti: ESEMPIO, codiceFiscale: CF22, oggi: OGGI })).toBeNull();
     expect(controlloEtaConsegna({ prenotazione: pren(null), etaConducenti: ESEMPIO, codiceFiscale: CF30, oggi: OGGI })).toBeNull();
