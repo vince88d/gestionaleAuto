@@ -25,3 +25,8 @@ test('scadenze passate o entro 30 giorni', () => {
   const v = { scadenze: { assicurazione: '2026-12-01', bollo: '2027-06-01', revisione: '2026-12-21' } };
   expect(avvisiScadenze(v, oggi).map((a) => a.testo)).toEqual(['Assicurazione scaduta', 'Revisione tra 13 giorni']);
 });
+
+test('impegnata: prenotazione dal sito senza targa sull\'unica auto della categoria', () => {
+  const s = stato(auto, noleggio({ targa: '', categoria: 'SUV', origine: 'sito', pagataOnline: true, dataInizio: oggi, dataFine: oggi }));
+  expect([s.gruppo, s.etichetta]).toEqual(['fuori', 'Impegnata']);
+});
