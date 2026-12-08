@@ -52,6 +52,7 @@ import {
 import { prezzoPrenotazione } from '../utils/dashboard';
 import { colonneProtezioneExtra, INTESTAZIONI_PROTEZIONE_EXTRA } from '../utils/archivio';
 import { daAssegnare, veicoliLiberiPerPrenotazione } from '../utils/assegnazioneVeicolo';
+import { autoLibereRichiesta } from '../utils/autoLibereRichiesta';
 import { autoDaCambiare, categoriaPrenotazione } from '../utils/cambioAuto';
 import { prenotazioniSuVeicoloSospeso } from '../utils/disponibilitaCategoria';
 import { giornoLocale, formattaData } from '../utils/scadenze';
@@ -1181,6 +1182,8 @@ return (
     onScegliAuto={(p) => apriSceltaAuto(p, { daDettagli: true })}
     daCambiare={dettagliPrenotazione ? autoDaCambiare(dettagliPrenotazione, availableVehicles, giornoLocale()) : null}
     onCambiaAuto={(p) => cambiaAuto(p, { da: 'dettagli' })}
+    libere={dettagliPrenotazione && daAssegnare(dettagliPrenotazione)
+      ? autoLibereRichiesta(dettagliPrenotazione, availableVehicles, prenotazioni, holds).quante : null}
     onConcludi={(p) => {
      setInfoModalOpen(false);          
     setModalIsOpen(false);            

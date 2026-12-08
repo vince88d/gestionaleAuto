@@ -42,7 +42,7 @@ function MenuPulsante({ etichetta, icona, primario = false, sezioni = [] }) {
   // menu si allinea a destra (senza uscire a sinistra).
   const posiziona = () => {
     const bottone = radice.current?.querySelector('button[aria-haspopup]');
-    const contenitore = radice.current?.closest('.pz') || document.body;
+    const contenitore = radice.current?.closest('.ric-fin, .pz') || document.body;
     if (!bottone) return;
     const b = bottone.getBoundingClientRect();
     const c = contenitore.getBoundingClientRect();
