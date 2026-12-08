@@ -648,7 +648,10 @@ function BookingForm({
               motivoNonAdatta={motivoNonAdatta}
               veicoli={veicoliSelezionabili}
               targaScelta={dati.targa}
-              targaIniziale={initialValues?.targa}
+              // Solo una prenotazione che esiste gia' tiene «sua» l'auto; quella
+              // proposta dalla scheda va controllata nelle date come le altre.
+              targaIniziale={bookingId ? initialValues?.targa : undefined}
+              targaProposta={initialValues?.targa}
               onScegli={scegliVeicolo}
               inizio={dati.dataInizio}
               fine={dati.dataFine}
