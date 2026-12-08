@@ -506,7 +506,7 @@ function BookingForm({
     return (
       <li className={`np-passo ${fatto ? 'np-passo--fatto' : ''} ${attivo ? 'np-passo--attivo' : ''}`}>
         <button type="button" className="np-passo-vai" onClick={() => vaiA(numero)}>
-          <span className="np-passo-numero" aria-hidden="true">{fatto ? <Check size={15} strokeWidth={3} /> : numero}</span>
+          <span className="np-passo-numero" aria-hidden="true">{fatto ? <Check size={16} strokeWidth={3} /> : numero}</span>
           {testo}
           {fatto && <span className="np-nascosto"> (fatto)</span>}
         </button>
@@ -532,7 +532,7 @@ function BookingForm({
           {/* Facoltativa: e' "da fare" solo dopo le prime tre; «da controllare» finche' non la si guarda. */}
           <li className={`np-passo ${passi.quando && passi.auto && passi.chi ? (haScelte4 && !guardato4 ? 'np-passo--attenzione' : guardato4 && haScelte4 ? 'np-passo--fatto' : 'np-passo--attivo') : ''}`}>
             <button type="button" className="np-passo-vai" onClick={() => vaiA(4)}>
-              <span className="np-passo-numero" aria-hidden="true">{haScelte4 && guardato4 && passi.chi ? <Check size={15} strokeWidth={3} /> : 4}</span>
+              <span className="np-passo-numero" aria-hidden="true">{haScelte4 && guardato4 && passi.chi ? <Check size={16} strokeWidth={3} /> : 4}</span>
               Protezione ed extra
               {haScelte4 && !guardato4 && passi.quando && passi.auto && passi.chi && <span className="np-passo-nota"> · da controllare</span>}
             </button>
@@ -714,7 +714,7 @@ function BookingForm({
                         >
                           <span className="np-risultato-nome">{c.nome} {c.cognome}</span>
                           <span className="np-risultato-info">{c.telefono || c.cellulare || c.email || ''}</span>
-                          {documentiCompleti(c) && <span className="np-ok"><ShieldCheck size={15} aria-hidden="true" /> Documenti completi</span>}
+                          {documentiCompleti(c) && <span className="np-ok"><ShieldCheck size={16} aria-hidden="true" /> Documenti completi</span>}
                         </li>
                       ))}
                       {clientiTrovati.length === 0 && (
@@ -744,9 +744,9 @@ function BookingForm({
                     {dati.emailCliente && <span><Mail size={14} aria-hidden="true" /> {dati.emailCliente}</span>}
                   </span>
                   {documentiOk ? (
-                    <span className="np-ok"><ShieldCheck size={15} aria-hidden="true" /> Documenti completi</span>
+                    <span className="np-ok"><ShieldCheck size={16} aria-hidden="true" /> Documenti completi</span>
                   ) : (
-                    <span className="np-da-fare"><FileWarning size={15} aria-hidden="true" /> Codice fiscale e patente si completano alla consegna</span>
+                    <span className="np-da-fare"><FileWarning size={16} aria-hidden="true" /> Codice fiscale e patente si completano alla consegna</span>
                   )}
                   {mostraErrore('telefono') && <span className="np-errore" role="alert">{errori.telefono}</span>}
                   {clienteInAnagrafica && (
