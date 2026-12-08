@@ -17,7 +17,7 @@ le rimaneggiamo, non tutte insieme.
 | `--primario` | `#1a6fb0` | l'azione principale e ciò che si clicca |
 | `--primario-su` | `#14598d` | passaggio del mouse sul primario |
 | `--ok` / `--ok-sfondo` | `#176b40` / `#e7f5ec` | disponibile, andato a buon fine |
-| `--libera` / `--libera-testo` | `#91c499` / `#10291a` | lo stato «Libera» di un'auto (verde salvia, scritta scura) |
+| `--libera` / `--libera-testo` | `#cdeec0` / `#1f4d14` | lo stato «Libera» di un'auto (verde prato chiaro) |
 | `--attenzione` / `--attenzione-sfondo` | `#7a5000` / `#fff4db` | scadenze, cose da controllare |
 | `--errore` / `--errore-sfondo` | `#a93226` / `#fdecea` | rifiuti, blocchi, niente auto |
 
