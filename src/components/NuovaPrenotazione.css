@@ -398,34 +398,46 @@
 .np-riepilogo {
   position: sticky;
   top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px;
-  border: 1px solid #e3e8ee;
+  border: 1px solid #8794a2;
   border-radius: 12px;
   background: #fff;
+  overflow: hidden;
 }
 
-.np-conto, .np-azioni { display: flex; flex-direction: column; gap: 16px; }
-.np-azioni { gap: 8px; }
+.pz .np-riepilogo-titolo { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 16px; background: #dbe7f3; color: #12314f; font-size: 18px; font-weight: 700; }
+.np-dentro { display: flex; flex-direction: column; gap: 4px; padding: 8px 16px 12px; }
+.np-dentro > .np-conferma, .np-dentro > .np-chiedi { margin-top: 4px; }
 
-.pz .np-riepilogo-titolo { margin: 0; font-size: 18px; font-weight: 700; color: #1e2a36; }
+/* Ritiro e riconsegna affiancati, con i loro colori (DESIGN.md) */
+.np-quando { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.np-quando-blocco { display: flex; flex-direction: column; align-items: flex-start; font-size: 14px; color: #455364; }
+.np-quando-blocco b { font-size: 18px; line-height: 1.25; color: #1e2a36; }
+.np-quando-tipo { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.np-quando--ritiro .np-quando-tipo { color: #6b3fa0; }
+.np-quando--rientro .np-quando-tipo { color: #b4530a; }
+.np-quando p { grid-column: 1 / -1; margin: 0; font-size: 14px; color: #455364; }
 
-.np-dati { display: flex; flex-direction: column; gap: 12px; margin: 0; }
-.np-dati div { display: flex; flex-direction: column; gap: 4px; }
-.np-dati dt { font-size: 14px; color: #455364; }
-.np-dati dd { margin: 0; font-size: 16px; font-weight: 600; }
+.np-voce { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; border-top: 1px solid #e3e8ee; }
+.np-voce > span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.np-voce small { font-size: 14px; color: #455364; }
+.np-voce b { font-size: 18px; line-height: 1.25; }
+.np-targa { flex: none; padding: 0 8px; border: 1px solid #8794a2; border-radius: 4px; font-size: 14px; font-weight: 700; }
 .np-capitalizza { text-transform: capitalize; }
-.np-vuoto { color: #455364; font-weight: 400; text-transform: none; }
+.np-vuoto { color: #455364; }
 
 .np-prezzi {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-top: 16px;
+  gap: 4px;
+  padding-top: 4px;
   border-top: 1px solid #e3e8ee;
 }
+.np-riga-km { margin: 0; font-size: 14px; color: #455364; }
+
+.np-da-scrivere { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 8px 12px; border-radius: 8px; background: #fff4db; color: #7a5000; font-size: 14px; }
+.np-da-scrivere svg { flex: none; }
+.np-da-scrivere > span { flex: 1; }
+.pz .np-da-scrivere .np-link { margin-left: auto; color: #7a5000; text-decoration: underline; }
 
 .np-riga-prezzo { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; }
 
@@ -434,13 +446,13 @@
   justify-content: space-between;
   align-items: baseline;
   padding-top: 8px;
-  border-top: 1px solid #e3e8ee;
+  border-top: 2px solid #1e2a36;
   font-size: 28px;
   font-weight: 700;
 }
 
 .pz .np-conferma {
-  min-height: 56px;
+  min-height: 48px;
   margin: 0;
   border: none;
   border-radius: 8px;
@@ -458,7 +470,7 @@
 .pz .np-conferma:focus-visible { outline: 3px solid #5fb0f0; outline-offset: 2px; }
 
 .pz .np-solo {
-  min-height: 48px;
+  min-height: 44px;
   margin: 0;
   border: 2px solid #176b40;
   border-radius: 8px;
@@ -473,55 +485,7 @@
 .pz .np-solo:disabled { opacity: 0.6; cursor: wait; }
 .pz .np-solo:focus-visible { outline: 3px solid #5fb0f0; outline-offset: 2px; }
 
-.np-oggi {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid #c9dff1;
-  border-radius: 8px;
-  background: #eaf4fc;
-  color: #12314f;
-  font-size: 14px;
-  line-height: 1.45;
-}
-.np-oggi svg { flex: none; margin-top: 1px; }
-
 .np-manca { margin: 0; font-size: 14px; font-weight: 700; color: #a93226; text-align: center; }
-.np-dopo { margin: 0; font-size: 14px; color: #455364; text-align: center; }
-
-.pz .np-annulla {
-  min-height: 44px;
-  margin: 0;
-  border: 1px solid #8794a2;
-  border-radius: 8px;
-  background: #fff;
-  color: #455364;
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pz .np-annulla:hover { background: #f5f6f8; }
-
-/* Schermo basso: i dati del riepilogo scorrono da soli, i pulsanti restano
-   fermi in fondo. 155px = testata (anche su due righe) piu' i margini. */
-@media (min-width: 901px) {
-  .np-riepilogo { max-height: calc(92vh - 155px); overflow-y: auto; }
-  .np-conto { flex: 1 1 auto; min-height: 96px; overflow-y: auto; }
-  .np-azioni { flex-shrink: 0; }
-}
-
-/* Molto basso: «Solo prenota» e «Annulla» affiancati. */
-@media (min-width: 901px) and (max-height: 850px) {
-  .np-azioni { display: grid; grid-template-columns: 1fr 1fr; }
-  .np-azioni > * { grid-column: 1 / -1; }
-  .np-azioni:has(.np-solo) > .np-solo,
-  .np-azioni:has(.np-solo) > .np-annulla { grid-column: auto; }
-  .np-azioni > .np-chiedi, .np-azioni > .np-dopo, .np-azioni > .np-manca { order: 1; }
-}
 
 /* Finestra stretta: una colonna, riepilogo in fondo */
 @media (max-width: 900px) {
@@ -551,7 +515,7 @@
 .np-passo--attenzione { color: #7a5000; }
 .np-passo--attenzione .np-passo-numero { background: #7a5000; color: #fff; }
 .np-passo-nota { font-weight: 600; }
-#np-sezione-1, #np-sezione-2, #np-sezione-3, #np-sezione-4 { scroll-margin-top: 8px; }
+#np-sezione-1, #np-sezione-2, #np-sezione-3, #np-sezione-4, #np-sezione-km { scroll-margin-top: 8px; }
 
 /* Pillola: finche' la sezione 4 e' fuori vista e non e' stata guardata */
 .pz .np-pillola {
@@ -566,19 +530,13 @@
 .pz .np-pillola:focus-visible { outline: 3px solid #5fb0f0; outline-offset: 2px; }
 
 /* Riquadro «Protezione ed extra» nel Riepilogo */
-.np-scelte { padding: 12px 12px; border: 1px solid #f0c75e; border-radius: 8px; background: #fff4db; }
-.np-scelte--ok { border-color: #bfe3cd; background: #e7f5ec; }
-.np-scelte-titolo {
-  display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  margin: 0 0 4px; font-size: 14px; font-weight: 600; color: #7a5000;
-}
+.np-scelte { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; border-radius: 8px; background: #fff4db; }
+.np-scelte--ok { background: #f5f6f8; }
+.np-scelte-testi { min-width: 0; }
+.np-scelte-titolo { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; font-size: 14px; font-weight: 600; color: #7a5000; }
 .np-scelte--ok .np-scelte-titolo { color: #176b40; }
 .np-scelte-titolo > span:first-child { display: inline-flex; align-items: center; gap: 4px; }
-.np-scelte-riga { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 0; font-size: 16px; }
-.np-scelte-riga + .np-scelte-riga { border-top: 1px dashed #f0c75e; }
-.np-scelte--ok .np-scelte-riga + .np-scelte-riga { border-top-color: #cfe8da; }
-.np-scelte-riga b { display: block; font-weight: 600; }
-.np-scelte-riga em { display: block; font-style: normal; font-size: 14px; color: #455364; }
+.np-scelte-riga { display: block; font-size: 14px; }
 
 /* Avviso prima di confermare senza aver guardato la sezione 4 */
 .np-chiedi { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #f0c75e; border-radius: 8px; background: #fff4db; font-size: 14px; line-height: 1.45; }
@@ -601,3 +559,5 @@
 .np-km-dich-campo span { font-size: 14px; color: #455364; }
 .np-km-dich-ill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 600; cursor: pointer; }
 .np-km-dich-ill input { width: 20px; height: 20px; accent-color: #1a6fb0; }
+
+.np-chiedi { scroll-margin-bottom: 40px; }

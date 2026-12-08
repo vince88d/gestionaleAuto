@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import DatePicker from 'react-datepicker';
 import { it } from 'date-fns/locale';
 import 'react-datepicker/dist/react-datepicker.css';
-import { Check, Search, UserPlus, Phone, Mail, ShieldCheck, FileWarning, ArrowDown, AlertTriangle, KeyRound, Info } from 'lucide-react';
+import { Check, Search, UserPlus, Phone, Mail, ShieldCheck, FileWarning, ArrowDown, AlertTriangle, KeyRound, CalendarCheck, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import ClienteFormModal from './ClienteFormModal';
 import SceltaVeicolo from './SceltaVeicolo';
 import { scorriAlPrimoErrore } from '../utils/scorriAlPrimoErrore';
@@ -48,12 +48,9 @@ const CAMPI_VUOTI = {
 };
 const nomeVeicolo = (v) => [v?.marca, v?.modello].filter(Boolean).join(' ') || v?.targa || '';
 const euro = (valore) => `${Number(valore || 0).toFixed(2).replace('.', ',')} €`;
-const dataLunga = (iso) => (iso
-  ? new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' })
-  : '');
+const dataCorta = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
 const versoData = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`) : null);
 const daData = (date) => (date ? giornoLocale(date) : '');
-const conOra = (iso, ora) => `${dataLunga(iso)}${ora ? ` alle ${oraBreve(ora)}` : ''}`;
 
 // Ora accanto alla data, ogni 30 minuti, solo nell'arco della giornata di
 // lavoro (vedi oreDelMenu). Le ore in cui la sede e' chiusa
@@ -122,7 +119,6 @@ function BookingForm({
   clienti = [],
   prenotazioni = [],
   salvando = false,
-  onAnnulla,
   onModificato,
   // Protezioni per categoria e catalogo degli optional (vedi lib/useExtra.js).
   protezioni = {},
@@ -496,6 +492,25 @@ function BookingForm({
     osserva.observe(el);
     return () => osserva.disconnect();
   }, [haScelte4]);
+  // Riepilogo piu' alto della finestra: scorre con la pagina fino in fondo e
+  // poi resta fermo li' (pulsanti in vista, nessun secondo scorrimento).
+  const riepilogoRef = useRef(null);
+  useEffect(() => {
+    const el = riepilogoRef.current;
+    const corpo = corpoRef.current;
+    if (!el || !corpo || typeof ResizeObserver === 'undefined') return undefined;
+    const osserva = new ResizeObserver(() => {
+      el.style.top = `${Math.min(0, corpo.clientHeight - 48 - el.offsetHeight)}px`;
+    });
+    osserva.observe(el);
+    osserva.observe(corpo);
+    return () => osserva.disconnect();
+  }, []);
+  // La domanda «Confermi così?» deve comparire dove si vede.
+  const chiediRef = useRef(null);
+  useEffect(() => {
+    if (chiediConferma) chiediRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }, [chiediConferma]);
   const vaiA = (numero) => {
     corpoRef.current?.querySelector(`#np-sezione-${numero}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
@@ -880,7 +895,7 @@ function BookingForm({
               attiva={passi.quando && passi.auto && passi.chi}
             />
             {conKm && (
-              <section className="np-sezione np-km" aria-labelledby="np-km-titolo">
+              <section id="np-sezione-km" className="np-sezione np-km" aria-labelledby="np-km-titolo">
                 <h3 className="np-sezione-titolo" id="np-km-titolo">Chilometri</h3>
                 {formuleKm.modo === 'dichiarati' ? (
                   <>
@@ -940,46 +955,39 @@ function BookingForm({
         </div>
 
         {/* Riepilogo sempre visibile */}
-        <aside className="np-riepilogo" aria-label="Riepilogo">
-          <div className="np-conto">
-            <h3 className="np-riepilogo-titolo">Riepilogo</h3>
-            <dl className="np-dati">
-              <div>
-                <dt>Quando</dt>
-                <dd>{giorni > 0 ? `da ${conOra(dati.dataInizio, dati.oraInizio)} a ${conOra(dati.dataFine, dati.oraFine)} · ${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}` : <span className="np-vuoto">da scegliere</span>}</dd>
+        <aside className="np-riepilogo" aria-label="Riepilogo" ref={riepilogoRef}>
+          <h3 className="np-riepilogo-titolo"><CalendarCheck size={22} aria-hidden="true" /> La prenotazione</h3>
+          <div className="np-dentro">
+            <div className="np-quando">
+              <div className="np-quando-blocco np-quando--ritiro">
+                <span className="np-quando-tipo"><ArrowUpRight size={16} aria-hidden="true" /> Ritiro</span>
+                <b>{dati.dataInizio ? dataCorta(dati.dataInizio) : 'da scegliere'}</b>
+                {dati.dataInizio && dati.oraInizio && <span>ore {oraBreve(dati.oraInizio)}</span>}
               </div>
-              <div>
-                <dt>Auto</dt>
-                <dd>{veicoloScelto ? `${nomeVeicolo(veicoloScelto)} · ${veicoloScelto.targa}` : <span className="np-vuoto">da scegliere</span>}</dd>
+              <div className="np-quando-blocco np-quando--rientro">
+                <span className="np-quando-tipo"><ArrowDownLeft size={16} aria-hidden="true" /> Riconsegna</span>
+                <b>{dati.dataFine ? dataCorta(dati.dataFine) : 'da scegliere'}</b>
+                {dati.dataFine && dati.oraFine && <span>ore {oraBreve(dati.oraFine)}</span>}
               </div>
-              <div>
-                <dt>Cliente</dt>
-                <dd className="np-capitalizza">{dati.cliente.trim() || <span className="np-vuoto">da scegliere</span>}</dd>
-              </div>
-              {(conKm || (sito && kmScelti)) && kmScelti && (
-                <div>
-                  <dt>Km</dt>
-                  <dd>{kmScelti.nome}{kmScelti.kmInclusi ? ` · ${kmScelti.kmInclusi.toLocaleString('it-IT')} inclusi` : ''}</dd>
-                </div>
-              )}
-            </dl>
+              {giorni > 0 && <p>{giorni} {giorni === 1 ? 'giorno' : 'giorni'} di noleggio</p>}
+            </div>
 
-            {haScelte4 && (
-              <div className={`np-scelte ${guardato4 ? 'np-scelte--ok' : ''}`}>
-                <p className="np-scelte-titolo">
-                  <span>{guardato4 ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : <AlertTriangle size={14} aria-hidden="true" />} Protezione ed extra</span>
-                  <span>{guardato4 ? 'scelti' : 'da controllare'}</span>
-                </p>
-                <div className="np-scelte-riga">
-                  <span><b>Protezione</b><em>{sceltoTesto.protezione}</em></span>
-                  <button type="button" className="np-link np-link--piccolo" onClick={() => vaiA(4)}>Cambia</button>
-                </div>
-                <div className="np-scelte-riga">
-                  <span><b>Extra</b><em>{sceltoTesto.extra}</em></span>
-                  <button type="button" className="np-link np-link--piccolo" onClick={() => vaiA(4)}>{sceltoTesto.extra === 'nessuno' ? 'Aggiungi' : 'Cambia'}</button>
-                </div>
-              </div>
-            )}
+            <div className="np-voce">
+              <span>
+                <small>Auto</small>
+                {veicoloScelto ? <b>{nomeVeicolo(veicoloScelto)}</b> : <span className="np-vuoto">da scegliere</span>}
+              </span>
+              {veicoloScelto
+                ? <span className="np-targa">{veicoloScelto.targa}</span>
+                : <button type="button" className="np-link" onClick={() => vaiA(2)}>Scegli</button>}
+            </div>
+            <div className="np-voce">
+              <span>
+                <small>Cliente</small>
+                {dati.cliente.trim() ? <b className="np-capitalizza">{dati.cliente.trim()}</b> : <span className="np-vuoto">da scegliere</span>}
+              </span>
+              {!dati.cliente.trim() && <button type="button" className="np-link" onClick={() => vaiA(3)}>Scegli</button>}
+            </div>
 
             <div className="np-prezzi">
               {sito ? (
@@ -1014,7 +1022,14 @@ function BookingForm({
               )}
               {!sito && preventivo?.protezione && (
                 <div className="np-riga-prezzo">
-                  <span>Protezione {preventivo.protezione.tipo === 'totale' ? 'Totale' : 'Base'}</span>
+                  <span>
+                    Protezione {preventivo.protezione.tipo === 'totale' ? 'Totale' : 'Base'}
+                    {typeof protezioneMostrata?.danni === 'number' && (
+                      <span className="np-riga-dettaglio">
+                        {protezioneMostrata.danni === 0 ? 'nessuna franchigia sui danni' : `franchigia danni ${euroTondo(protezioneMostrata.danni)}`}
+                      </span>
+                    )}
+                  </span>
                   <span>{preventivo.protezione.tipo === 'totale' ? euro(preventivo.protezione.prezzo) : 'inclusa'}</span>
                 </div>
               )}
@@ -1033,54 +1048,52 @@ function BookingForm({
                   <span>{euro(o.totale)}</span>
                 </div>
               ))}
+              {(conKm || (sito && kmScelti)) && kmScelti && (
+                <p className="np-riga-km">{kmScelti.nome}{kmScelti.kmInclusi ? ` · ${kmScelti.kmInclusi.toLocaleString('it-IT')} km inclusi` : ''}</p>
+              )}
               {typeof protezioneMostrata?.cauzione === 'number' && (
                 <p className="px-cauzione">
                   <span className="px-cauzione-riga">
                     <b>Cauzione da bloccare al ritiro</b>
                     <b className="px-cifra">{euroTondo(protezioneMostrata.cauzione)}</b>
                   </span>
-                  <span className="px-cauzione-testo">
-                    <b>Non è un costo:</b> si blocca sulla carta come garanzia e si sblocca alla riconsegna, salvo addebiti.
-                  </span>
-                  {typeof protezioneMostrata.danni === 'number' && (
-                    <span className="px-cauzione-testo">
-                      {protezioneMostrata.danni === 0
-                        ? 'Nessuna franchigia sui danni: il cliente non paga nulla per i danni coperti.'
-                        : <>Franchigia sui danni <span className="px-cifra">{euroTondo(protezioneMostrata.danni)}</span>: in caso di danno il cliente paga al massimo questa cifra.</>}
-                    </span>
-                  )}
+                  <span className="px-cauzione-testo"><b>Non è un costo:</b> si sblocca alla riconsegna.</span>
                 </p>
               )}
-              {preventivo?.errore && <p className="np-manca" role="alert">{preventivo.errore}</p>}
             </div>
 
-            {consegnaSubitoPossibile && (
-              <p className="np-oggi">
-                <Info size={18} aria-hidden="true" />
-                <span>Il ritiro è oggi: se il cliente è in ufficio puoi consegnare subito l&apos;auto.</span>
-              </p>
+            {haScelte4 && (
+              <div className={`np-scelte ${guardato4 ? 'np-scelte--ok' : ''}`}>
+                <div className="np-scelte-testi">
+                  <p className="np-scelte-titolo">
+                    <span>{guardato4 ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : <AlertTriangle size={16} aria-hidden="true" />} Protezione ed extra</span>
+                    <span>{guardato4 ? 'scelti' : 'da controllare'}</span>
+                  </p>
+                  <span className="np-scelte-riga">{sceltoTesto.protezione} · extra: {sceltoTesto.extra}</span>
+                </div>
+                <button type="button" className="np-link" onClick={() => vaiA(4)}>Cambia</button>
+              </div>
             )}
-          </div>
-          <div className="np-azioni">
+
+            {preventivo?.errore && (
+              <div className="np-da-scrivere" role="alert">
+                <AlertTriangle size={18} aria-hidden="true" />
+                <span>{preventivo.errore}</span>
+                {/\bkm\b/i.test(preventivo.errore) && (
+                  <button type="button" className="np-link" onClick={() => vaiA('km')}>Vai ai km</button>
+                )}
+              </div>
+            )}
+
             <div className="np-totale">
               <span>Totale</span>
               <span>{euro(totale)}</span>
             </div>
-            {consegnaSubitoPossibile ? (
-              <>
-                <button type="button" className="np-conferma" disabled={salvando} onClick={(e) => invia(e, true)}>
-                  <KeyRound size={20} aria-hidden="true" />
-                  {salvando ? 'Salvataggio…' : 'Prenota e consegna ora'}
-                </button>
-                <button type="submit" className="np-solo" disabled={salvando}>Solo prenota</button>
-              </>
-            ) : (
-              <button type="submit" className="np-conferma" disabled={salvando}>
-                {salvando ? 'Salvataggio…' : bookingId ? 'Salva modifiche' : 'Conferma prenotazione'}
-              </button>
+            {tentato && erroriElenco.length > 0 && (
+              <p className="np-manca" role="alert">Manca ancora: {erroriElenco.join(', ')}.</p>
             )}
-            {chiediConferma && !guardato4 && (
-              <div className="np-chiedi" role="status">
+            {chiediConferma && !guardato4 ? (
+              <div className="np-chiedi" role="status" ref={chiediRef}>
                 <b>Confermi così?</b>
                 <span>
                   Protezione {sceltoTesto.protezione.split(' · ')[0]}
@@ -1092,19 +1105,18 @@ function BookingForm({
                   <button type="button" className="np-chiedi-si" onClick={eseguiInvio} disabled={salvando}>Sì, conferma</button>
                 </span>
               </div>
-            )}
-            {tentato && erroriElenco.length > 0 ? (
-              <p className="np-manca" role="alert">Manca ancora: {erroriElenco.join(', ')}.</p>
+            ) : consegnaSubitoPossibile ? (
+              <>
+                <button type="button" className="np-conferma" disabled={salvando} onClick={(e) => invia(e, true)}>
+                  <KeyRound size={20} aria-hidden="true" />
+                  {salvando ? 'Salvataggio…' : 'Prenota e consegna ora'}
+                </button>
+                <button type="submit" className="np-solo" disabled={salvando}>Solo prenota</button>
+              </>
             ) : (
-              !bookingId && dati.dataInizio && (
-                <p className="np-dopo">
-                  {consegnaSubitoPossibile ? '«Solo prenota» la salva: la consegna la fai dopo dalla Dashboard, ' : `Il ${formattaData(dati.dataInizio)} la trovi in Dashboard, `}
-                  sotto «Da consegnare al cliente».
-                </p>
-              )
-            )}
-            {onAnnulla && (
-              <button type="button" className="np-annulla" onClick={onAnnulla} disabled={salvando}>Annulla</button>
+              <button type="submit" className="np-conferma" disabled={salvando}>
+                {salvando ? 'Salvataggio…' : bookingId ? 'Salva modifiche' : 'Conferma prenotazione'}
+              </button>
             )}
           </div>
         </aside>

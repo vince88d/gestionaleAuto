@@ -1049,7 +1049,6 @@ return (
     <BookingModal key={forceRenderKey} open={modalIsOpen} onClose={handleRequestCancelBooking} className="pz-dialog np-dialog">
       <BookingForm
         onSubmit={handleBookingSubmit}
-        onAnnulla={handleRequestCancelBooking}
         initialValues={formData}
         availableVehicles={availableVehicles}
         veicoli={availableVehicles}

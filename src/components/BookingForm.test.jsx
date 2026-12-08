@@ -40,7 +40,6 @@ const apri = (initialValues = { dataInizio: '2099-03-10' }) => {
   render(
     <BookingForm
       onSubmit={onSubmit}
-      onAnnulla={jest.fn()}
       initialValues={initialValues}
       availableVehicles={veicoli}
       veicoli={veicoli}
@@ -98,7 +97,10 @@ test('ora di uscita e rientro: proposta alle 9:00, avvisi fuori orario e giorno 
   expect(screen.getAllByText('4 giorni').length).toBeGreaterThan(0);
   expect(screen.getByText(/Venerdì 13 alle 20:00 la sede è chiusa \(aperta 8:30–13:00 \/ 15:00–19:30\)\./)).toBeInTheDocument();
   expect(screen.getByText(/si contano 4 giorni \(rientrando entro le 9:29 sarebbero 3\)/)).toBeInTheDocument();
-  expect(screen.getByText(/da mar 10 marzo alle 9:00 a ven 13 marzo alle 20:00 · 4 giorni/)).toBeInTheDocument();
+  const riepilogo = screen.getByRole('complementary', { name: 'Riepilogo' });
+  expect(riepilogo).toHaveTextContent(/Ritiromar 10 marore 9:00/);
+  expect(riepilogo).toHaveTextContent(/Riconsegnaven 13 marore 20:00/);
+  expect(riepilogo).toHaveTextContent('4 giorni di noleggio');
 
   // Il pulsante riporta il rientro all'ora dell'uscita.
   fireEvent.click(screen.getByRole('button', { name: 'Rientro alle 9:00' }));
@@ -211,7 +213,7 @@ describe('domanda 4: protezione ed extra', () => {
     expect(screen.getAllByText('Seggiolino × 1').length).toBeGreaterThan(0); // riga prezzo e riquadro «Protezione ed extra»
     // 3 giorni x 35 + Totale 36 + seggiolino 24
     expect(screen.getByText('165,00 €')).toBeInTheDocument();
-    expect(screen.getByText(/non paga nulla/)).toBeInTheDocument();
+    expect(screen.getByText('nessuna franchigia sui danni')).toBeInTheDocument();
     expect(screen.getByText(/Non è un costo:/)).toBeInTheDocument(); // la cauzione e' una garanzia
     expect(screen.getByText(/Franchigia: la parte che il cliente paga in caso di danno/)).toBeInTheDocument();
     expect(screen.getByText('Solo al banco')).toBeInTheDocument();
@@ -423,7 +425,6 @@ describe('prenota e consegna ora (cliente in ufficio)', () => {
     // senza auto scelta la consegna subito non c'e'
     expect(screen.queryByRole('button', { name: 'Prenota e consegna ora' })).toBeNull();
     compila();
-    expect(screen.getByText(/Il ritiro è oggi/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Solo prenota' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
