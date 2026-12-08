@@ -6,7 +6,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import './RecuperoDati.css';
-import { analizzaRecupero, testoResoconto, testoEsitoRecupero, erroriEsito } from '../utils/recuperoDati';
+import {
+  analizzaRecupero, applicaScelta, nonScelti, testoResoconto, testoEsitoRecupero, erroriEsito, TUTTO_SCELTO,
+} from '../utils/recuperoDati';
 import {
   leggiEsistentiPerRecupero, leggiMemoriaInterna, eseguiRecupero, ascoltaArchivioDocumenti,
 } from '../lib/recuperoDati';
@@ -71,6 +73,7 @@ function RecuperoDati() {
   const [sorgente, setSorgente] = useState(null);
   const [letti, setLetti] = useState(null);
   const [analisi, setAnalisi] = useState(null);
+  const [scelta, setScelta] = useState(TUTTO_SCELTO);
   const [progresso, setProgresso] = useState(null);
   const [esito, setEsito] = useState(null);
   const [occupato, setOccupato] = useState(false);
@@ -106,6 +109,7 @@ function RecuperoDati() {
       const esistenti = await leggiEsistentiPerRecupero();
       setSorgente(scelta);
       setLetti(datiLetti);
+      setScelta(TUTTO_SCELTO);
       setAnalisi({
         ...analizzaRecupero(datiLetti, esistenti, { immagini: datiLetti.immagini, contratti: datiLetti.contratti }),
         fatta: new Date(),
@@ -134,10 +138,11 @@ function RecuperoDati() {
     setErrore('');
     setProgresso({ fase: 'Preparazione', fatti: 0, totale: 0 });
     try {
+      const scelto = applicaScelta(analisi, letti, scelta);
       const risultato = await eseguiRecupero({
-        cartella: sorgente.cartella, analisi, letti, onProgresso: setProgresso,
+        cartella: sorgente.cartella, analisi: scelto.analisi, letti: scelto.letti, onProgresso: setProgresso,
       });
-      setEsito({ ...risultato, finito: new Date() });
+      setEsito({ ...risultato, nonScelti: nonScelti(scelta), finito: new Date() });
     } catch (error) {
       console.error('Errore importazione:', error);
       setEsito(null);
@@ -274,13 +279,22 @@ function RecuperoDati() {
     const senzaFoto = c.fileMancanti > 0 && letti.immagini.length === 0;
     const senzaContratti = letti.contratti.length === 0;
     const niente = !c.veicoli.nuovi && !c.prenotazioni.nuovi && !c.clienti.nuovi && !c.fileDaCaricare && !c.contrattiArchivio;
+    const scelto = applicaScelta(analisi, letti, scelta);
+    // [chiave, icona, quanti entrano, nome, c'erano gia', mostrare la riga, spunta spenta]
     const righe = [
-      [Car, c.veicoli.nuovi, c.veicoli.nuovi === 1 ? 'veicolo' : 'veicoli', c.veicoli.giaPresenti],
-      [CalendarDays, c.prenotazioni.nuovi, c.prenotazioni.nuovi === 1 ? 'prenotazione' : 'prenotazioni', c.prenotazioni.giaPresenti],
-      [Users, c.clienti.nuovi, c.clienti.nuovi === 1 ? 'cliente' : 'clienti', c.clienti.giaPresenti],
-      [Image, c.fileDaCaricare, 'foto e allegati', 0],
-      [FileText, c.contrattiArchivio, c.contrattiArchivio === 1 ? 'contratto PDF' : 'contratti PDF', c.contrattiGiaInArchivio],
-    ];
+      ['veicoli', Car, c.veicoli.nuovi, c.veicoli.nuovi === 1 ? 'veicolo' : 'veicoli', c.veicoli.giaPresenti],
+      ['prenotazioni', CalendarDays, c.prenotazioni.nuovi, c.prenotazioni.nuovi === 1 ? 'prenotazione' : 'prenotazioni', c.prenotazioni.giaPresenti],
+      ['clienti', Users, c.clienti.nuovi, c.clienti.nuovi === 1 ? 'cliente' : 'clienti', c.clienti.giaPresenti],
+      ['foto', Image, scelto.foto, 'foto e allegati', 0, c.fileDaCaricare > 0, scelto.foto === 0],
+      ['contratti', FileText, c.contrattiArchivio, c.contrattiArchivio === 1 ? 'contratto PDF' : 'contratti PDF',
+        c.contrattiGiaInArchivio, undefined, c.contrattiArchivio === 0],
+    ].filter(([, , n, , gia, mostra = n || gia]) => mostra);
+    const parziale = righe.some(([chiave]) => !scelta[chiave]);
+    const notaRiga = (chiave, gia) => {
+      if (!scelta[chiave]) return 'non entrano';
+      if (chiave === 'foto') return 'delle voci scelte';
+      return gia > 0 ? `${gia} ${gia === 1 ? 'c\'era' : 'c\'erano'} già` : '';
+    };
 
     return (
       <div className="imd">
@@ -300,20 +314,42 @@ function RecuperoDati() {
             </span>
           </Avviso>
         )}
-        <AvvisoCestino nelCestino={analisi.nelCestino} />
+        {scelto.senzaAuto > 0 && (
+          <Avviso titolo="Hai tolto i veicoli.">
+            <span>
+              {scelto.senzaAuto === 1
+                ? '1 prenotazione resterà senza la scheda della sua auto.'
+                : `${scelto.senzaAuto} prenotazioni resteranno senza la scheda della loro auto.`}
+              {' '}Puoi importare i veicoli anche dopo.
+            </span>
+          </Avviso>
+        )}
+        <AvvisoCestino nelCestino={scelto.analisi.nelCestino} />
         {niente && gravi.length === 0 && (
           <Avviso tipo="ok" Icona={CheckCircle} titolo="È già tutto nel gestionale: non c'è niente da aggiungere." />
         )}
 
         <div className="imd-box">
-          <h2 className="imd-fascia"><ListChecks size={22} aria-hidden="true" /> Ecco cosa entra nel gestionale</h2>
+          <h2 className="imd-fascia">
+            <ListChecks size={22} aria-hidden="true" /> {niente ? 'Cosa c\'è nei vecchi dati' : 'Scegli cosa importare'}
+          </h2>
           <ul className="imd-conta">
-            {righe.filter(([, n, , gia]) => n || gia).map(([Icona, n, nome, gia]) => (
-              <li key={nome}>
-                <Icona size={22} aria-hidden="true" />
-                <strong>{n}</strong>
-                <span>{nome}</span>
-                <em>{gia > 0 ? `${gia} ${gia === 1 ? 'c\'era' : 'c\'erano'} già` : ''}</em>
+            {righe.map(([chiave, Icona, n, nome, gia, , spenta]) => (
+              <li key={chiave} className={scelta[chiave] ? undefined : 'imd-tolta'}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={scelta[chiave]}
+                    disabled={niente || spenta}
+                    // Senza niente da aggiungere le spunte non servono: la colonna resta, per l'allineamento.
+                    style={niente ? { visibility: 'hidden' } : undefined}
+                    onChange={(e) => setScelta({ ...scelta, [chiave]: e.target.checked })}
+                  />
+                  <Icona size={22} aria-hidden="true" />
+                  <strong>{n}</strong>
+                  <span>{nome}</span>
+                  <em>{notaRiga(chiave, gia)}</em>
+                </label>
               </li>
             ))}
           </ul>
@@ -357,8 +393,9 @@ function RecuperoDati() {
             )}
           </div>
           {!niente && gravi.length === 0 && (
-            <button type="button" className="imd-btn imd-btn--pieno" onClick={importa} disabled={occupato}>
-              <Check size={18} aria-hidden="true" /> {senzaFoto ? 'Importa senza foto' : 'Importa tutto'}
+            <button type="button" className="imd-btn imd-btn--pieno" onClick={importa} disabled={occupato || scelto.vuota}>
+              <Check size={18} aria-hidden="true" />{' '}
+              {parziale ? 'Importa le cose scelte' : senzaFoto ? 'Importa senza foto' : 'Importa tutto'}
             </button>
           )}
           {niente && cestinoPieno && (
@@ -380,12 +417,14 @@ function RecuperoDati() {
   const errori = erroriEsito(esito);
   const cestinoPieno = Boolean(elencoCestino(esito.nelCestino));
   const righe = [
-    ['Veicoli', esito.veicoli.scritti, esito.veicoli.giaPresenti, esito.veicoli.errori.length],
-    ['Prenotazioni', esito.prenotazioni.scritti, esito.prenotazioni.giaPresenti, esito.prenotazioni.errori.length],
-    ['Clienti', esito.clienti.scritti, esito.clienti.giaPresenti, esito.clienti.errori.length],
-    ['Foto e allegati', esito.file.caricati, '–', esito.file.errori.length],
-    ['Contratti PDF', esito.archivio.scritti, esito.archivio.giaPresenti, esito.archivio.errori.length],
-  ];
+    scelta.veicoli && ['Veicoli', esito.veicoli.scritti, esito.veicoli.giaPresenti, esito.veicoli.errori.length],
+    scelta.prenotazioni && ['Prenotazioni', esito.prenotazioni.scritti, esito.prenotazioni.giaPresenti, esito.prenotazioni.errori.length],
+    scelta.clienti && ['Clienti', esito.clienti.scritti, esito.clienti.giaPresenti, esito.clienti.errori.length],
+    // Con le foto tolte, quelle incorporate nei dati entrano comunque con la voce: qui solo gli errori.
+    (scelta.foto || esito.file.errori.length > 0)
+      && ['Foto e allegati', esito.file.caricati, '–', esito.file.errori.length],
+    scelta.contratti && ['Contratti PDF', esito.archivio.scritti, esito.archivio.giaPresenti, esito.archivio.errori.length],
+  ].filter(Boolean);
   const bottoneCestino = (classe) => (
     <button type="button" className={classe} onClick={() => navigate('/cestino')}>
       <Trash2 size={18} aria-hidden="true" /> Apri il Cestino
@@ -424,6 +463,10 @@ function RecuperoDati() {
         </table>
       </div>
 
+      {esito.nonScelti.length > 0 && (
+        <p className="imd-nota">Non hai scelto: {esito.nonScelti.join(', ')}. Puoi importarli quando vuoi.</p>
+      )}
+
       <div className="imd-piede">
         <div className="imd-gruppo">
           {!sorgente.daZip && (
@@ -447,8 +490,12 @@ function RecuperoDati() {
         )}
         {errori.length === 0 && cestinoPieno && bottoneCestino('imd-btn imd-btn--pieno')}
         {errori.length === 0 && !cestinoPieno && (
-          <button type="button" className="imd-btn imd-btn--pieno" onClick={() => navigate('/vehicles')}>
-            Guarda i veicoli <ArrowRight size={18} aria-hidden="true" />
+          <button
+            type="button"
+            className="imd-btn imd-btn--pieno"
+            onClick={() => navigate(scelta.veicoli ? '/vehicles' : '/impostazioni-azienda')}
+          >
+            {scelta.veicoli ? 'Guarda i veicoli' : 'Fine'} <ArrowRight size={18} aria-hidden="true" />
           </button>
         )}
       </div>

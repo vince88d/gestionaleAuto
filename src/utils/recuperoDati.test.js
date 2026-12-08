@@ -2,7 +2,7 @@ import {
   tipoRiferimento, nomeFileDaPercorso, raccogliRiferimenti, sostituisciRiferimenti,
   preparaVeicolo, preparaPrenotazione, collegaConfermeOtp, preparaClienti, analizzaRecupero, testoResoconto,
   impronta, nomeStorageRecupero, idArchivioContratto, pianificaFile, applicaIndirizzi, testoEsitoRecupero,
-  campiDaCompletare,
+  campiDaCompletare, applicaScelta, nonScelti, TUTTO_SCELTO,
 } from './recuperoDati';
 
 // Formato reale della versione precedente su Windows (slash mescolati).
@@ -242,5 +242,54 @@ describe('piano del recupero', () => {
     });
     expect(testo).toMatch(/Veicoli: +scritti 4, gia' presenti 0, errori 0/);
     expect(testo).toMatch(/- Prenotazioni p9: rete/);
+  });
+});
+
+describe('scelta di cosa importare', () => {
+  const letti = {
+    veicoli: [{ id: 'v1', targa: 'ZZ111ZZ', immagine: FOTO_WIN }],
+    prenotazioni: [{
+      id: 'p1', targa: 'ZZ111ZZ', codiceFiscale: 'PRVMRA80A01H501U', dataInizio: '2025-05-01', dataFine: '2025-05-03',
+    }],
+    immagini: ['1749035637679.jpg'],
+    contratti: [{ nome: 'contratto_1.pdf', cartella: '' }],
+  };
+  const analisi = analizzaRecupero(letti, {}, { immagini: letti.immagini, contratti: letti.contratti });
+  const con = (modifiche) => applicaScelta(analisi, letti, { ...TUTTO_SCELTO, ...modifiche });
+
+  it('con tutto scelto non cambia niente', () => {
+    const r = con({});
+    expect(r.analisi.dati).toEqual(analisi.dati);
+    expect(r.letti.immagini).toEqual(letti.immagini);
+    expect(r).toMatchObject({ foto: 1, senzaAuto: 0, vuota: false });
+  });
+
+  it('senza veicoli: niente foto del veicolo e avviso per le prenotazioni', () => {
+    const r = con({ veicoli: false });
+    expect(r.analisi.dati.veicoli).toEqual([]);
+    expect(r.analisi.dati.prenotazioni).toHaveLength(1);
+    expect(r).toMatchObject({ foto: 0, senzaAuto: 1 });
+  });
+
+  it('senza foto e senza contratti: nessun file da caricare', () => {
+    const r = con({ foto: false, contratti: false });
+    expect(r.letti.immagini).toEqual([]);
+    expect(r.letti.contratti).toEqual([]);
+    expect(r.analisi.dati.contrattiArchivio).toEqual([]);
+    expect(r.analisi.dati.veicoli).toHaveLength(1);
+  });
+
+  it('sole foto senza nessuna voce: non c\'e\' niente da importare', () => {
+    expect(con({ veicoli: false, prenotazioni: false, clienti: false, contratti: false }).vuota).toBe(true);
+    expect(con({ veicoli: false, prenotazioni: false, clienti: false }).vuota).toBe(false);
+  });
+
+  it('l\'esito dice cosa non e\' stato scelto', () => {
+    const vuoto = { scritti: 0, giaPresenti: 0, errori: [] };
+    const testo = testoEsitoRecupero({
+      veicoli: vuoto, clienti: vuoto, prenotazioni: vuoto, archivio: vuoto, file: { caricati: 0, errori: [] },
+      nonScelti: nonScelti({ ...TUTTO_SCELTO, prenotazioni: false }),
+    });
+    expect(testo).toMatch(/Non scelti \(non importati\): prenotazioni/);
   });
 });
