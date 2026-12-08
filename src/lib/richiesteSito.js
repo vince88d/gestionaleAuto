@@ -12,11 +12,12 @@ export async function confermaRichiestaSito(prenotazioneId, totale) {
   await conferma({ prenotazioneId, totale });
 }
 
-// Preventivo con link: il cliente lo accetta e paga online entro `ore` ore.
+// Preventivo con link: il cliente lo accetta entro `ore` ore; `pagamento` dice
+// come paga ('online', 'sede' o 'scelta').
 // Con inviaEmail false non parte nessuna email: serve solo il link da mandare
 // a mano (WhatsApp). Restituisce {link, scadeIl, emailInviata}.
-export async function inviaPreventivoRichiesta(prenotazioneId, totale, ore, inviaEmail = true, voci = null) {
-  const risposta = await preventivo({ prenotazioneId, totale, ore, inviaEmail, ...(voci ? { voci } : {}) });
+export async function inviaPreventivoRichiesta(prenotazioneId, totale, ore, inviaEmail = true, voci = null, pagamento = 'online') {
+  const risposta = await preventivo({ prenotazioneId, totale, ore, inviaEmail, pagamento, ...(voci ? { voci } : {}) });
   return risposta.data;
 }
 

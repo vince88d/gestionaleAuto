@@ -9,11 +9,12 @@ import { calcolaGiorniNoleggio } from '../utils/giorniNoleggio';
 import { euro } from '../utils/protezioni';
 import {
   contaRichieste, contoRichiesta, filtraRichieste, giornoMedio, RICHIESTE_VISIBILI,
-  leggiPrezzo, ORE_PREVENTIVO_DEFAULT, preventivoInviato, richiesteDaGestire, scadenzaPreventivo, tempoRimasto,
+  leggiPrezzo, modoPagamento, ORE_PREVENTIVO_DEFAULT, preventivoInviato, richiesteDaGestire, scadenzaPreventivo, tempoRimasto,
   ordinaPerStato, riassuntoStati, scadutaQuando, statoRichiesta, telefonoLeggibile,
 } from '../utils/richiesteSito';
 import { confermaRichiestaSito, inviaPreventivoRichiesta, messaggioErroreRichiesta, rifiutaRichiestaSito } from '../lib/richiesteSito';
 import { useFormuleKm } from '../lib/firestoreChilometri';
+import { ascoltaPagamentoInSede } from '../lib/firestoreSito';
 import { riepilogoVoci, vociIniziali } from '../utils/componiPreventivo';
 import './BookingModal.css';
 import './RichiesteSito.css';
@@ -44,6 +45,9 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
   const [bozza, setBozza] = useState(null);
   const [daPreventivare, setDaPreventivare] = useState(null);
   const [ore, setOre] = useState(ORE_PREVENTIVO_DEFAULT);
+  const [pagamento, setPagamento] = useState('online');
+  const [inSede, setInSede] = useState(true);
+  useEffect(() => ascoltaPagamentoInSede(setInSede, (err) => console.error('Errore lettura pagamento in sede:', err)), []);
   const [esitoPreventivo, setEsitoPreventivo] = useState(null);
   const [linkCopiato, setLinkCopiato] = useState(false);
   const [daRifiutare, setDaRifiutare] = useState(null);
@@ -103,6 +107,7 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
       });
     }
     setOre(ORE_PREVENTIVO_DEFAULT);
+    setPagamento(inSede ? modoPagamento(p).id : 'online');
     setEsitoPreventivo(null);
     setLinkCopiato(false);
     setErrore(null);
@@ -114,14 +119,14 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
     setInCorso(true);
     setErrore(null);
     try {
-      const esito = await inviaPreventivoRichiesta(daPreventivare.id, totale, ore, inviaEmail, voci);
+      const esito = await inviaPreventivoRichiesta(daPreventivare.id, totale, ore, inviaEmail, voci, inSede ? pagamento : 'online');
       let copiato = false;
       if (!inviaEmail) {
         try { await navigator.clipboard.writeText(esito.link); copiato = true; } catch { copiato = false; }
       }
       setLinkCopiato(copiato);
       setDettaglioId(null);
-      setEsitoPreventivo({ ...esito, inviaEmail });
+      setEsitoPreventivo({ ...esito, inviaEmail, pagamento: inSede ? pagamento : 'online' });
       setBozza(null);
     } catch (err) {
       setErrore(messaggioErroreRichiesta(err));
@@ -129,6 +134,9 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
       setInCorso(false);
     }
   };
+  // Preventivo ancora valido: «ha accettato al telefono» conferma quella cifra e nessun'altra.
+  const preventivoAperto = (p) => richieste.some((r) => r.prenotazione.id === p?.id && statoRichiesta(r) === 'attesa');
+  const alTelefono = preventivoAperto(daConfermare);
   const conferma = async () => {
     const totale = leggiPrezzo(prezzo);
     if (totale === null) { setErrore('Scrivi il prezzo che hai detto al cliente, ad esempio 135.'); return; }
@@ -159,7 +167,7 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
 
   const STATI = {
     rispondere: { Icona: PhoneCall, titolo: 'Da rispondere', cosa: 'Chiama e fai il prezzo' },
-    attesa: { Icona: Hourglass, titolo: 'Attesa pagamento', cosa: 'Preventivo inviato: aspetta' },
+    attesa: { Icona: Hourglass, titolo: 'Attesa cliente', cosa: 'Preventivo inviato: aspetta' },
     scaduta: { Icona: TriangleAlert, titolo: 'Scaduta', cosa: "Controlla se l'auto c'è" },
   };
 
@@ -282,18 +290,21 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
         <Dialog.Portal>
           <Dialog.Overlay className="DialogOverlay" />
           <Dialog.Content className="DialogContent confirm-dialog">
-            <Dialog.Title className="confirm-dialog-title">Conferma la richiesta di {daConfermare?.cliente || 'questo cliente'}</Dialog.Title>
+            <Dialog.Title className="confirm-dialog-title">
+              {alTelefono ? `${daConfermare?.cliente || 'Il cliente'} ha accettato al telefono?` : `Conferma la richiesta di ${daConfermare?.cliente || 'questo cliente'}`}
+            </Dialog.Title>
             <Dialog.Description className="confirm-dialog-message">
               Diventa una prenotazione: il cliente riceve un'email con il prezzo, da pagare al ritiro.
+              {alTelefono && ' Il link del preventivo smette di funzionare: non potrà più pagare online.'}
             </Dialog.Description>
             <form onSubmit={(e) => { e.preventDefault(); conferma(); }}>
               <label className="ric-campo-etichetta" htmlFor="ric-prezzo">Prezzo concordato</label>
               <p className="ric-campo-aiuto" id="ric-prezzo-aiuto">
-                Quello che hai detto al cliente al telefono, per tutto il noleggio.
-                {typeof daConfermare?.totaleListino === 'number' && daConfermare.totaleListino > 0 && <> Da listino sarebbe {euro(daConfermare.totaleListino)}.</>}
+                {alTelefono ? 'È quello del preventivo inviato. Per cambiarlo torna indietro e usa «Modifica preventivo».' : 'Quello che hai detto al cliente al telefono, per tutto il noleggio.'}
+                {!alTelefono && typeof daConfermare?.totaleListino === 'number' && daConfermare.totaleListino > 0 && <> Da listino sarebbe {euro(daConfermare.totaleListino)}.</>}
               </p>
               <div className="ric-campo">
-                <input id="ric-prezzo" inputMode="decimal" autoFocus aria-describedby="ric-prezzo-aiuto" value={prezzo}
+                <input id="ric-prezzo" inputMode="decimal" autoFocus aria-describedby="ric-prezzo-aiuto" value={prezzo} readOnly={alTelefono}
                   onChange={(e) => setPrezzo(e.target.value)} />
                 <span aria-hidden="true">€</span>
               </div>
@@ -317,6 +328,9 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
           onVoci={(voci) => { setErrore(null); setBozza((b) => ({ ...b, voci })); }}
           ore={ore}
           onOre={setOre}
+          pagamento={pagamento}
+          onPagamento={setPagamento}
+          inSede={inSede}
           riferimento={bozza.riferimento}
           errore={errore}
           inCorso={inCorso}
@@ -335,10 +349,10 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
                 <Dialog.Description className="confirm-dialog-message">
                   {esitoPreventivo.inviaEmail
                     ? (esitoPreventivo.emailInviata
-                      ? 'Email inviata al cliente con il link per accettare e pagare.'
+                      ? 'Email inviata al cliente con il link per accettare.'
                       : 'Il preventivo è pronto ma l\'email non è partita (manca l\'indirizzo o la posta non risponde): usa «Copia link per WhatsApp» per mandarlo a mano.')
                     : (linkCopiato ? 'Link copiato: incollalo nel messaggio al cliente.' : 'Il preventivo è pronto, ma non riesco a copiare il link: usa «Copia link».')}
-                  {' '}L'auto è tenuta fino a <b>{scadenzaPreventivo(0, esitoPreventivo.scadeIl)}</b>. Quando il cliente paga, la prenotazione passa da sola tra quelle attive.
+                  {' '}L'auto è tenuta fino a <b>{scadenzaPreventivo(0, esitoPreventivo.scadeIl)}</b>. Quando il cliente {esitoPreventivo.pagamento === 'online' ? 'paga' : 'accetta'}, la prenotazione passa da sola tra quelle attive.
                 </Dialog.Description>
                 <div className="confirm-dialog-actions">
                   <button type="button" className="confirm-dialog-btn confirm-dialog-btn-secondary"
@@ -355,12 +369,12 @@ export default function RichiesteSito({ prenotazioni, veicoli, holds, oggi }) {
 
       <ConfirmDialog
         open={daRifiutare !== null}
-        title={`Rifiutare la richiesta di ${daRifiutare?.cliente || 'questo cliente'}?`}
+        title={`${preventivoAperto(daRifiutare) ? 'Annullare' : 'Rifiutare'} la richiesta di ${daRifiutare?.cliente || 'questo cliente'}?`}
         message={daRifiutare?.status === 'scaduta'
           ? "L'auto è già libera. La richiesta sparisce dall'elenco."
           : "L'auto torna libera e il cliente riceve un'email gentile: può fare una nuova richiesta quando vuole."}
         cancelLabel="No, aspetta"
-        confirmLabel={inCorso ? 'Un momento…' : 'Sì, rifiuta'}
+        confirmLabel={inCorso ? 'Un momento…' : preventivoAperto(daRifiutare) ? 'Sì, annulla' : 'Sì, rifiuta'}
         tone="danger"
         onCancel={() => { if (!inCorso) setDaRifiutare(null); }}
         onConfirm={rifiuta}

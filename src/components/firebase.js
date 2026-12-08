@@ -40,7 +40,7 @@ if (usaEmulatori) {
   connectFunctionsEmulator(functions, "127.0.0.1", 5001);
   // Nel browser non c'e' Electron: licenza e funzioni del PC fanno finta di niente.
   if (!window.electronAPI) {
-    window.electronAPI = new Proxy({ getLicenseStatus: async () => ({ status: "valid" }) }, {
+    window.electronAPI = new Proxy({ getLicenseStatus: async () => ({ status: "valid" }), onEmailStatus: () => () => {} }, {
       get: (obj, nome) => obj[nome] ?? (async () => null),
     });
   }

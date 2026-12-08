@@ -167,7 +167,7 @@ describe('stato delle richieste nel riquadro', () => {
     expect(elenco.map(statoRichiesta)).toEqual(['scaduta', 'attesa', 'rispondere', 'scaduta']);
     expect(ordinaPerStato(elenco).map((x) => x.prenotazione.id)).toEqual(['n', 'a', 's', 's2']);
     expect(riassuntoStati(elenco)).toBe('1 da rispondere · 1 in attesa · 2 scadute');
-    expect(riassuntoStati([r('a', false, 90)])).toBe('1 in attesa di pagamento');
+    expect(riassuntoStati([r('a', false, 90)])).toBe('1 in attesa del cliente');
   });
 
   test('quando è scaduta', () => {
