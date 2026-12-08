@@ -152,3 +152,26 @@ describe('ritardiNascosti', () => {
     expect(ritardiNascosti([...righe.slice(0, 2), { r: false }, { r: false }, { r: false }, { r: false }, { r: false }, { r: false }], 5, inRitardo)).toBe(0);
   });
 });
+
+describe('scadenze messe da parte con «Non ora»', () => {
+  const auto = (avviso, data = '2026-09-01') => [{
+    id: 'a', targa: 'AA000AA', scadenze: { assicurazione: data }, avvisiNascosti: { assicurazione: avviso },
+  }];
+  const conta = (veicoli) => {
+    const r = riepilogoDashboard({ veicoli, oggi: OGGI });
+    return [r.scadute.length, r.messeDaParte.length];
+  };
+
+  test('per sempre, o fino a un giorno che deve ancora arrivare', () => {
+    expect(conta(auto({ data: '2026-09-01', fino: '' }))).toEqual([0, 1]);
+    expect(conta(auto({ data: '2026-09-01', fino: '2026-09-24' }))).toEqual([0, 1]);
+  });
+
+  test('torna il giorno scelto', () => {
+    expect(conta(auto({ data: '2026-09-01', fino: OGGI }))).toEqual([1, 0]);
+  });
+
+  test('torna se la data di scadenza cambia', () => {
+    expect(conta(auto({ data: '2026-09-01', fino: '' }, '2026-09-02'))).toEqual([1, 0]);
+  });
+});

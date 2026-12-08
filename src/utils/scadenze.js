@@ -64,3 +64,17 @@ export function prossimaScadenza(chiave, dataAttuale, oggi = giornoLocale()) {
   if (data.getMonth() !== m - 1) data.setDate(0);
   return giornoLocale(data);
 }
+
+// «Non ora» sulla Dashboard: l'avviso e' messo da parte per QUELLA data di
+// scadenza (se la data cambia torna da solo), fino al giorno `fino` o per
+// sempre se `fino` e' vuoto. La scheda del veicolo resta rossa comunque.
+export function avvisoNascosto(veicolo, chiave, oggi = giornoLocale()) {
+  const n = veicolo?.avvisiNascosti?.[chiave];
+  return Boolean(n) && n.data === veicolo.scadenze?.[chiave] && (!n.fino || oggi < n.fino);
+}
+
+// Giorno in cui l'avviso torna, tra `giorni` giorni.
+export function traGiorni(giorni, oggi = giornoLocale()) {
+  const [a, m, g] = oggi.split('-').map(Number);
+  return giornoLocale(new Date(a, m - 1, g + giorni));
+}

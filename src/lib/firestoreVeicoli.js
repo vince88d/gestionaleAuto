@@ -144,3 +144,15 @@ export async function aggiornaDotazioneVeicolo(id, campi) {
   await updateDoc(doc(db, VEICOLI_COLLECTION, id), campi);
   return campi;
 }
+
+// «Non ora» su una scadenza (vedi avvisoNascosto in utils/scadenze.js): scrive
+// solo quella voce, senza toccare il resto del documento.
+export async function nascondiAvvisoScadenza(id, chiave, { data, fino = '' }) {
+  const avviso = { data, fino, da: auth.currentUser?.email || '', il: new Date().toISOString() };
+  await updateDoc(doc(db, VEICOLI_COLLECTION, id), { [`avvisiNascosti.${chiave}`]: avviso });
+  return avviso;
+}
+
+export async function rimettiAvvisoScadenza(id, chiave) {
+  await updateDoc(doc(db, VEICOLI_COLLECTION, id), { [`avvisiNascosti.${chiave}`]: deleteField() });
+}

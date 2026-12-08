@@ -2,7 +2,7 @@
 // solo le prenotazioni "visibili" (niente annullate ne' richieste del sito non
 // pagate) e il giorno di oggi come 'YYYY-MM-DD'.
 import { daAssegnare } from './assegnazioneVeicolo';
-import { SCADENZE_VEICOLO } from './scadenze';
+import { SCADENZE_VEICOLO, avvisoNascosto } from './scadenze';
 import { veicoloLibero, prenotazioniSuVeicoloSospeso } from './disponibilitaCategoria';
 import { puoConsegnare, puoConcludere } from './regolePrenotazione';
 
@@ -57,7 +57,7 @@ export function riepilogoDashboard({ veicoli = [], prenotazioni = [], holds = []
       .filter((d) => d.veicolo),
   ];
 
-  const scadenze = veicoli
+  const tutteLeScadenze = veicoli
     .flatMap((v) =>
       SCADENZE_VEICOLO.map(({ chiave, nome }) => {
         const data = v.scadenze?.[chiave];
@@ -68,6 +68,8 @@ export function riepilogoDashboard({ veicoli = [], prenotazioni = [], holds = []
     )
     .filter(Boolean)
     .sort((a, b) => a.giorni - b.giorni);
+  const nascosta = (x) => avvisoNascosto(x.veicolo, x.chiave, oggi);
+  const scadenze = tutteLeScadenze.filter((x) => !nascosta(x));
 
   const mese = oggi.slice(0, 7);
   // Per giorno e, a parita', per ora (dataInizio con oraInizio, dataFine con oraFine).
@@ -99,6 +101,9 @@ export function riepilogoDashboard({ veicoli = [], prenotazioni = [], holds = []
     scadenze,
     scadute: scadenze.filter((x) => x.giorni < 0),
     inScadenza: scadenze.filter((x) => x.giorni >= 0),
+    // Messe da parte con «Non ora»: fuori dal conteggio, ma si possono rimettere.
+    messeDaParte: tutteLeScadenze.filter(nascosta)
+      .map((x) => ({ ...x, fino: x.veicolo.avvisiNascosti[x.chiave].fino || '' })),
   };
 }
 

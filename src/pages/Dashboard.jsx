@@ -5,12 +5,12 @@ import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { toast } from 'react-toastify';
 import {
-  Car, CalendarCheck, CalendarClock, Euro, BarChart3, CheckCircle2, KeyRound, LogIn, ChevronRight,
+  Car, CalendarCheck, CalendarClock, Euro, BarChart3, CheckCircle2, KeyRound, LogIn, ChevronRight, BellOff, Undo2,
 } from 'lucide-react';
 import { setVeicoli } from '../store/veicoliSlice';
 import { updatePrenotazione } from '../store/prenotazioniSlice';
 import { isPrenotazioneVisibile, segnaDannoPrenotazioneRiparato } from '../lib/firestorePrenotazioni';
-import { readVeicoli, salvaVeicolo } from '../lib/firestoreVeicoli';
+import { readVeicoli, salvaVeicolo, nascondiAvvisoScadenza, rimettiAvvisoScadenza } from '../lib/firestoreVeicoli';
 import { useHolds } from '../lib/firestoreHolds';
 import { riepilogoDashboard, serieUltimi12Mesi, veicoliLiberiNelPeriodo, ritardiNascosti, RIGHE_OGGI_CON_I_CLIENTI } from '../utils/dashboard';
 import { cambiaStatoRiparazione } from '../utils/danniVeicolo';
@@ -19,6 +19,7 @@ import { oraBreve } from '../utils/orari';
 import { autoDaCambiare } from '../utils/cambioAuto';
 import VehicleDetailModal from '../components/VehicleDetailModal';
 import RinnovaScadenzaModal from '../components/RinnovaScadenzaModal';
+import NonOraScadenzaModal from '../components/NonOraScadenzaModal';
 import RichiesteSito from '../components/RichiesteSito';
 import AvvisiAnnullamento from '../components/AvvisiAnnullamento';
 import { useAzienda } from '../lib/firestoreAzienda';
@@ -28,6 +29,7 @@ const nomeVeicolo = (v) => [v?.marca, v?.modello].filter(Boolean).join(' ') || '
 const giorniTra = (da, a) => Math.round((Date.parse(String(a).slice(0, 10)) - Date.parse(String(da).slice(0, 10))) / 86400000);
 // Righe mostrate per gruppo in "Da sistemare" prima di "Mostra le altre".
 const RIGHE_VISIBILI = 3;
+const AUTO_VISIBILI = 6;
 
 // Saluto secondo l'ora del giorno.
 function saluto(ora = new Date().getHours()) {
@@ -48,30 +50,28 @@ function testoGiorni(giorni, femminile = true) {
   return `scade tra ${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}`;
 }
 
-// Titolo di un gruppo: pallino colorato (il colore aiuta ma non e' l'unico
-// segnale), testo normale (niente maiuscolo, si legge meglio) e conteggio.
-function TitoloGruppo({ tono, children, conto, allerta = false }) {
+// Titolo di un gruppo e quante righe ha.
+function TitoloGruppo({ children, conto }) {
   return (
     <h3 className="dash-gruppo-titolo">
-      <span className={`dash-pallino dash-pallino--${tono}`} aria-hidden="true" />
       {children}
-      <span className={`dash-contatore ${allerta ? 'dash-contatore--allerta' : ''}`}>{conto}</span>
+      <span className="dash-conto">{conto}</span>
     </h3>
   );
 }
 
 // Riga con testo a sinistra (cliccabile per aprire i dettagli) e un pulsante
 // d'azione a destra.
-function Riga({ tono, principale, secondaria, secondariaAllerta, nota, onApri, azione, nome = false, senzaDettagli = false }) {
+function Riga({ principale, secondaria, secondariaAllerta, nota, onApri, azione, nome = false, senzaDettagli = false }) {
   return (
-    <li className={`dash-riga dash-riga--${tono}`}>
+    <li className="dash-riga">
       <button type="button" className="dash-riga-testi" onClick={onApri}>
         <span className={`dash-riga-principale ${nome ? 'dash-riga-principale--nome' : ''}`}>{principale}</span>
         <span className={`dash-riga-secondaria ${secondariaAllerta ? 'dash-scaduta' : ''}`}>{secondaria}</span>
         {nota && <span className="dash-riga-secondaria dash-scaduta">{nota}</span>}
       </button>
       {!senzaDettagli && (
-        <button type="button" className="dash-azione dash-azione--dettagli" onClick={onApri} aria-label={`Dettagli della prenotazione di ${principale}`}>
+        <button type="button" className="dash-link" onClick={onApri} aria-label={`Dettagli della prenotazione di ${principale}`}>
           Dettagli <ChevronRight size={16} aria-hidden="true" />
         </button>
       )}
@@ -92,6 +92,9 @@ function Dashboard() {
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedVeicolo, setSelectedVeicolo] = useState(null);
   const [daRinnovare, setDaRinnovare] = useState(null);
+  const [daMettereDaParte, setDaMettereDaParte] = useState(null);
+  // «Cerca un'auto libera»: una fila, il resto a richiesta.
+  const [tutteLeAuto, setTutteLeAuto] = useState(false);
   const [inSalvataggio, setInSalvataggio] = useState(null);
   // Gruppi di "Da sistemare" aperti per intero.
   const [aperti, setAperti] = useState({});
@@ -161,6 +164,36 @@ function Dashboard() {
     }
   };
 
+  // Aggiorna la copia locale dell'avviso messo da parte (o rimesso).
+  const aggiornaAvviso = (veicolo, chiave, avviso) => {
+    const avvisiNascosti = { ...(veicolo.avvisiNascosti || {}), [chiave]: avviso };
+    if (!avviso) delete avvisiNascosti[chiave];
+    dispatch(setVeicoli(veicoli.map((v) => (v.id === veicolo.id ? { ...v, avvisiNascosti } : v))));
+  };
+
+  const mettiDaParte = async (fino) => {
+    const s = daMettereDaParte;
+    try {
+      const avviso = await nascondiAvvisoScadenza(s.veicolo.id, s.chiave, { data: s.data, fino });
+      aggiornaAvviso(s.veicolo, s.chiave, avviso);
+      toast.success('Avviso tolto: lo ritrovi in «Messe da parte».');
+      setDaMettereDaParte(null);
+    } catch (err) {
+      console.error('Errore avviso scadenza:', err);
+      toast.error('Non sono riuscito a togliere l\'avviso. Riprova.');
+    }
+  };
+
+  const rimetti = async (s) => {
+    try {
+      await rimettiAvvisoScadenza(s.veicolo.id, s.chiave);
+      aggiornaAvviso(s.veicolo, s.chiave, null);
+    } catch (err) {
+      console.error('Errore avviso scadenza:', err);
+      toast.error('Non sono riuscito a rimettere l\'avviso. Riprova.');
+    }
+  };
+
   const segnaRiparato = async (d) => {
     const chiave = d.prenotazione ? `p-${d.prenotazione.id}` : `v-${d.veicolo.id}-${d.indice}`;
     setInSalvataggio(chiave);
@@ -189,19 +222,19 @@ function Dashboard() {
   const stats = [
     {
       titolo: 'Auto libere oggi', valore: r.liberiOggi.length, extra: `su ${r.flotta}`,
-      link: 'Vedi auto', Icona: Car, tono: 'blu', onClick: () => navigate('/vehicles'),
+      link: 'Vedi auto', onClick: () => navigate('/vehicles'),
     },
     {
       titolo: 'Auto noleggiate ora', valore: r.fuori.length,
-      link: 'Vedi noleggi', Icona: CalendarCheck, tono: 'verde', onClick: () => vaiAPrenotazioni({ filtro: 'in-corso', vista: 'elenco' }),
+      link: 'Vedi noleggi', onClick: () => vaiAPrenotazioni({ filtro: 'in-corso', vista: 'elenco' }),
     },
     {
       titolo: 'Prenotazioni in arrivo', valore: r.inArrivo.length,
-      link: 'Vedi calendario', Icona: CalendarClock, tono: 'ambra', onClick: () => vaiAPrenotazioni({ vista: 'calendario' }),
+      link: 'Vedi calendario', onClick: () => vaiAPrenotazioni({ vista: 'calendario' }),
     },
     {
       titolo: `Incasso di ${meseCorrente}`, valore: euro(r.incassoMese),
-      link: 'Vedi archivio', Icona: Euro, tono: 'viola', onClick: () => navigate('/archivio-prenotazione'),
+      link: 'Vedi archivio', onClick: () => navigate('/archivio-prenotazione'),
     },
   ];
 
@@ -218,7 +251,7 @@ function Dashboard() {
     const inRitardoNascoste = inRitardo ? ritardiNascosti(elenco, limite, inRitardo) : 0;
     return (
       <button type="button" className="dash-mostra" onClick={() => setAperti((a) => ({ ...a, [nome]: !aperto }))}>
-        {aperto ? 'Mostra meno' : `Mostra le altre ${elenco.length - limite}`}
+        {aperto ? 'Mostra meno' : elenco.length - limite === 1 ? 'Mostra l\'altra' : `Mostra le altre ${elenco.length - limite}`}
         {!aperto && inRitardoNascoste > 0 && <span className="dash-mostra-ritardo"> · {inRitardoNascoste} in ritardo</span>}
       </button>
     );
@@ -226,21 +259,33 @@ function Dashboard() {
   const consegnaInRitardo = (p) => giorniTra(p.dataInizio, oggi) > 0;
   const rientroInRitardo = (p) => giorniTra(p.dataFine, oggi) > 0;
 
-  const rigaScadenza = (s, tono) => (
-    <Riga
-      key={`${s.veicolo.id}-${s.chiave}`}
-      tono={tono}
-      principale={`${s.nome} · ${nomeVeicolo(s.veicolo)}`}
-      secondaria={`${testoGiorni(s.giorni, s.nome !== 'Bollo')} (${formattaData(s.data)})`}
-      secondariaAllerta={s.giorni < 0}
-      onApri={() => apriVeicolo(s.veicolo)}
-      azione={
-        <button type="button" className="dash-azione" onClick={() => setDaRinnovare(s)}>
-          {s.nome === 'Bollo' ? 'Segna rinnovato' : 'Segna rinnovata'}
-        </button>
-      }
-    />
-  );
+  const rigaScadenza = (s, tono) => {
+    const maschile = s.nome === 'Bollo';
+    const finale = maschile ? 'o' : 'a';
+    return (
+      <li key={`${s.veicolo.id}-${s.chiave}`} className="dash-scadenza">
+        <p className="dash-riga-principale">
+          {nomeVeicolo(s.veicolo)} <span className="dash-targa">{s.veicolo.targa}</span>
+        </p>
+        <p className="dash-scadenza-stato">
+          <span className={`dash-tipo dash-tipo--${tono}`}>{s.nome}</span>
+          {s.giorni < 0 ? `scadut${finale} il ${formattaData(s.data)}, da ${-s.giorni} ${s.giorni === -1 ? 'giorno' : 'giorni'}`
+            : `${testoGiorni(s.giorni, !maschile)} (${formattaData(s.data)})`}
+        </p>
+        <div className="dash-scadenza-azioni">
+          <button type="button" className="dash-azione" onClick={() => setDaRinnovare(s)}>
+            Segna rinnovat{finale}
+          </button>
+          <button type="button" className="dash-link" onClick={() => setDaMettereDaParte(s)}>
+            <BellOff size={18} aria-hidden="true" /> Non ora
+          </button>
+          <button type="button" className="dash-link dash-link--fine" onClick={() => apriVeicolo(s.veicolo)}>
+            Apri l&apos;auto <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+      </li>
+    );
+  };
 
   return (
     <div className="dash">
@@ -258,11 +303,8 @@ function Dashboard() {
       <RichiesteSito prenotazioni={tuttePrenotazioni} veicoli={veicoli} holds={holds} oggi={oggi} />
 
       <div className="dash-stat">
-        {stats.map(({ titolo, valore, extra, link, Icona, tono, onClick }) => (
+        {stats.map(({ titolo, valore, extra, link, onClick }) => (
           <button key={titolo} type="button" className="dash-stat-card" onClick={onClick}>
-            <span className={`dash-stat-icona dash-stat-icona--${tono}`} aria-hidden="true">
-              <Icona size={24} />
-            </span>
             <span className="dash-stat-testi">
               <span className="dash-stat-titolo">{titolo}</span>
               <span className="dash-stat-valore">
@@ -277,10 +319,13 @@ function Dashboard() {
 
       <div className="dash-colonne">
         <section className="dash-box">
-          <h2 className="dash-box-titolo">Oggi con i clienti</h2>
+          <h2 className="dash-box-titolo">
+            <CalendarClock size={22} aria-hidden="true" /> Oggi con i clienti
+          </h2>
+          <div className="dash-corpo">
 
           <div className="dash-gruppo">
-            <TitoloGruppo tono="blu" conto={r.daConsegnare.length}>Da consegnare al cliente</TitoloGruppo>
+            <TitoloGruppo conto={r.daConsegnare.length}>Da consegnare al cliente</TitoloGruppo>
             {r.daConsegnare.length > 0 ? (
               <ul className="dash-lista">
                 {visibili('consegne', r.daConsegnare, RIGHE_OGGI_CON_I_CLIENTI).map((p) => {
@@ -289,7 +334,6 @@ function Dashboard() {
                   return (
                     <Riga
                       key={p.id}
-                      tono={cambio ? 'scegli' : 'blu'}
                       nome
                       principale={p.cliente || 'Cliente non indicato'}
                       secondaria={`${veicoloDellaPrenotazione(p)} · ${
@@ -301,7 +345,7 @@ function Dashboard() {
                       nota={cambio ? (cambio.esito === 'no' ? 'Auto non adatta a un neopatentato: va cambiata' : 'Auto da verificare: mancano potenza e tara nella scheda') : undefined}
                       onApri={() => vaiAPrenotazioni({ azione: 'dettagli', id: p.id })}
                       azione={cambio ? (
-                        <button type="button" className="dash-azione dash-azione--scegli" onClick={() => vaiAPrenotazioni({ azione: 'cambia', id: p.id })}>
+                        <button type="button" className="dash-azione" onClick={() => vaiAPrenotazioni({ azione: 'cambia', id: p.id })}>
                           <Car size={16} aria-hidden="true" /> Cambia auto
                         </button>
                       ) : (
@@ -320,7 +364,7 @@ function Dashboard() {
           </div>
 
           <div className="dash-gruppo">
-            <TitoloGruppo tono="verde" conto={r.daRicevere.length}>Da ricevere indietro</TitoloGruppo>
+            <TitoloGruppo conto={r.daRicevere.length}>Da ricevere indietro</TitoloGruppo>
             {r.daRicevere.length > 0 ? (
               <ul className="dash-lista">
                 {visibili('rientri', r.daRicevere, RIGHE_OGGI_CON_I_CLIENTI).map((p) => {
@@ -328,7 +372,6 @@ function Dashboard() {
                   return (
                     <Riga
                       key={p.id}
-                      tono="verde"
                       nome
                       principale={p.cliente || 'Cliente non indicato'}
                       secondaria={`${veicoloDellaPrenotazione(p)} · ${
@@ -337,7 +380,7 @@ function Dashboard() {
                       secondariaAllerta={ritardo > 0}
                       onApri={() => vaiAPrenotazioni({ azione: 'dettagli', id: p.id })}
                       azione={
-                        <button type="button" className="dash-azione dash-azione--verde" onClick={() => vaiAPrenotazioni({ azione: 'concludi', id: p.id })}>
+                        <button type="button" className="dash-azione dash-azione--primaria" onClick={() => vaiAPrenotazioni({ azione: 'concludi', id: p.id })}>
                           <LogIn size={16} aria-hidden="true" /> Ricevi l&apos;auto
                         </button>
                       }
@@ -350,37 +393,38 @@ function Dashboard() {
             )}
             <MostraAltre nome="rientri" elenco={r.daRicevere} limite={RIGHE_OGGI_CON_I_CLIENTI} inRitardo={rientroInRitardo} />
           </div>
+          </div>
         </section>
 
         <section className="dash-box">
           <h2 className="dash-box-titolo">
-            Da sistemare
-            {daSistemare > 0 && <span className="dash-contatore dash-contatore--pieno">{daSistemare}</span>}
+            <CalendarCheck size={22} aria-hidden="true" /> Da sistemare
+            {daSistemare > 0 && <span className="dash-contatore">{daSistemare}</span>}
           </h2>
+          <div className="dash-corpo">
 
           {daSistemare === 0 && (
             <p className="dash-tutto-ok">
-              <CheckCircle2 size={18} aria-hidden="true" /> Tutto in ordine: nessuna auto da scegliere, riparare o rinnovare.
+              <CheckCircle2 size={18} aria-hidden="true" /> {r.messeDaParte.length > 0 ? 'Nessun altro avviso da sistemare.' : 'Tutto in ordine: nessuna auto da scegliere, riparare o rinnovare.'}
             </p>
           )}
 
           {r.daAssegnare.length > 0 && (
             <div className="dash-gruppo">
-              <TitoloGruppo tono="scegli" conto={r.daAssegnare.length} allerta>Auto da scegliere</TitoloGruppo>
+              <TitoloGruppo conto={r.daAssegnare.length}>Auto da scegliere</TitoloGruppo>
               <ul className="dash-lista">
                 {visibili('assegnare', r.daAssegnare).map((p) => {
                   const passati = giorniTra(p.dataInizio, oggi);
                   return (
                     <Riga
                       key={p.id}
-                      tono="scegli"
                       nome
                       principale={p.cliente || 'Cliente non indicato'}
                       secondaria={<>{p.richiestaSenzaPagamento ? 'Confermata dal sito (paga al ritiro)' : 'Ha pagato dal sito'}: <b>{p.categoria || 'categoria non indicata'}</b> · ritiro {dataEOra(p.dataInizio, p.oraInizio)}</>}
                       nota={passati > 0 ? `Il ritiro è già passato da ${passati} ${passati === 1 ? 'giorno' : 'giorni'}` : null}
                       onApri={() => vaiAPrenotazioni({ azione: 'dettagli', id: p.id })}
                       azione={
-                        <button type="button" className="dash-azione dash-azione--scegli" onClick={() => vaiAPrenotazioni({ azione: 'assegna', id: p.id })}>
+                        <button type="button" className="dash-azione" onClick={() => vaiAPrenotazioni({ azione: 'assegna', id: p.id })}>
                           <Car size={16} aria-hidden="true" /> Scegli l&apos;auto
                         </button>
                       }
@@ -394,12 +438,11 @@ function Dashboard() {
 
           {r.suVeicoloSospeso.length > 0 && (
             <div className="dash-gruppo">
-              <TitoloGruppo tono="rosso" conto={r.suVeicoloSospeso.length} allerta>Prenotazioni su auto sospese</TitoloGruppo>
+              <TitoloGruppo conto={r.suVeicoloSospeso.length}>Prenotazioni su auto sospese</TitoloGruppo>
               <ul className="dash-lista">
                 {visibili('sospese', r.suVeicoloSospeso).map((p) => (
                   <Riga
                     key={p.id}
-                    tono="rosso"
                     nome
                     senzaDettagli
                     principale={p.cliente || 'Cliente non indicato'}
@@ -419,7 +462,7 @@ function Dashboard() {
 
           {r.scadute.length > 0 && (
             <div className="dash-gruppo">
-              <TitoloGruppo tono="rosso" conto={r.scadute.length} allerta>Scadenze già passate</TitoloGruppo>
+              <TitoloGruppo conto={r.scadute.length}>Scadenze già passate</TitoloGruppo>
               <ul className="dash-lista">{visibili('scadute', r.scadute).map((s) => rigaScadenza(s, 'rosso'))}</ul>
               <MostraAltre nome="scadute" elenco={r.scadute} />
             </div>
@@ -427,14 +470,13 @@ function Dashboard() {
 
           {r.danniDaRiparare.length > 0 && (
             <div className="dash-gruppo">
-              <TitoloGruppo tono="arancio" conto={r.danniDaRiparare.length}>Danni da riparare</TitoloGruppo>
+              <TitoloGruppo conto={r.danniDaRiparare.length}>Danni da riparare</TitoloGruppo>
               <ul className="dash-lista">
                 {visibili('danni', r.danniDaRiparare).map((d) => {
                   const chiave = d.prenotazione ? `p-${d.prenotazione.id}` : `v-${d.veicolo.id}-${d.indice}`;
                   return (
                     <Riga
                       key={chiave}
-                      tono="arancio"
                       principale={d.descrizione || 'Danno senza descrizione'}
                       secondaria={`${nomeVeicolo(d.veicolo)} · ${d.veicolo.targa}${d.origine === 'riconsegna' ? ' · visto alla riconsegna' : ''}`}
                       onApri={() => apriVeicolo(d.veicolo, 'danni')}
@@ -453,9 +495,32 @@ function Dashboard() {
 
           {r.inScadenza.length > 0 && (
             <div className="dash-gruppo">
-              <TitoloGruppo tono="ambra" conto={r.inScadenza.length}>In scadenza nei prossimi 30 giorni</TitoloGruppo>
+              <TitoloGruppo conto={r.inScadenza.length}>In scadenza nei prossimi 30 giorni</TitoloGruppo>
               <ul className="dash-lista">{visibili('inScadenza', r.inScadenza).map((s) => rigaScadenza(s, 'ambra'))}</ul>
               <MostraAltre nome="inScadenza" elenco={r.inScadenza} />
+            </div>
+          )}
+          </div>
+
+          {r.messeDaParte.length > 0 && (
+            <div className="dash-parte">
+              <TitoloGruppo conto={r.messeDaParte.length}>Messe da parte</TitoloGruppo>
+              <ul className="dash-lista">
+                {visibili('parte', r.messeDaParte).map((s) => (
+                  <li key={`${s.veicolo.id}-${s.chiave}`} className="dash-riga">
+                    <button type="button" className="dash-riga-testi" onClick={() => apriVeicolo(s.veicolo)}>
+                      <span className="dash-riga-principale">{nomeVeicolo(s.veicolo)} · {s.nome}</span>
+                      <span className="dash-riga-secondaria">
+                        {testoGiorni(s.giorni, s.nome !== 'Bollo')} ({formattaData(s.data)}) · {s.fino ? `torna il ${formattaData(s.fino)}` : 'non avvisare più'}
+                      </span>
+                    </button>
+                    <button type="button" className="dash-azione" onClick={() => rimetti(s)} aria-label={`Rimetti l'avviso: ${s.nome} di ${nomeVeicolo(s.veicolo)}`}>
+                      <Undo2 size={18} aria-hidden="true" /> Rimetti
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <MostraAltre nome="parte" elenco={r.messeDaParte} />
             </div>
           )}
         </section>
@@ -464,7 +529,7 @@ function Dashboard() {
       <section className="dash-box">
         <div className="dash-box-barra">
           <h2 className="dash-box-titolo">
-            <Car size={18} aria-hidden="true" />
+            <Car size={22} aria-hidden="true" />
             {dateValide ? 'Auto libere nel periodo' : 'Cerca un\'auto libera'}
             <span className="dash-contatore">{veicoliDaMostrare.length}</span>
           </h2>
@@ -491,11 +556,12 @@ function Dashboard() {
             )}
           </div>
         </div>
+        <div className="dash-corpo">
         {dateInvertite && <p className="dash-avviso">La data di fine è prima di quella di inizio.</p>}
 
         {veicoliDaMostrare.length > 0 ? (
           <div className="dash-veicoli">
-            {veicoliDaMostrare.map((v) => (
+            {(tutteLeAuto ? veicoliDaMostrare : veicoliDaMostrare.slice(0, AUTO_VISIBILI)).map((v) => (
               <button
                 key={v.id}
                 type="button"
@@ -519,13 +585,20 @@ function Dashboard() {
         ) : (
           <p className="dash-vuoto">Nessun veicolo libero {dateValide ? 'nel periodo scelto' : 'oggi'}.</p>
         )}
+        {veicoliDaMostrare.length > AUTO_VISIBILI && (
+          <button type="button" className="dash-mostra" onClick={() => setTutteLeAuto((v) => !v)}>
+            {tutteLeAuto ? 'Mostra meno' : `Mostra tutte le ${veicoliDaMostrare.length} auto`}
+          </button>
+        )}
+        </div>
       </section>
 
       <div className="dash-grafici">
         <section className="dash-box">
           <h2 className="dash-box-titolo">
-            <BarChart3 size={18} aria-hidden="true" /> Prenotazioni, ultimi 12 mesi
+            <BarChart3 size={22} aria-hidden="true" /> Prenotazioni, ultimi 12 mesi
           </h2>
+          <div className="dash-corpo">
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={serie} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="#eef1f5" />
@@ -535,25 +608,29 @@ function Dashboard() {
               <Bar dataKey="prenotazioni" name="Prenotazioni" fill="#1a6fb0" radius={[4, 4, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
+          </div>
         </section>
 
         <section className="dash-box">
           <h2 className="dash-box-titolo">
-            <Euro size={18} aria-hidden="true" /> Incasso, ultimi 12 mesi
+            <Euro size={22} aria-hidden="true" /> Incasso, ultimi 12 mesi
           </h2>
+          <div className="dash-corpo">
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={serie} margin={{ top: 8, right: 8, left: -6, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="#eef1f5" />
               <XAxis dataKey="nome" tick={ASSE} axisLine={false} tickLine={false} interval={0} />
               <YAxis tick={ASSE} axisLine={false} tickLine={false} tickFormatter={(v) => `€${v}`} />
               <Tooltip cursor={{ fill: '#f4f6f8' }} formatter={(valore) => euro(valore)} labelFormatter={etichettaMese} />
-              <Bar dataKey="incasso" name="Incasso" fill="#2ecc71" radius={[4, 4, 0, 0]} maxBarSize={28} />
+              <Bar dataKey="incasso" name="Incasso" fill="#1a6fb0" radius={[4, 4, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
+          </div>
         </section>
       </div>
 
       <RinnovaScadenzaModal scadenza={daRinnovare} onCancel={() => setDaRinnovare(null)} onConfirm={salvaRinnovo} />
+      <NonOraScadenzaModal scadenza={daMettereDaParte} onCancel={() => setDaMettereDaParte(null)} onConfirm={mettiDaParte} />
 
       <VehicleDetailModal
         isOpen={detailModalOpen}
