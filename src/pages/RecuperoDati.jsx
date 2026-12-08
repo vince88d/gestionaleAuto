@@ -270,7 +270,9 @@ function RecuperoDati() {
     const cestinoPieno = Boolean(elencoCestino(analisi.nelCestino));
     const gravi = analisi.problemi.filter((p) => p.gravita === 'grave');
     const altri = analisi.problemi.filter((p) => p.gravita !== 'grave');
-    const senzaFoto = c.fileMancanti > 0 && letti.immagini.length === 0 && letti.contratti.length === 0;
+    // Il vecchio ZIP non ha le foto, ma puo' avere i contratti.
+    const senzaFoto = c.fileMancanti > 0 && letti.immagini.length === 0;
+    const senzaContratti = letti.contratti.length === 0;
     const niente = !c.veicoli.nuovi && !c.prenotazioni.nuovi && !c.clienti.nuovi && !c.fileDaCaricare && !c.contrattiArchivio;
     const righe = [
       [Car, c.veicoli.nuovi, c.veicoli.nuovi === 1 ? 'veicolo' : 'veicoli', c.veicoli.giaPresenti],
@@ -290,9 +292,9 @@ function RecuperoDati() {
           </Avviso>
         )}
         {senzaFoto && (
-          <Avviso titolo={sorgente.daZip ? 'In questo file non ci sono le foto e i contratti.' : 'In questa cartella non ci sono le foto.'}>
+          <Avviso titolo={`In ${sorgente.daZip ? 'questo file' : 'questa cartella'} non ci sono le foto${sorgente.daZip && senzaContratti ? ' e i contratti' : ''}.`}>
             <span>
-              {sorgente.daZip && 'Il vecchio programma non li salvava nello ZIP. '}
+              {sorgente.daZip && 'Il vecchio programma non le salvava nello ZIP. '}
               Se hai la cartella «react-electron», scegli quella. Altrimenti importa pure: le foto si aggiungono dopo,
               importando la cartella.
             </span>
