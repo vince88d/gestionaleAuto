@@ -2,7 +2,7 @@
 // solo le prenotazioni "visibili" (niente annullate ne' richieste del sito non
 // pagate) e il giorno di oggi come 'YYYY-MM-DD'.
 import { daAssegnare } from './assegnazioneVeicolo';
-import { SCADENZE_VEICOLO } from './scadenze';
+import { SCADENZE_VEICOLO, avvisoNascosto } from './scadenze';
 import { veicoloLibero, prenotazioniSuVeicoloSospeso } from './disponibilitaCategoria';
 import { puoConsegnare, puoConcludere } from './regolePrenotazione';
 
@@ -57,7 +57,7 @@ export function riepilogoDashboard({ veicoli = [], prenotazioni = [], holds = []
       .filter((d) => d.veicolo),
   ];
 
-  const scadenze = veicoli
+  const tutteLeScadenze = veicoli
     .flatMap((v) =>
       SCADENZE_VEICOLO.map(({ chiave, nome }) => {
         const data = v.scadenze?.[chiave];
@@ -68,6 +68,8 @@ export function riepilogoDashboard({ veicoli = [], prenotazioni = [], holds = []
     )
     .filter(Boolean)
     .sort((a, b) => a.giorni - b.giorni);
+  const nascosta = (x) => avvisoNascosto(x.veicolo, x.chiave, oggi);
+  const scadenze = tutteLeScadenze.filter((x) => !nascosta(x));
 
   const mese = oggi.slice(0, 7);
   // Per giorno e, a parita', per ora (dataInizio con oraInizio, dataFine con oraFine).
@@ -99,7 +101,34 @@ export function riepilogoDashboard({ veicoli = [], prenotazioni = [], holds = []
     scadenze,
     scadute: scadenze.filter((x) => x.giorni < 0),
     inScadenza: scadenze.filter((x) => x.giorni >= 0),
+    // Messe da parte con «Non ora»: fuori dal conteggio, ma si possono rimettere.
+    messeDaParte: tutteLeScadenze.filter(nascosta)
+      .map((x) => ({ ...x, fino: x.veicolo.avvisiNascosti[x.chiave].fino || '' })),
   };
+}
+
+// «Cerca un'auto libera»: le auto divise per categoria, in ordine di nome.
+export function perCategoria(veicoli) {
+  const gruppi = new Map();
+  (veicoli || []).forEach((v) => {
+    const nome = v.categoria || 'Senza categoria';
+    if (!gruppi.has(nome)) gruppi.set(nome, []);
+    gruppi.get(nome).push(v);
+  });
+  return [...gruppi].sort(([a], [b]) => a.localeCompare(b, 'it')).map(([nome, auto]) => ({ nome, auto }));
+}
+
+// Ricerca per nome o targa: tutte le parole scritte devono esserci. La targa si
+// trova anche scritta con gli spazi.
+export function cercaAuto(veicoli, testo) {
+  const cercato = String(testo || '').toLowerCase().trim();
+  if (!cercato) return veicoli || [];
+  const unito = cercato.replace(/\s+/g, '');
+  return (veicoli || []).filter((v) => {
+    const scheda = [v.marca, v.modello, v.targa].filter(Boolean).join(' ').toLowerCase();
+    return cercato.split(/\s+/).every((parola) => scheda.includes(parola))
+      || String(v.targa || '').toLowerCase().includes(unito);
+  });
 }
 
 // Ultimi 12 mesi (compreso quello in corso), dal piu' vecchio: numero di

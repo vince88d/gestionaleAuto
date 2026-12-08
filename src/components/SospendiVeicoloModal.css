@@ -24,3 +24,10 @@
 .sosp-avviso-titolo { margin: 0 0 6px; font-weight: 700; }
 .sosp-avviso ul { margin: 0; padding-left: 18px; }
 .sosp-nota { margin: 8px 0 0; font-size: 12px; color: #92600b; }
+
+/* «Non ora» sulle scadenze (NonOraScadenzaModal). */
+.nonora-scelte { margin: 12px 0; padding: 0; border: none; }
+.nonora-scelte legend { font-size: 16px; font-weight: 600; color: #1e2a36; }
+.nonora-scelte label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; color: #1e2a36; cursor: pointer; }
+.nonora-scelte input { width: 18px; height: 18px; margin: 0; }
+.nonora-nota { margin: 0 0 16px; font-size: 14px; color: #455364; }

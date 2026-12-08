@@ -1,4 +1,4 @@
-import { riepilogoDashboard, serieUltimi12Mesi, prezzoPrenotazione, veicoliLiberiNelPeriodo, ritardiNascosti, RIGHE_OGGI_CON_I_CLIENTI } from './dashboard';
+import { riepilogoDashboard, serieUltimi12Mesi, prezzoPrenotazione, veicoliLiberiNelPeriodo, ritardiNascosti, RIGHE_OGGI_CON_I_CLIENTI, perCategoria, cercaAuto } from './dashboard';
 
 jest.mock('../lib/firestorePrenotazioni', () => ({
   STATI_PRENOTAZIONE_NON_CONFERMATE: ['richiesta-sito', 'scaduta', 'pagamento-fallito'],
@@ -151,4 +151,41 @@ describe('ritardiNascosti', () => {
     expect(ritardiNascosti(righe.slice(0, 5), 5, inRitardo)).toBe(0);
     expect(ritardiNascosti([...righe.slice(0, 2), { r: false }, { r: false }, { r: false }, { r: false }, { r: false }, { r: false }], 5, inRitardo)).toBe(0);
   });
+});
+
+describe('scadenze messe da parte con «Non ora»', () => {
+  const auto = (avviso, data = '2026-09-01') => [{
+    id: 'a', targa: 'AA000AA', scadenze: { assicurazione: data }, avvisiNascosti: { assicurazione: avviso },
+  }];
+  const conta = (veicoli) => {
+    const r = riepilogoDashboard({ veicoli, oggi: OGGI });
+    return [r.scadute.length, r.messeDaParte.length];
+  };
+
+  test('per sempre, o fino a un giorno che deve ancora arrivare', () => {
+    expect(conta(auto({ data: '2026-09-01', fino: '' }))).toEqual([0, 1]);
+    expect(conta(auto({ data: '2026-09-01', fino: '2026-09-24' }))).toEqual([0, 1]);
+  });
+
+  test('torna il giorno scelto', () => {
+    expect(conta(auto({ data: '2026-09-01', fino: OGGI }))).toEqual([1, 0]);
+  });
+
+  test('torna se la data di scadenza cambia', () => {
+    expect(conta(auto({ data: '2026-09-01', fino: '' }, '2026-09-02'))).toEqual([1, 0]);
+  });
+});
+
+test('auto divise per categoria, in ordine di nome', () => {
+  const gruppi = perCategoria([{ id: 1, categoria: 'SUV' }, { id: 2 }, { id: 3, categoria: 'City Car' }, { id: 4, categoria: 'SUV' }]);
+  expect(gruppi.map((g) => [g.nome, g.auto.map((v) => v.id)])).toEqual([['City Car', [3]], ['Senza categoria', [2]], ['SUV', [1, 4]]]);
+});
+
+test('ricerca auto per nome o targa', () => {
+  const auto = [{ id: 1, marca: 'Fiat', modello: 'Panda', targa: 'AB123CD' }, { id: 2, marca: 'Ford', modello: 'Transit', targa: 'EF456GH' }];
+  const trova = (testo) => cercaAuto(auto, testo).map((v) => v.id);
+  expect(trova('')).toEqual([1, 2]);
+  expect(trova('panda fiat')).toEqual([1]);
+  expect(trova('ef 456')).toEqual([2]);
+  expect(trova('clio')).toEqual([]);
 });
