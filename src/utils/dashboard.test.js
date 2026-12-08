@@ -1,4 +1,4 @@
-import { riepilogoDashboard, serieUltimi12Mesi, prezzoPrenotazione, veicoliLiberiNelPeriodo, ritardiNascosti, RIGHE_OGGI_CON_I_CLIENTI, perCategoria } from './dashboard';
+import { riepilogoDashboard, serieUltimi12Mesi, prezzoPrenotazione, veicoliLiberiNelPeriodo, ritardiNascosti, RIGHE_OGGI_CON_I_CLIENTI, perCategoria, cercaAuto } from './dashboard';
 
 jest.mock('../lib/firestorePrenotazioni', () => ({
   STATI_PRENOTAZIONE_NON_CONFERMATE: ['richiesta-sito', 'scaduta', 'pagamento-fallito'],
@@ -179,4 +179,13 @@ describe('scadenze messe da parte con «Non ora»', () => {
 test('auto divise per categoria, in ordine di nome', () => {
   const gruppi = perCategoria([{ id: 1, categoria: 'SUV' }, { id: 2 }, { id: 3, categoria: 'City Car' }, { id: 4, categoria: 'SUV' }]);
   expect(gruppi.map((g) => [g.nome, g.auto.map((v) => v.id)])).toEqual([['City Car', [3]], ['Senza categoria', [2]], ['SUV', [1, 4]]]);
+});
+
+test('ricerca auto per nome o targa', () => {
+  const auto = [{ id: 1, marca: 'Fiat', modello: 'Panda', targa: 'AB123CD' }, { id: 2, marca: 'Ford', modello: 'Transit', targa: 'EF456GH' }];
+  const trova = (testo) => cercaAuto(auto, testo).map((v) => v.id);
+  expect(trova('')).toEqual([1, 2]);
+  expect(trova('panda fiat')).toEqual([1]);
+  expect(trova('ef 456')).toEqual([2]);
+  expect(trova('clio')).toEqual([]);
 });

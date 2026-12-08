@@ -12,7 +12,7 @@ import { updatePrenotazione } from '../store/prenotazioniSlice';
 import { isPrenotazioneVisibile, segnaDannoPrenotazioneRiparato } from '../lib/firestorePrenotazioni';
 import { readVeicoli, salvaVeicolo, nascondiAvvisoScadenza, rimettiAvvisoScadenza } from '../lib/firestoreVeicoli';
 import { useHolds } from '../lib/firestoreHolds';
-import { riepilogoDashboard, serieUltimi12Mesi, veicoliLiberiNelPeriodo, ritardiNascosti, RIGHE_OGGI_CON_I_CLIENTI, perCategoria } from '../utils/dashboard';
+import { riepilogoDashboard, serieUltimi12Mesi, veicoliLiberiNelPeriodo, ritardiNascosti, RIGHE_OGGI_CON_I_CLIENTI, perCategoria, cercaAuto } from '../utils/dashboard';
 import { cambiaStatoRiparazione } from '../utils/danniVeicolo';
 import { dataEOra, formattaData, giornoLocale } from '../utils/scadenze';
 import { oraBreve } from '../utils/orari';
@@ -97,6 +97,7 @@ function Dashboard() {
   // «Cerca un'auto libera»: si apre una categoria alla volta.
   const [categoriaAperta, setCategoriaAperta] = useState(null);
   const ricercaAuto = useRef(null);
+  const [testoAuto, setTestoAuto] = useState('');
   const [inSalvataggio, setInSalvataggio] = useState(null);
   // Gruppi di "Da sistemare" aperti per intero.
   const [aperti, setAperti] = useState({});
@@ -130,9 +131,42 @@ function Dashboard() {
     ? veicoliLiberiNelPeriodo(veicoli, dataInizioRicerca, dataFineRicerca, prenotazioni, holds, oggi)
     : r.liberiOggi;
 
-  const categorie = perCategoria(veicoliDaMostrare);
+  const cercando = testoAuto.trim() !== '';
+  const trovate = cercaAuto(veicoliDaMostrare, testoAuto);
+  // Cercando un'auto che c'e' ma e' occupata, meglio dirlo che mostrare niente.
+  const occupate = cercando ? cercaAuto(veicoli, testoAuto).filter((v) => !veicoliDaMostrare.some((x) => x.id === v.id)) : [];
+  const categorie = perCategoria(trovate);
   // Con una categoria sola non c'e' niente da scegliere: e' gia' aperta.
   const aperta = categoriaAperta ?? (categorie.length === 1 ? categorie[0].nome : '');
+
+  const rigaAuto = (v, occupata = false) => (
+    <li key={v.id}>
+      <button
+        type="button"
+        className="dash-auto"
+        onClick={() => {
+          setSelectedVeicolo(v);
+          setDetailModalOpen(true);
+        }}
+      >
+        <span className="dash-auto-foto">
+          {v.immagine ? <img src={v.immagine} alt="" /> : <Car size={22} aria-hidden="true" />}
+        </span>
+        <span className="dash-auto-nome">
+          <b>{nomeVeicolo(v)}</b>
+          <small>{[v.targa, v.cambio, v.carburante].filter(Boolean).join(' · ')}</small>
+          {occupata && <small className="dash-scaduta">{v.sospeso ? 'Sospesa dal noleggio' : `Non libera ${dateValide ? 'nel periodo scelto' : 'oggi'}`}</small>}
+        </span>
+        {Number(v.prezzo) > 0 && (
+          <span className="dash-auto-prezzo">
+            <b>{euro(v.prezzo)}</b>
+            <small>al giorno</small>
+          </span>
+        )}
+        <span className="dash-auto-apri">Apri <ChevronRight size={18} aria-hidden="true" /></span>
+      </button>
+    </li>
+  );
 
   const veicoloDellaPrenotazione = (p) => {
     const v = veicoli.find((x) => x.targa && x.targa === p.targa);
@@ -407,9 +441,17 @@ function Dashboard() {
           <h2 className="dash-box-titolo">
             <Car size={22} aria-hidden="true" />
             {dateValide ? 'Auto libere nel periodo' : 'Cerca un\'auto libera'}
-            <span className="dash-contatore">{veicoliDaMostrare.length}</span>
+            <span className="dash-contatore">{trovate.length}</span>
           </h2>
           <div className="dash-corpo">
+            <input
+              type="search"
+              className="dash-cerca"
+              placeholder="Nome o targa"
+              aria-label="Cerca per nome o targa"
+              value={testoAuto}
+              onChange={(e) => setTestoAuto(e.target.value)}
+            />
             <div className="dash-filtro">
               <label className="dash-campo-data">
                 <span>Dal</span>
@@ -435,51 +477,34 @@ function Dashboard() {
             {dateInvertite && <p className="dash-avviso">La data di fine è prima di quella di inizio.</p>}
 
             {categorie.length === 0 && (
-              <p className="dash-vuoto">Nessun veicolo libero {dateValide ? 'nel periodo scelto' : 'oggi'}.</p>
+              <p className="dash-vuoto">Nessun veicolo libero{cercando ? ` con «${testoAuto.trim()}»` : ''} {dateValide ? 'nel periodo scelto' : 'oggi'}.</p>
             )}
-            {categorie.map(({ nome, auto }) => (
+            {categorie.map(({ nome, auto }) => {
+              const eAperta = cercando || aperta === nome;
+              return (
               <div key={nome} className="dash-categoria">
-                <button type="button" className="dash-categoria-testa" aria-expanded={aperta === nome} onClick={() => setCategoriaAperta(aperta === nome ? '' : nome)}>
-                  {aperta === nome ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
+                <button type="button" className="dash-categoria-testa" aria-expanded={eAperta} disabled={cercando} onClick={() => setCategoriaAperta(aperta === nome ? '' : nome)}>
+                  {eAperta ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
                   <b>{nome}</b>
                   <span>{auto.length} {auto.length === 1 ? 'libera' : 'libere'}</span>
                 </button>
-                {aperta === nome && (
+                {eAperta && (
                   <div className="dash-categoria-auto">
                     <ul className="dash-lista">
-                      {visibili(`cat-${nome}`, auto, AUTO_VISIBILI).map((v) => (
-                        <li key={v.id}>
-                          <button
-                            type="button"
-                            className="dash-auto"
-                            onClick={() => {
-                              setSelectedVeicolo(v);
-                              setDetailModalOpen(true);
-                            }}
-                          >
-                            <span className="dash-auto-foto">
-                              {v.immagine ? <img src={v.immagine} alt="" /> : <Car size={22} aria-hidden="true" />}
-                            </span>
-                            <span className="dash-auto-nome">
-                              <b>{nomeVeicolo(v)}</b>
-                              <small>{[v.targa, v.cambio, v.carburante].filter(Boolean).join(' · ')}</small>
-                            </span>
-                            {Number(v.prezzo) > 0 && (
-                              <span className="dash-auto-prezzo">
-                                <b>{euro(v.prezzo)}</b>
-                                <small>al giorno</small>
-                              </span>
-                            )}
-                            <span className="dash-auto-apri">Apri <ChevronRight size={18} aria-hidden="true" /></span>
-                          </button>
-                        </li>
-                      ))}
+                      {visibili(`cat-${nome}`, auto, AUTO_VISIBILI).map((v) => rigaAuto(v))}
                     </ul>
                     <MostraAltre nome={`cat-${nome}`} elenco={auto} limite={AUTO_VISIBILI} />
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
+            {occupate.length > 0 && (
+              <div className="dash-categoria">
+                <ul className="dash-lista">{visibili('occupate', occupate, AUTO_VISIBILI).map((v) => rigaAuto(v, true))}</ul>
+                <MostraAltre nome="occupate" elenco={occupate} limite={AUTO_VISIBILI} />
+              </div>
+            )}
           </div>
         </section>
         </div>

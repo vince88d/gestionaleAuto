@@ -118,6 +118,19 @@ export function perCategoria(veicoli) {
   return [...gruppi].sort(([a], [b]) => a.localeCompare(b, 'it')).map(([nome, auto]) => ({ nome, auto }));
 }
 
+// Ricerca per nome o targa: tutte le parole scritte devono esserci. La targa si
+// trova anche scritta con gli spazi.
+export function cercaAuto(veicoli, testo) {
+  const cercato = String(testo || '').toLowerCase().trim();
+  if (!cercato) return veicoli || [];
+  const unito = cercato.replace(/\s+/g, '');
+  return (veicoli || []).filter((v) => {
+    const scheda = [v.marca, v.modello, v.targa].filter(Boolean).join(' ').toLowerCase();
+    return cercato.split(/\s+/).every((parola) => scheda.includes(parola))
+      || String(v.targa || '').toLowerCase().includes(unito);
+  });
+}
+
 // Ultimi 12 mesi (compreso quello in corso), dal piu' vecchio: numero di
 // prenotazioni e incasso per mese di inizio. Prima i grafici sommavano lo
 // stesso mese di anni diversi.
