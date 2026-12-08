@@ -65,3 +65,12 @@ export function quandoPrenotazione(p, oggi, giorniNoleggio = 0) {
     secondaria: [altra && `${consegnata ? 'Fuori da' : 'Fino a'} ${dataBreve(altra, oggi)}`, durata].filter(Boolean).join(' · '),
   };
 }
+
+// Ricerca nell'elenco: tutte le parole scritte devono esserci. Il telefono si
+// trova con o senza spazi, comunque sia stato salvato.
+export function corrispondeRicerca(p, cercato) {
+  const telefono = String(p.telefono || '');
+  const testo = [p.cliente, p.targa, p.veicolo, p.emailCliente, p.categoria, telefono, telefono.replace(/\D/g, '')]
+    .filter(Boolean).join(' ').toLowerCase();
+  return String(cercato || '').toLowerCase().split(/\s+/).filter(Boolean).every((parola) => testo.includes(parola));
+}

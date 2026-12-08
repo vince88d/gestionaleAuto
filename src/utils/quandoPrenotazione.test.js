@@ -1,4 +1,4 @@
-import { gruppoElenco, ordinaElenco, quandoPrenotazione } from './quandoPrenotazione';
+import { corrispondeRicerca, gruppoElenco, ordinaElenco, quandoPrenotazione } from './quandoPrenotazione';
 
 // 2026-10-12 e' un lunedi'.
 const base = { dataInizio: '2026-10-12', dataFine: '2026-10-13', oraInizio: '09:00', oraFine: '09:00', targa: 'AB123TR', status: 'attiva' };
@@ -53,4 +53,14 @@ test('ordine: da fare oggi (dal piu vecchio), poi fuori, poi prossimi', () => {
   ];
   expect(ordinaElenco(elenco, '2026-10-12').map((p) => p.id))
     .toEqual(['ritardo', 'oggi-presto', 'oggi-tardi', 'fuori', 'domani']);
+});
+
+test('ricerca: piu parole, e il telefono con o senza spazi', () => {
+  const p = { cliente: 'Mario Rossi', veicolo: 'Fiat Panda', telefono: '333 120 4455' };
+  expect(corrispondeRicerca(p, 'rossi panda')).toBe(true);
+  expect(corrispondeRicerca(p, '3331204455')).toBe(true);
+  expect(corrispondeRicerca(p, '333 120')).toBe(true);
+  expect(corrispondeRicerca({ ...p, telefono: '+393331204455' }, '333 120 4455')).toBe(true);
+  expect(corrispondeRicerca(p, '999')).toBe(false);
+  expect(corrispondeRicerca({}, '')).toBe(true);
 });

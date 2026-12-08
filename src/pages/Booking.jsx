@@ -57,7 +57,7 @@ import { prenotazioniSuVeicoloSospeso } from '../utils/disponibilitaCategoria';
 import { giornoLocale, formattaData } from '../utils/scadenze';
 import { testoAnnullamento } from '../utils/annullamentoPrenotazione';
 import ConsegnaNonCompletataDialog from '../components/ConsegnaNonCompletataDialog';
-import { ordinaElenco, gruppoElenco } from '../utils/quandoPrenotazione';
+import { ordinaElenco, gruppoElenco, corrispondeRicerca } from '../utils/quandoPrenotazione';
 import{
   addPrenotazione,
   updatePrenotazione,
@@ -874,12 +874,8 @@ const oggi = giornoLocale();
 const idSuVeicoloSospeso = new Set(
   prenotazioniSuVeicoloSospeso(availableVehicles, prenotazioni, oggi).map((p) => p.id)
 );
-// Ricerca su piu' parole (es. "rossi panda"), come in Veicoli. Le prenotazioni
-// del sito possono non avere email o targa: niente crash sui campi vuoti.
-const paroleCercate = search.toLowerCase().split(/\s+/).filter(Boolean);
-const perRicerca = (p) => [p.cliente, p.targa, p.veicolo, p.emailCliente, p.categoria]
-  .filter(Boolean).join(' ').toLowerCase();
-const cercate = prenotazioniAttive.filter((p) => paroleCercate.every((parola) => perRicerca(p).includes(parola)));
+// Ricerca su piu' parole (es. "rossi panda"), come in Veicoli, anche per telefono.
+const cercate = prenotazioniAttive.filter((p) => corrispondeRicerca(p, search));
 const contaDalSito = cercate.filter((p) => origineSito(p)).length;
 const contaSenzaAuto = cercate.filter(daAssegnare).length;
 // Il filtro «Auto da scegliere» si spegne da solo quando non ne restano.
@@ -942,7 +938,7 @@ return (
       <input
         ref={searchInputRef}
         type="search"
-        placeholder="Cerca cliente, targa, auto"
+        placeholder="Cerca nome, targa, telefono"
         aria-label="Cerca prenotazioni"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
