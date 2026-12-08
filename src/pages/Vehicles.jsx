@@ -7,9 +7,8 @@ import Modal from 'react-modal';
 import VehicleDetailModal from '../components/VehicleDetailModal';
 import { setPrenotazioni } from '../store/prenotazioniSlice';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, Car, TriangleAlert, ChevronRight, CircleCheck, ClockAlert, KeyRound, UserRound, CalendarClock, CirclePause } from 'lucide-react';
 import FiltroCategorie from '../components/FiltroCategorie';
-import VehicleCard from '../components/VeichleCard';
 import VehicleForm from '../components/VehicleForm';
 import SospendiVeicoloModal from '../components/SospendiVeicoloModal';
 import { readVeicoli, salvaVeicolo, eliminaVeicolo, sospendiVeicolo, riattivaVeicolo } from '../lib/firestoreVeicoli';
@@ -17,9 +16,9 @@ import { readCategorie } from '../lib/firestoreCategorie';
 import { caricaFotoVeicolo, caricaFotoDanno } from '../lib/storageFoto';
 import { isPrenotazioneVisibile } from '../lib/firestorePrenotazioni';
 import { useHolds } from '../lib/firestoreHolds';
-import { veicoloLibero } from '../utils/disponibilitaCategoria';
+import { situazioneVeicolo, avvisiScadenze } from '../utils/elencoVeicoli';
 import { cambiaStatoRiparazione } from '../utils/danniVeicolo';
-import { coloreScadenza, giornoLocale } from '../utils/scadenze';
+import { giornoLocale } from '../utils/scadenze';
 import { validaVeicolo, preparaVeicolo } from '../utils/validaVeicolo';
 import { DOTAZIONE_NUOVO_VEICOLO, CHIAVI_NUOVO_VEICOLO } from '../utils/dotazione';
 import { filtraPerCategorie, chipCategorie } from '../utils/filtroCategorie';
@@ -59,6 +58,29 @@ const emptyFormData = {
   gommeInvernali: false,
 };
 
+// Filtri rapidi dell'elenco.
+const FILTRI = [
+  { id: 'tutte', nome: 'Tutte' },
+  { id: 'libere', nome: 'Disponibili oggi' },
+  { id: 'fuori', nome: 'Dal cliente o in uscita' },
+  { id: 'sospese', nome: 'Sospese' },
+  { id: 'scadenze', nome: 'Con scadenze' },
+];
+// Prima le auto impegnate (ritardi in testa), poi le libere, in fondo le sospese.
+const ORDINE_GRUPPI = { fuori: 0, libere: 1, sospese: 2 };
+// Icona della fascia di stato in testa alla card.
+const ICONE_STATO = {
+  'In ritardo': ClockAlert,
+  'Da consegnare': KeyRound,
+  'Dal cliente': UserRound,
+  Impegnata: CalendarClock,
+  Disponibile: CircleCheck,
+  Sospesa: CirclePause,
+};
+// Card mostrate prima di «Mostra le altre» (tre file da quattro).
+const CARD_ALL_INIZIO = 12;
+const nomeAuto = (v) => [v.marca, v.modello].filter(Boolean).join(' ') || 'Veicolo senza nome';
+
 function Vehicles() {
   const veicoli = useSelector((state) => state.veicoli);
   const prenotazioni = useSelector((state) => state.prenotazioni);
@@ -72,6 +94,8 @@ function Vehicles() {
   const [damageModalOpen, setDamageModalOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [categorieScelte, setCategorieScelte] = useState([]);
+  const [filtro, setFiltro] = useState('tutte');
+  const [mostraTutte, setMostraTutte] = useState(false);
   const [nuovaManutenzione, setNuovaManutenzione] = useState({
     data: '',
     descrizione: '',
@@ -299,14 +323,6 @@ const handleDeleteDamagePhoto = (index) => {
 
 
 
-const prenotazioniAttive = prenotazioni.filter(p => p.status !== 'completata' && isPrenotazioneVisibile(p));
-
-// Libero oggi: stessa regola della Dashboard (targa + categoria piena per
-// hold e prenotazioni del sito non ancora assegnate).
-const isDisponibile = (veicolo) => {
-  const oggi = giornoLocale();
-  return veicoloLibero(veicolo, oggi, oggi, veicoli, prenotazioniAttive, holds);
-};
 const handleDeleteManutenzione = (index) => {
   setConfirmDialog({
     open: true,
@@ -414,43 +430,12 @@ const handleUpdate = async (veicoloAggiornato = selectedVeicolo, messaggio = 'Mo
   }
 };
 
-  // Calcola disponibilità consecutiva da oggi
-const calcolaDisponibilitaConsecutiva = (veicolo) => {
-  const oggi = new Date();
-  let giorniLiberi = 0;
-
-  for (let i = 0; i < 30; i++) {
-    const giorno = new Date(oggi);
-    giorno.setDate(oggi.getDate() + i);
-    const data = giornoLocale(giorno);
-
-    const occupato = prenotazioniAttive.some(p =>
-      p.targa === veicolo.targa &&
-      p.dataInizio <= data &&
-      p.dataFine >= data
-    );
-
-    if (occupato) break;
-    giorniLiberi++;
-  }
-
-  return giorniLiberi;
-};
-
-// Applica l’ordinamento ai veicoli
-const veicoliOrdinati = [...veicoli].sort((a, b) => {
-  // I sospesi in fondo all'elenco.
-  const giorniA = a.sospeso ? -1 : calcolaDisponibilitaConsecutiva(a);
-  const giorniB = b.sospeso ? -1 : calcolaDisponibilitaConsecutiva(b);
-  return giorniB - giorniA; // ordine decrescente
-});
-
-
 // Ricerca per parole: ogni parola scritta deve comparire in almeno uno tra
 // marca, modello, targa e categoria. Cosi' "citroen c3" trova la Citroen
 // C3 anche se marca e modello sono campi separati. Tollerante ai campi
 // mancanti (prima un veicolo senza marca mandava in errore la pagina).
 const paroleCercate = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+const veicoliOrdinati = [...veicoli].sort((a, b) => nomeAuto(a).localeCompare(nomeAuto(b), 'it'));
 const veicoliCercati = paroleCercate.length
   ? veicoliOrdinati.filter((v) => {
       const testoVeicolo = [v.marca, v.modello, v.targa, v.categoria]
@@ -467,7 +452,67 @@ const chip = chipCategorie(veicoli, categorie);
 const chipAttivi = categorieScelte.filter((c) => chip.some((k) => k.nome === c));
 const veicoliFiltrati = filtraPerCategorie(veicoliCercati, chipAttivi);
 
-const getScadenzaColor = coloreScadenza;
+// Situazione di oggi di ogni auto trovata. I numeri sui filtri seguono ricerca
+// e categoria.
+const oggi = giornoLocale();
+const voci = veicoliFiltrati.map((v) => ({
+  v,
+  situazione: situazioneVeicolo(v, { veicoli, prenotazioni: prenotazioni.filter(isPrenotazioneVisibile), holds, oggi }),
+  avvisi: avvisiScadenze(v, oggi),
+}));
+const rientra = (voce, id) => id === 'tutte' || (id === 'scadenze' ? voce.avvisi.length > 0 : voce.situazione.gruppo === id);
+const mostrate = voci
+  .filter((voce) => rientra(voce, filtro))
+  .sort((a, b) => ORDINE_GRUPPI[a.situazione.gruppo] - ORDINE_GRUPPI[b.situazione.gruppo]
+    || a.situazione.ordine - b.situazione.ordine);
+// Cercando o filtrando si vede tutto quello che corrisponde.
+const filtrando = filtro !== 'tutte' || paroleCercate.length > 0 || chipAttivi.length > 0;
+const nascoste = filtrando ? 0 : Math.max(0, mostrate.length - CARD_ALL_INIZIO);
+const visibili = nascoste && !mostraTutte ? mostrate.slice(0, CARD_ALL_INIZIO) : mostrate;
+
+const cardVeicolo = ({ v, situazione, avvisi }) => {
+  const Icona = ICONE_STATO[situazione.etichetta];
+  return (
+    <li key={v.id}>
+      <button
+        type="button"
+        className={`vl-card${situazione.gruppo === 'sospese' ? ' vl-card--sospesa' : ''}`}
+        onClick={() => handleOpenDetailModal(v)}
+      >
+        <span className={`vl-stato vl-stato--${situazione.tono}`}>
+          <Icona size={22} aria-hidden="true" />
+          <span>
+            <b>{situazione.etichetta}</b>
+            <small>{situazione.dettaglio}</small>
+          </span>
+        </span>
+        <span className="vl-corpo">
+          <span className="vl-foto">
+            {v.immagine ? <img src={v.immagine} alt="" /> : <Car size={44} aria-hidden="true" />}
+          </span>
+          <b className="vl-nome">{nomeAuto(v)}</b>
+          <span className="vl-dati">
+            {v.targa && <span className="vl-targa">{v.targa}</span>}
+            {v.categoria}
+          </span>
+          {avvisi.map((a) => (
+            <span key={a.chiave} className={`vl-avviso vl-avviso--${a.tono}`}>
+              <TriangleAlert size={16} aria-hidden="true" /> {a.testo}
+            </span>
+          ))}
+        </span>
+        <span className="vl-piede">
+          <span>
+            {Number(v.prezzo) > 0
+              ? <><b className="vl-prezzo">€ {Number(v.prezzo).toLocaleString('it-IT')}</b> al giorno</>
+              : 'Prezzo non indicato'}
+          </span>
+          <span className="vl-apri">Apri <ChevronRight size={18} aria-hidden="true" /></span>
+        </span>
+      </button>
+    </li>
+  );
+};
 
 
 // Nuovo danno dalla scheda: la foto va su Storage (cartella danni/), nel
@@ -518,7 +563,7 @@ const handleToggleRepairStatus = (index) => {
         <div className="veicoli-intestazione">
           <h1 className="veicoli-titolo">Veicoli</h1>
           <span className="veicoli-conteggio">
-            {veicoli.length} {veicoli.length === 1 ? 'veicolo' : 'veicoli'} in flotta
+            {veicoli.length} auto in flotta
           </span>
         </div>
         <div className="veicoli-azioni">
@@ -526,7 +571,7 @@ const handleToggleRepairStatus = (index) => {
             <Search size={16} aria-hidden="true" />
             <input
               type="search"
-              placeholder="Cerca marca, modello, targa, categoria…"
+              placeholder="Cerca per nome, targa o categoria"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Cerca veicoli"
@@ -545,27 +590,33 @@ const handleToggleRepairStatus = (index) => {
         </div>
       </div>
 
-      {veicoli.length === 0 ? (
-        <p className="veicoli-vuoto">Nessun veicolo in flotta. Aggiungi il primo con il bottone qui sopra.</p>
-      ) : veicoliFiltrati.length === 0 ? (
-        <p className="veicoli-vuoto">
-          {paroleCercate.length
-            ? `Nessun veicolo corrisponde a “${search.trim()}”${chipAttivi.length ? ' nelle categorie scelte' : ''}.`
-            : 'Nessun veicolo nelle categorie scelte.'}
-        </p>
-      ) : (
-        <div className="vehicle-list">
-          {veicoliFiltrati.map((veicolo) => (
-            <VehicleCard
-              key={veicolo.id}
-              veicolo={veicolo}
-              onClick={() => handleOpenDetailModal(veicolo)}
-              calcolaDisponibilitaConsecutiva={calcolaDisponibilitaConsecutiva}
-              isDisponibile={isDisponibile}
-              getScadenzaColor={getScadenzaColor}
-            />
+      {veicoli.length > 0 && (
+        <div className="vl-filtri" role="group" aria-label="Mostra">
+          {FILTRI.map((f) => (
+            <button key={f.id} type="button" aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>
+              {f.nome} {voci.filter((voce) => rientra(voce, f.id)).length}
+            </button>
           ))}
         </div>
+      )}
+
+      {veicoli.length === 0 ? (
+        <p className="veicoli-vuoto">Nessun veicolo in flotta. Aggiungi il primo con il bottone qui sopra.</p>
+      ) : mostrate.length === 0 ? (
+        <p className="veicoli-vuoto">
+          {paroleCercate.length
+            ? `Nessun veicolo corrisponde a “${search.trim()}”${chipAttivi.length || filtro !== 'tutte' ? ' con i filtri scelti' : ''}.`
+            : 'Nessun veicolo con i filtri scelti.'}
+        </p>
+      ) : (
+        <>
+          <ul className="vl-griglia">{visibili.map(cardVeicolo)}</ul>
+          {nascoste > 0 && (
+            <button type="button" className="vl-mostra" onClick={() => setMostraTutte((aperte) => !aperte)}>
+              {mostraTutte ? 'Mostra meno' : nascoste === 1 ? 'Mostra l\'altra' : `Mostra le altre ${nascoste}`}
+            </button>
+          )}
+        </>
       )}
 
 <VehicleDetailModal

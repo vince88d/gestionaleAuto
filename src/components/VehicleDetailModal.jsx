@@ -3,6 +3,7 @@ import Modal from "react-modal";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import itLocale from "@fullcalendar/core/locales/it";
+import { prenotazioniOccupanti } from '../utils/dashboard';
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Car, CalendarPlus, ChevronRight, Pencil, Trash2, X, Plus, ImageOff, AlertTriangle,
@@ -191,18 +192,21 @@ const VehicleDetailModal = ({
     (p) => p.status !== "completata" && isPrenotazioneVisibile(p)
   );
 
+  // Un'auto non ancora riportata resta occupata fino a oggi.
+  const occupanti = prenotazioniOccupanti(prenotazioniValide, giornoLocale(new Date()));
+
   // Un giorno e' occupato se c'e' una prenotazione su questa targa, oppure se
   // la categoria e' piena quel giorno per hold/prenotazioni del sito non ancora
   // assegnati a un veicolo (stessa regola dell'etichetta sulla card). Il
   // controllo di categoria serve la flotta: senza (es. dalla Dashboard) si
   // guarda solo la targa.
   const isGiornoOccupato = (dateStr) => {
-    const perTarga = prenotazioniValide.some(
+    const perTarga = occupanti.some(
       (p) => p.targa === veicolo.targa && p.dataInizio <= dateStr && p.dataFine >= dateStr
     );
     if (perTarga) return true;
     if (!veicolo.categoria || veicoli.length === 0) return false;
-    return disponibiliPerCategoria(veicolo.categoria, dateStr, dateStr, veicoli, prenotazioniValide, holds) === 0;
+    return disponibiliPerCategoria(veicolo.categoria, dateStr, dateStr, veicoli, occupanti, holds) === 0;
   };
 
   // Calendario: si colorano le celle del giorno (libero / occupato /
@@ -237,7 +241,7 @@ const VehicleDetailModal = ({
 
     if (isGiornoOccupato(dateStr)) {
       // Giorno occupato da una prenotazione di questa auto: si apre per gestirla.
-      const occupante = prenotazioniValide.find(
+      const occupante = occupanti.find(
         (p) => p.targa === veicolo.targa
           && String(p.dataInizio).slice(0, 10) <= dateStr && dateStr <= String(p.dataFine).slice(0, 10),
       );

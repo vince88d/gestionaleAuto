@@ -24,6 +24,8 @@ le rimaneggiamo, non tutte insieme.
   arancio `#b4530a`. Non si usano per altro.
 - **Un solo colore primario.** Verde, giallo e rosso dicono uno stato, non decorano.
 - Lo stato non si capisce mai dal solo colore: c'è sempre anche una scritta.
+- **Stato in testa a una card** (es. Veicoli): fondo bianco, icona e scritta nel colore dello stato,
+  linea sottile `--linea` sotto. Niente fasce colorate né barre sul lato.
 - Tutte le coppie testo/sfondo qui sopra superano il contrasto 4,5:1.
 
 ## 2. Testo
