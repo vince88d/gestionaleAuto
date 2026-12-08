@@ -118,30 +118,32 @@ export default function ComponiPreventivo({
           </div>
 
           <div className="ric-fin-piede">
-            {modi.length > 1 && (
+            <div className="ric-prev-scelte">
+              {modi.length > 1 && (
+                <div className="ric-prev-validita">
+                  <span id="ric-prev-pagamento"><b>Come paga il cliente?</b></span>
+                  <div className="ric-seg" role="radiogroup" aria-labelledby="ric-prev-pagamento">
+                    {modi.map((m) => (
+                      <button key={m.id} type="button" role="radio" aria-checked={scelto.id === m.id} className={`ric-seg-voce ${scelto.id === m.id ? 'ric-seg-voce--on' : ''}`} onClick={() => onPagamento(m.id)}>
+                        {m.etichetta}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="ric-prev-validita">
-                <span id="ric-prev-pagamento"><b>Come paga il cliente?</b></span>
-                <div className="ric-seg" role="radiogroup" aria-labelledby="ric-prev-pagamento">
-                  {modi.map((m) => (
-                    <button key={m.id} type="button" role="radio" aria-checked={scelto.id === m.id} className={`ric-seg-voce ${scelto.id === m.id ? 'ric-seg-voce--on' : ''}`} onClick={() => onPagamento(m.id)}>
-                      {m.etichetta}
+                <span id="ric-prev-validita"><b>Valido per</b></span>
+                <div className="ric-seg" role="radiogroup" aria-labelledby="ric-prev-validita">
+                  {ORE_PREVENTIVO.map((o) => (
+                    <button key={o} type="button" role="radio" aria-checked={ore === o} className={`ric-seg-voce ${ore === o ? 'ric-seg-voce--on' : ''}`} onClick={() => onOre(o)}>
+                      {o} ore
                     </button>
                   ))}
                 </div>
-                <small>{scelto.testo}</small>
-              </div>
-            )}
-            <div className="ric-prev-validita">
-              <span id="ric-prev-validita"><b>Valido per</b></span>
-              <div className="ric-seg" role="radiogroup" aria-labelledby="ric-prev-validita">
-                {ORE_PREVENTIVO.map((o) => (
-                  <button key={o} type="button" role="radio" aria-checked={ore === o} className={`ric-seg-voce ${ore === o ? 'ric-seg-voce--on' : ''}`} onClick={() => onOre(o)}>
-                    {o} ore
-                  </button>
-                ))}
               </div>
             </div>
             {errore && <p className="ric-errore" role="alert">{errore}</p>}
+            {modi.length > 1 && <p className="ric-prev-nota" aria-live="polite">{scelto.testo}</p>}
             <div className="ric-risposte">
               <button type="button" className="ric-btn" onClick={onIndietro} disabled={inCorso}>Indietro</button>
               <button type="button" className="ric-btn" onClick={() => onInvia(false)} disabled={inCorso || manca !== null || ritiroPassato}>
