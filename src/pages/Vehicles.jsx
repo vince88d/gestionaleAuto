@@ -61,7 +61,7 @@ const emptyFormData = {
 // Filtri rapidi dell'elenco.
 const FILTRI = [
   { id: 'tutte', nome: 'Tutte' },
-  { id: 'libere', nome: 'Libere oggi' },
+  { id: 'libere', nome: 'Disponibili oggi' },
   { id: 'fuori', nome: 'Dal cliente o in uscita' },
   { id: 'sospese', nome: 'Sospese' },
   { id: 'scadenze', nome: 'Con scadenze' },
@@ -74,7 +74,7 @@ const ICONE_STATO = {
   'Da consegnare': KeyRound,
   'Dal cliente': UserRound,
   Impegnata: CalendarClock,
-  Libera: CircleCheck,
+  Disponibile: CircleCheck,
   Sospesa: CirclePause,
 };
 // Card mostrate prima di «Mostra le altre» (tre file da quattro).

@@ -40,7 +40,7 @@ export function situazioneVeicolo(veicolo, { veicoli = [], prenotazioni = [], ho
     .filter((p) => p.status === 'attiva' && !p.eliminato && giorno(p.dataInizio) > oggi)
     .map((p) => giorno(p.dataInizio))
     .sort()[0];
-  return { gruppo: 'libere', ordine: 0, etichetta: 'Libera', tono: 'verde', dettaglio: prossima ? `esce il ${formattaData(prossima)}` : 'nessuna prenotazione' };
+  return { gruppo: 'libere', ordine: 0, etichetta: 'Disponibile', tono: 'verde', dettaglio: prossima ? `esce il ${formattaData(prossima)}` : 'nessuna prenotazione' };
 }
 
 // Scadenze passate o entro 30 giorni (anche quelle tolte dagli avvisi della

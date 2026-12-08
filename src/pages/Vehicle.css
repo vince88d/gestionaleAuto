@@ -507,7 +507,7 @@
 .vl-stato svg { flex-shrink: 0; }
 .vl-stato b { display: block; font-size: 18px; }
 .vl-stato small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; color: #1e2a36; }
-/* «Libera»: verde prato chiaro (DESIGN.md), con scritta verde scuro. */
+/* «Disponibile»: verde prato chiaro (DESIGN.md), con scritta verde scuro. */
 .vl-stato--verde { background: #cdeec0; color: #1f4d14; }
 .vl-stato--verde small { color: #1f4d14; }
 .vl-stato--rosso { background: #fdecea; color: #a93226; }
