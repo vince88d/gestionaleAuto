@@ -1,34 +1,67 @@
-// Colonna «Quando» dell'elenco prenotazioni: prima l'evento che conta adesso
-// (il ritiro se l'auto non e' ancora stata data, il rientro se e' dal cliente),
-// poi l'altro con i giorni. Funzione pura, testata.
+// Elenco prenotazioni: in che gruppo sta una prenotazione, in che ordine e cosa
+// dice la colonna «Quando». Conta l'evento di adesso: il ritiro se l'auto non e'
+// ancora stata data, il rientro se e' dal cliente. Funzioni pure, testate.
 
-import { eConsegnata, promemoria } from './regolePrenotazione';
+import { eConsegnata } from './regolePrenotazione';
 
+export const GRUPPI = ['oggi', 'fuori', 'prossimi'];
+
+const GIORNI = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
 const giorno = (valore) => (valore ? String(valore).slice(0, 10) : '');
 const ora = (o) => (o ? String(o).replace(/^0(\d)/, '$1') : '');
+const distanza = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
 
-// '2026-10-12' -> '12/10' (con l'anno se non e' quello di oggi)
+// '2026-10-12' -> 'lun 12/10' (con l'anno se non e' quello di oggi)
 function dataBreve(iso, oggi) {
   const g = giorno(iso);
   if (!g) return '';
   const [a, m, d] = g.split('-');
-  return a === String(oggi || '').slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${a}`;
+  const nome = GIORNI[new Date(`${g}T12:00:00`).getDay()];
+  return `${nome} ${Number(d)}/${Number(m)}${a === String(oggi || '').slice(0, 4) ? '' : `/${a}`}`;
 }
 
-// { principale, secondaria, livello } — `livello` come in promemoria():
-// 'urgente' | 'domani' | 'prossima' | ''.
-export function quandoPrenotazione(p, oggiIso, giorniNoleggio = 0) {
-  const consegnata = eConsegnata(p);
-  const nota = promemoria(p, oggiIso);
-  const cosa = consegnata ? 'Rientro' : 'Ritiro';
-  const dataEvento = consegnata ? p.dataFine : p.dataInizio;
-  const oraEvento = consegnata ? p.oraFine : p.oraInizio;
-  const vicino = Boolean(nota.livello);
-  const principale = [vicino ? nota.testo : `${cosa} ${dataBreve(dataEvento, oggiIso)}`.trim(), ora(oraEvento)].filter(Boolean).join(' · ');
+const evento = (p) => (eConsegnata(p)
+  ? { data: giorno(p.dataFine), ora: p.oraFine }
+  : { data: giorno(p.dataInizio), ora: p.oraInizio });
 
-  const altro = consegnata
-    ? `Ritiro ${dataBreve(p.dataInizio, oggiIso)}${p.oraInizio ? ` · ${ora(p.oraInizio)}` : ''}`
-    : `Rientro ${dataBreve(p.dataFine, oggiIso)}${p.oraFine ? ` · ${ora(p.oraFine)}` : ''}`;
+// 'oggi' = da fare oggi (compresi i ritardi), 'fuori' = auto dal cliente,
+// 'prossimi' = ritiri dei giorni dopo.
+export function gruppoElenco(p, oggi) {
+  const { data } = evento(p);
+  if (data && data <= oggi) return 'oggi';
+  return eConsegnata(p) ? 'fuori' : 'prossimi';
+}
+
+// Prima i gruppi, dentro ogni gruppo dal momento piu' vecchio.
+export function ordinaElenco(prenotazioni, oggi) {
+  const chiave = (p) => {
+    const e = evento(p);
+    return `${GRUPPI.indexOf(gruppoElenco(p, oggi))} ${e.data} ${e.ora || ''}`;
+  };
+  return [...prenotazioni].sort((a, b) => chiave(a).localeCompare(chiave(b)));
+}
+
+// { tipo: 'ritiro' | 'rientro' | 'ritardo', principale, secondaria }
+export function quandoPrenotazione(p, oggi, giorniNoleggio = 0) {
+  const consegnata = eConsegnata(p);
+  const e = evento(p);
+  const tra = e.data ? distanza(e.data, oggi) : null;
   const durata = giorniNoleggio > 0 ? `${giorniNoleggio} ${giorniNoleggio === 1 ? 'giorno' : 'giorni'}` : '';
-  return { principale, secondaria: [altro, durata].filter(Boolean).join(' · '), livello: nota.livello };
+
+  if (tra !== null && tra < 0) {
+    const quanti = `${-tra} ${tra === -1 ? 'giorno' : 'giorni'}`;
+    return {
+      tipo: 'ritardo',
+      principale: consegnata ? `In ritardo di ${quanti}` : `Ritiro passato da ${quanti}`,
+      secondaria: `${consegnata ? 'Doveva tornare' : 'Doveva ritirare'} ${dataBreve(e.data, oggi)}`,
+    };
+  }
+
+  const nomeGiorno = tra === 0 ? 'oggi' : tra === 1 ? 'domani' : dataBreve(e.data, oggi);
+  const altra = consegnata ? p.dataInizio : p.dataFine;
+  return {
+    tipo: consegnata ? 'rientro' : 'ritiro',
+    principale: [`${consegnata ? 'Rientra' : 'Ritira'} ${nomeGiorno}`.trim(), ora(e.ora)].filter(Boolean).join(', '),
+    secondaria: [altra && `${consegnata ? 'Fuori da' : 'Fino a'} ${dataBreve(altra, oggi)}`, durata].filter(Boolean).join(' · '),
+  };
 }

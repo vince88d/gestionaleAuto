@@ -1,0 +1,74 @@
+/* Elenco prenotazioni: testata, filtri e gruppi di righe. Spazi, raggi e misure
+   come da DESIGN.md (mai testo sotto 14px, mai comandi sotto 44px).
+   Mockup: formiarent-documenti/mockup/gestionale-prenotazioni-elenco-v1.html */
+.bookings-container.ep {
+  --testo: #1e2a36; --testo-2: #455364; --sfondo-2: #f5f6f8; --linea: #e3e8ee; --bordo-campo: #8794a2;
+  --primario: #1a6fb0; --primario-su: #14598d; --ok: #176b40; --attenzione: #7a5000; --attenzione-sfondo: #fff4db;
+  --errore: #a93226; --ritiro: #6b3fa0; --riconsegna: #b4530a;
+  display: flex; flex-direction: column; gap: 16px; padding: 0; color: var(--testo); font-size: 16px; line-height: 1.4;
+}
+/* Gli avvisi sopra hanno un margine loro: lo spazio qui lo da' gia' il gap. */
+.ep > * { margin-top: 0; margin-bottom: 0; }
+.ep-testa { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ep-testa > div:first-child { margin-right: auto; }
+.main-content .ep-testa h1 { margin: 0; font-size: 28px; line-height: 1.2; color: var(--testo); }
+.ep-sotto { color: var(--testo-2); font-size: 14px; }
+.ep-cerca { display: flex; align-items: center; gap: 8px; width: 260px; height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--bordo-campo); border-radius: 8px; background: #fff; }
+.ep-cerca:focus-within { outline: 3px solid var(--primario); outline-offset: 1px; }
+.ep-cerca svg { flex: none; }
+.ep .ep-cerca input { width: 100%; height: 40px; margin: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; font: inherit; color: inherit; }
+.ep-vista { display: flex; overflow: hidden; border: 1px solid var(--bordo-campo); border-radius: 8px; background: #fff; }
+.ep .ep-vista button { display: flex; align-items: center; gap: 8px; min-height: 42px; margin: 0; padding: 0 12px; border: 0; border-radius: 0; background: none; color: var(--testo); font: inherit; cursor: pointer; }
+.ep .ep-vista button[aria-selected='true'] { background: #dbe7f3; color: #12314f; font-weight: 600; }
+
+.ep .ep-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--bordo-campo); border-radius: 8px; background: #fff; color: var(--testo); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.ep .ep-btn svg { flex: none; }
+.ep .ep-btn:hover { background: var(--sfondo-2); }
+.ep .ep-btn--pieno { border-color: var(--primario); background: var(--primario); color: #fff; }
+.ep .ep-btn--pieno:hover { background: var(--primario-su); }
+.ep .ep-btn--lieve { padding: 0 8px; border-color: transparent; background: none; color: var(--primario); }
+.ep .ep-btn--scelto, .ep .ep-btn--scelto:hover { border-color: var(--testo); background: var(--testo); color: #fff; }
+
+.ep-filtri { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ep .ep-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--bordo-campo); border-radius: 999px; background: #fff; color: var(--testo); font: inherit; cursor: pointer; }
+.ep .ep-chip--giallo { border-color: var(--attenzione); background: var(--attenzione-sfondo); color: var(--attenzione); }
+.ep .ep-chip[aria-selected='true'], .ep .ep-chip[aria-pressed='true'] { border-color: var(--testo); background: var(--testo); color: #fff; }
+.ep-filtri i { width: 1px; height: 24px; margin: 0 4px; background: var(--bordo-campo); }
+.ep-sopra { display: flex; justify-content: flex-end; }
+.ep-elenco { display: flex; flex-direction: column; gap: 16px; }
+
+.ep-gruppo { overflow: hidden; border: 1px solid var(--linea); border-radius: 12px; background: #fff; }
+.ep-gruppo-testa { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 16px; background: #dbe7f3; color: #12314f; }
+.main-content .ep-gruppo-testa h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: inherit; font-size: 22px; }
+.ep-conto { padding: 0 12px; border-radius: 999px; background: #fff; font-weight: 700; }
+.ep-gruppo-testa .ep-btn { margin-left: auto; }
+.ep-gruppo ul { margin: 0; padding: 0; list-style: none; }
+.ep-riga { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr) minmax(0, 1.45fr) 72px 252px; align-items: center; gap: 12px; margin: 0; padding: 12px 8px 12px 16px; border-top: 1px solid var(--linea); cursor: pointer; }
+.ep-riga:hover { background: var(--sfondo-2); }
+.ep-riga > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.ep-det { color: var(--testo-2); font-size: 14px; }
+.ep-sito { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ep-targa { padding: 0 8px; border: 1px solid var(--testo); border-radius: 4px; font-size: 14px; font-weight: 700; letter-spacing: 0.04em; }
+.ep-avviso { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; background: var(--attenzione-sfondo); color: var(--attenzione); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.ep-quando { display: flex; align-items: center; gap: 8px; }
+.ep-quando svg { flex: none; }
+.ep-quando--ritiro svg { color: var(--ritiro); }
+.ep-quando--rientro svg { color: var(--riconsegna); }
+.ep-quando--ritardo { color: var(--errore); }
+.ep-riga > div.ep-prezzo { align-items: flex-end; }
+.ep-prezzo b { font-size: 18px; white-space: nowrap; }
+.ep-pagata { color: var(--ok); font-weight: 600; }
+.ep-riga > div.ep-azioni { flex-direction: row; align-items: center; justify-content: space-between; gap: 4px; }
+.ep-btn--azione { width: 146px; }
+
+.ep-pagine { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ep-vuoto { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; text-align: center; }
+.ep-vuoto span { color: var(--testo-2); }
+.ep :is(button, a):focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+
+/* Finestra piu' stretta del normale: soldi e pulsanti vanno sotto. */
+@media (max-width: 1100px) {
+  .ep-riga { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr) minmax(0, 1.45fr); }
+  .ep-riga > div.ep-prezzo { grid-column: 1; align-items: flex-start; }
+  .ep-riga > div.ep-azioni { grid-column: 2 / -1; justify-content: flex-end; }
+}

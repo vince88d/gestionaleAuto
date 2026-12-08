@@ -4,7 +4,6 @@
 box-sizing: border-box;
 }
 
-
 /* ---------- Container ---------- */
 .bookings-container {
   max-width: 1380px;
@@ -77,7 +76,6 @@ box-sizing: border-box;
 .calendar-overlay.ReactModal__Overlay--before-close {
   opacity: 0;
 }
-
 
 @keyframes fadeIn {
   from { opacity: 0; transform: scale(0.95); }
@@ -197,8 +195,6 @@ box-sizing: border-box;
   pointer-events: none;
   transform: scale(0.95);
 }
-
-
 
 /* ---------- Form Aggiunta Prenotazione ---------- */
 .booking-form {
@@ -376,7 +372,6 @@ box-sizing: border-box;
   height: 18px;
   transition: transform 0.2s ease, color 0.2s ease;
 }
-
 
 .info-btn:hover svg {
   transform: scale(1.1);
@@ -598,7 +593,6 @@ box-sizing: border-box;
   transform: translateY(-1px);
 }
 
-
 /* ---------- Lista prenotazioni nel modal ---------- */
 .booking-cards {
   display: flex;
@@ -628,8 +622,6 @@ box-sizing: border-box;
   flex-direction: column;
   gap: 0.5rem;
 }
-
-
 
 /* ---------- Bottoni Modifica ed Elimina ---------- */
 .edit-btn,
@@ -700,7 +692,6 @@ box-sizing: border-box;
   background-color: var(--primary-hover);
   transform: translateY(-1px);
 }
-
 
 /* ---------- Responsive Styles ---------- */
 
@@ -867,7 +858,6 @@ box-sizing: border-box;
   background-color: #059669;
 }
 
-
 }
 .form-group {
 display: flex;
@@ -891,8 +881,6 @@ gap: 0.3rem;
   height: 40px;
   animation: spin 0.8s linear infinite;
 }
-
-
 
 @keyframes spin {
   to { transform: rotate(360deg); }
@@ -934,7 +922,6 @@ gap: 0.3rem;
   max-width: 1180px;
 }
 }
-
 
 @media print {
   button {
@@ -1023,30 +1010,6 @@ gap: 0.3rem;
   color: #fff;
 }
 
-.fase-badge {
-  display: inline-block;
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.fase-badge--da-consegnare {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.fase-badge--in-corso {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.fase-badge--da-concludere {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
 .table-consegna-btn {
   display: inline-flex;
   align-items: center;
@@ -1130,32 +1093,6 @@ gap: 0.3rem;
   color: #2c3e50;
 }
 
-.bk-vista {
-  display: inline-flex;
-  padding: 3px;
-  border: 1px solid #d5dde6;
-  border-radius: 9px;
-  background: #fff;
-}
-
-.bk-vista button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border: none;
-  border-radius: 6px;
-  background: none;
-  color: #5d6d7e;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.bk-vista button:hover { color: #2c3e50; }
-.bk-vista .bk-vista--attiva,
-.bk-vista .bk-vista--attiva:hover { background: #eaf4fc; color: #1f6fa8; }
-
 .bk-btn {
   display: inline-flex;
   align-items: center;
@@ -1181,12 +1118,6 @@ gap: 0.3rem;
 
 .bk-btn--piccolo { padding: 6px 10px; font-size: 13px; }
 .bk-btn--icona { padding: 6px 8px; color: #5d6b79; }
-
-.bk-btn--consegna { border-color: #bfdbfe; background: #eff6ff; color: #1e40af; }
-.bk-btn--consegna:hover:not(:disabled) { background: #dbeafe; }
-
-.bk-btn--concludi { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
-.bk-btn--concludi:hover:not(:disabled) { background: #dcfce7; }
 
 /* Filtri per stato + "concludi i finiti" */
 .bk-barra {
@@ -1446,117 +1377,3 @@ gap: 0.3rem;
   .bk-btn-testo { display: none; }
   .bk-azioni-riga .bk-btn--piccolo { padding: 6px 8px; }
 }
-
-.bk-sospeso {
-  display: inline-block;
-  margin-top: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fff4e0;
-  color: #b45309;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-/* Prenotazioni del sito che aspettano l'auto (PrenotazioniDaAssegnare). */
-.ads {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0 0 16px;
-  padding: 16px 18px;
-  border: 1px solid #fdba74;
-  border-left: 6px solid #b45309;
-  border-radius: 12px;
-  background: #fff7ed;
-}
-.ads-testa { display: flex; align-items: flex-start; gap: 12px; }
-.ads-icona {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  background: #ffedd5;
-  color: #b45309;
-}
-.main-content .ads-titolo { margin: 0; font-size: 18px; font-weight: 800; color: #7c2d12; }
-.main-content .ads-spiega { margin: 2px 0 0; font-size: 15px; color: #7c3a12; }
-.ads-riga {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid #fde3c7;
-  border-radius: 10px;
-  background: #fff;
-}
-.ads-riga-testi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ads-nome { font-size: 16px; font-weight: 700; color: #1e2a36; text-transform: capitalize; }
-.ads-det { font-size: 14px; color: #4d5b69; }
-.ads-urgente { color: #b0321f; font-weight: 600; }
-
-.fase-badge--scegli { background: #ffedd5; color: #9a3412; }
-.bk-btn--scegli { border-color: #b45309; background: #b45309; color: #fff; }
-.bk-btn--scegli:hover:not(:disabled) { background: #92400e; }
-
-/* ---------- Elenco di lavoro (mockup gestionale-prenotazioni-form-elenco.html) ----------
-   Larghezze fisse in percentuale: la tabella sta sempre nella finestra e i
-   pulsanti di riga non escono mai. Una barra colorata a sinistra dice la fase
-   (la fase e' scritta anche a parole nel badge). */
-.bk-tabella--lavoro { table-layout: fixed; }
-.bk-tabella--lavoro th:nth-child(1) { width: 6px; }
-.bk-tabella--lavoro th:nth-child(2) { width: 17%; }
-.bk-tabella--lavoro th:nth-child(3) { width: 15%; }
-.bk-tabella--lavoro th:nth-child(4) { width: 20%; }
-.bk-tabella--lavoro th:nth-child(5) { width: 13%; }
-.bk-tabella--lavoro th:nth-child(6) { width: 8%; }
-.bk-tabella--lavoro th:nth-child(7) { width: 27%; }
-.bk-tabella--lavoro .bk-fase-cella { width: 6px; padding: 0 !important; }
-.bk-tabella--lavoro th { color: #5d6d7e; }
-.bk-riga--da-consegnare > .bk-fase-cella { background: #3b82f6; }
-.bk-riga--in-corso > .bk-fase-cella { background: #22c55e; }
-.bk-riga--da-concludere > .bk-fase-cella { background: #ef4444; }
-.bk-riga--scegli > .bk-fase-cella { background: #b45309; }
-
-.bk-tabella--lavoro .bk-secondario { color: #5d6d7e; }
-.bk-tabella--lavoro td:nth-child(2) .bk-principale,
-.bk-tabella--lavoro td:nth-child(2) .bk-secondario,
-.bk-tabella--lavoro td:nth-child(3) .bk-principale { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bk-tabella--lavoro td:nth-child(4) .bk-principale { white-space: normal; }
-.bk-quando--urgente { color: #c0392b; }
-.bk-quando--domani { color: #c2410c; }
-.bk-quando--prossima { color: #b45309; }
-.bk-tabella--lavoro .fase-badge { white-space: normal; text-align: center; line-height: 1.25; }
-
-/* Azione principale a tinta piena (contrasto del testo bianco almeno 4,5:1); «Dettagli» resta un'icona. */
-.bk-tabella--lavoro .bk-btn--consegna { border-color: #1a6fb0; background: #1a6fb0; color: #fff; }
-.bk-tabella--lavoro .bk-btn--consegna:hover:not(:disabled) { background: #145a91; }
-.bk-tabella--lavoro .bk-btn--concludi { border-color: #1e8449; background: #1e8449; color: #fff; }
-.bk-tabella--lavoro .bk-btn--concludi:hover:not(:disabled) { background: #176a3b; }
-.bk-tabella--lavoro .bk-btn--icona { color: #5d6d7e; }
-/* Il nome del pulsante si vede finche' c'e' posto (prima spariva sotto i 1180 px). */
-@media (max-width: 1180px) {
-  .bk-tabella--lavoro .bk-btn-testo { display: inline; }
-  .bk-tabella--lavoro .bk-azioni-riga .bk-btn--piccolo { padding: 6px 10px; }
-}
-@media (max-width: 860px) {
-  .bk-tabella--lavoro .bk-btn-testo { display: none; }
-  .bk-tabella--lavoro .bk-azioni-riga .bk-btn--piccolo { padding: 6px 8px; }
-}
-
-/* Etichetta e filtro «Dal sito» */
-.bookings-filtri-sep { width: 1px; align-self: stretch; min-height: 1.6rem; margin: 0 0.2rem; background: #c5ced8; }
-.bookings-filtro--sito { border-color: #9cc3e3; color: #1a6fb0; }
-.bookings-filtro--sito.bookings-filtro--attivo,
-.bookings-filtro--sito.bookings-filtro--attivo:hover { background: #0f5a93; border-color: #0f5a93; color: #fff; }
-.bk-dal-sito {
-  display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 2px 9px;
-  border-radius: 6px; border: 1px solid #b9d5ee; background: #e8f1fa; color: #0f4f80;
-  font-size: 12.5px; font-weight: 700;
-}
-.bk-dal-sito--pagata { border-color: #b5dcc5; background: #e3f3ea; color: #17653a; }
-.bk-link { border: 0; background: none; padding: 0; font: inherit; color: #1a6fb0; font-weight: 700; text-decoration: underline; cursor: pointer; }
