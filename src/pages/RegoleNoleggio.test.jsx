@@ -26,7 +26,7 @@ test('mai scritte: avviso; si sceglie il carburante, si usa il testo suggerito e
   await waitFor(() => expect(mockSalva).toHaveBeenCalled());
   const salvato = mockSalva.mock.calls[0][0];
   expect(salvato.carburante.tipo).toBe('pienoPieno');
-  expect(salvato.documenti.testo).toMatch(/patente del conducente/);
+  expect(salvato.documenti.testo).toMatch(/Patente di chi guida/);
 });
 
 test('«Scrivo io il testo» senza testo: non salva e mostra l\'errore', () => {
