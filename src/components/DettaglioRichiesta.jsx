@@ -59,7 +59,7 @@ export function voceConto(r, p) {
 }
 
 // Il conto diviso per capire chi ha deciso cosa.
-const gruppiConto = (voci) => [
+export const gruppiConto = (voci) => [
   { titolo: null, voci: voci.filter((v) => v.chiave === 'noleggio') },
   { titolo: 'Scelto dal cliente sul sito', voci: voci.filter((v) => !['noleggio', 'giovane'].includes(v.chiave)) },
   { titolo: 'Aggiunto in automatico', voci: voci.filter((v) => v.chiave === 'giovane') },

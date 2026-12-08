@@ -208,7 +208,10 @@ export function contoRichiesta(p, giorni, { modoKm } = {}) {
     const daPrezzare = importo === 0 && (dichiarati || (modoKm === 'dichiarati' && km.formulaId === 'illimitati'));
     const base = daPrezzare ? 'aggiungili tu al prezzo'
       : importo === 0 ? 'compresi nel prezzo'
-        : Number(km.supplementoGiorno) > 0 && giorni > 0 ? `${euro(km.supplementoGiorno)} × ${perGiorni(giorni)}` : '';
+        // La moltiplicazione si scrive solo se torna con l'importo salvato
+        // (i giorni possono essere cambiati dopo il calcolo).
+        : giorni > 0 && Math.round(Number(km.supplementoGiorno) * giorni * 100) === Math.round(importo * 100)
+          ? `${euro(km.supplementoGiorno)} × ${perGiorni(giorni)}` : '';
     const inclusi = Number(km.kmInclusi) > 0 && !dichiarati ? `${km.kmInclusi} km inclusi` : null;
     const oltre = Number(km.kmInclusi) > 0 && Number(km.euroKmInPiu) > 0 ? `oltre, ${euro(km.euroKmInPiu)} al km` : null;
     righe.push({

@@ -48,7 +48,8 @@ test('consegne di prima con gli accessori: solo quelli presenti, non quelli spen
     schedaVeicolo: { accessori: { cric: true, triangolo: false, altro: '' } },
   };
   render(<InfoModal isOpen prenotazione={conScheda} {...azioni} />);
-  expect(finestra().getByText('✓ Cric')).toBeInTheDocument();
+  expect(finestra().getByText('Completa')).toBeInTheDocument();
+  expect(finestra().getByText('Cric')).toBeInTheDocument();
   expect(screen.queryByText(/Triangolo/)).toBeNull();
 });
 
@@ -251,4 +252,31 @@ describe('dettagli: titolo e auto da cambiare', () => {
     fireEvent.click(screen.getByRole('button', { name: /Cambia auto/ }));
     expect(onCambiaAuto).toHaveBeenCalledWith(daConsegnare);
   });
+});
+
+test('le chiavi stanno in una riga sola, non anche dentro la dotazione', () => {
+  const p = {
+    ...prenotazioneDalSito, consegnataIl: '2026-10-10T09:00:00',
+    schedaVeicolo: { dotazione: { voci: ['Cric', 'Triangolo'], presenti: ['Cric'], impostata: true, chiaviConsegnate: 2 } },
+  };
+  render(<InfoModal isOpen prenotazione={p} {...azioni} />);
+  expect(finestra().getByRole('rowheader', { name: 'Chiavi' })).toBeInTheDocument();
+  expect(finestra().queryByText(/Chiavi consegnate/)).toBeNull();
+});
+
+test('cauzione e franchigie da pagare a parte solo finche\' il noleggio e\' aperto', () => {
+  const p = { ...prenotazioneDalSito, protezione: { tipo: 'base', prezzo: 0, cauzione: 300 } };
+  const { unmount } = render(<InfoModal isOpen prenotazione={p} {...azioni} />);
+  expect(finestra().getByText('Da pagare a parte, non nel totale')).toBeInTheDocument();
+  expect(finestra().getByText('Scelto dal cliente sul sito')).toBeInTheDocument();
+  unmount();
+  render(<InfoModal isOpen soloLettura prenotazione={{ ...p, status: 'completata' }} {...azioni} />);
+  expect(finestra().queryByText('Da pagare a parte, non nel totale')).toBeNull();
+  expect(finestra().queryByText('Scelto dal cliente sul sito')).toBeNull();
+});
+
+test('prenotazione fatta in ufficio senza voci: solo il totale, nessuna riga vuota', () => {
+  render(<InfoModal isOpen prenotazione={{ id: 'u', status: 'attiva', cliente: 'Ugo Banco', veicolo: 'Fiat 500', targa: 'CC333CC', dataInizio: '2026-10-10', dataFine: '2026-10-12', prezzoTotale: 90 }} {...azioni} />);
+  expect(finestra().queryByText('Noleggio', { selector: '.ric-conto-tipo' })).toBeNull();
+  expect(finestra().getByText('Totale')).toBeInTheDocument();
 });

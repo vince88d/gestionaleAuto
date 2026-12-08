@@ -32,3 +32,10 @@ test('pagamento: solo da dati registrati', () => {
   expect(pagamentoPrenotazione({ status: 'attiva', prezzoTotale: 100 }, false, euro)).toBeNull();
   expect(pagamentoPrenotazione({ status: 'annullata', rimborsato: 90, penaleTrattenuta: 10 }, false, euro).testo).toBe('Rimborsati 90 € · Penale trattenuta 10 €');
 });
+
+test('km: la moltiplicazione si scrive solo se torna con l\'importo salvato', () => {
+  const p = { totaleNoleggio: 120, prezzoTotale: 156, chilometri: { nome: 'Km illimitati', importo: 36, supplementoGiorno: 12 } };
+  const km = (giorni) => contoPrenotazione(p, giorni).righe.find((r) => r.chiave === 'km').dettaglio;
+  expect(km(3)).toContain('× 3 giorni');
+  expect(km(5)).toBe('');
+});

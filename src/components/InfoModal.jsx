@@ -20,13 +20,14 @@ import { prezzoPrenotazione } from '../utils/dashboard';
 import { salvaPdfConsegna, stampaPdfConsegna } from '../utils/pdfConsegna';
 import { toast } from 'react-toastify';
 import DotazioneConsegnata from './DotazioneConsegnata';
+import { riassuntoDotazione } from '../utils/dotazione';
 import RegistroNeopatentati from './RegistroNeopatentati';
 import { salvaVerbaleRientro, stampaVerbaleRientro } from '../utils/pdfRientro';
 import { bozzaEmail, testoRiepilogo } from '../utils/emailRiepilogo';
 import MenuPulsante from './MenuPulsante';
 import { useAzienda } from '../lib/firestoreAzienda';
 import { clienteDaCompletare, riassuntoCliente } from '../utils/riassuntiPrenotazione';
-import { Parte, voceConto } from './DettaglioRichiesta';
+import { Parte, voceConto, gruppiConto } from './DettaglioRichiesta';
 import { contoPrenotazione, pagamentoPrenotazione } from '../utils/contoPrenotazione';
 import { calcolaGiorniNoleggio } from '../utils/giorniNoleggio';
 import { giornoMedio, telefonoLeggibile } from '../utils/richiesteSito';
@@ -77,7 +78,9 @@ function Confronto({ p }) {
   const percorsi = r ? kmPercorsi(r.kmConsegna ?? scheda.kmIniziali, r.km) : null;
   const ritardo = r ? giorniInPiu({ prenotazione: p, dataRientro: r.dataRientro, oraRientro: r.oraRientro, tolleranza: p.tolleranzaMinuti }) : 0;
   const nonTornato = r ? [...(r.dotazioneNonTornata || []), ...(r.extraNonTornati || [])] : [];
-  const chiavi = r?.chiaviConsegnate;
+  const dotazione = riassuntoDotazione(scheda);
+  const chiavi = r?.chiaviConsegnate ?? dotazione.chiaviConsegnate;
+  const completa = dotazione.presenti.length > 0 && dotazione.mancanti.length === 0 && !dotazione.note;
   const formula = p.chilometri?.nome ? descrizioneChilometri(p.chilometri) : null;
   const riga = (nome, prima, dopo) => (
     <tr><th scope="row">{nome}</th><td>{prima}</td>{r && <td>{dopo}</td>}</tr>
@@ -87,7 +90,7 @@ function Confronto({ p }) {
       <thead>
         <tr>
           <th><span className="pd-nascosto">Voce</span></th>
-          <th scope="col">Consegna<small>{p.consegnataIl ? new Date(p.consegnataIl).toLocaleDateString('it-IT') : '—'}</small></th>
+          <th scope="col">Consegna<small>{p.consegnataIl ? new Date(p.consegnataIl).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}</small></th>
           {r && (
             <th scope="col">Rientro
               <small>{dataEOra(r.dataRientro, r.oraRientro)}</small>
@@ -102,9 +105,12 @@ function Confronto({ p }) {
         ))}
         {riga('Carburante', scheda.carburante || '—', r && (r.carburante && r.carburante !== (r.carburanteConsegna || scheda.carburante)
           ? <Diverso>{r.carburante}</Diverso> : r.carburante || '—'))}
-        {chiavi ? riga('Chiavi', chiavi, r.chiaviTornate < chiavi ? <Diverso>{r.chiaviTornate ?? 0}</Diverso> : r.chiaviTornate ?? '—') : null}
-        {/* Con la riga «Chiavi» non si ripetono dentro la dotazione. */}
-        {riga('Dotazione', <DotazioneConsegnata scheda={chiavi ? { ...scheda, dotazione: { ...scheda.dotazione, chiaviConsegnate: undefined } } : scheda} />,nonTornato.length > 0 ? <Diverso>Manca: {nonTornato.join(', ')}</Diverso> : 'Tornata tutta')}
+        {chiavi ? riga('Chiavi', chiavi, r && (r.chiaviTornate < chiavi ? <Diverso>{r.chiaviTornate ?? 0}</Diverso> : r.chiaviTornate ?? '—')) : null}
+        {riga('Dotazione', completa
+          ? <>Completa<small>{dotazione.presenti.join(', ')}</small></>
+          // Le chiavi hanno la loro riga: qui non si ripetono.
+          : <DotazioneConsegnata scheda={{ ...scheda, dotazione: scheda.dotazione && { ...scheda.dotazione, chiaviConsegnate: undefined } }} />,
+          nonTornato.length > 0 ? <Diverso>Manca: {nonTornato.join(', ')}</Diverso> : 'Tornata tutta')}
         {riga('Danni', scheda.danni || 'Nessuno', p.descrizioneDanno
           ? <><Diverso>{p.descrizioneDanno}</Diverso>{p.daRiparare && <small>Da riparare</small>}</>
           : 'Nessuno')}
@@ -128,7 +134,13 @@ function Conto({ p, giorni, consegnata }) {
     if (voce) voce.dettaglio = `copre anche ${coperture.join(', ')}`;
   }
 
+  // Una riga senza nome, spiegazione ne' importo non dice niente.
+  const piene = righe.filter((v) => v.importo !== null || v.valore || v.dettaglio);
   const r = p.rientro;
+  const chiusa = ['completata', 'annullata', 'rifiutata', 'scaduta'].includes(p.status);
+  // Prenotazione dal sito ancora aperta: si vede cosa ha scelto il cliente.
+  const gruppi = p.origine === 'sito' && !r && !chiusa && conto.tipo !== 'preventivo'
+    ? gruppiConto(piene) : [{ titolo: null, voci: piene }];
   const alRientro = r ? [
     ...(Array.isArray(r.addebiti) ? r.addebiti : []).map((a, i) => [`a${i}`, ReceiptEuro, `Addebito: ${a.nome}`, a.importo]),
     ...(r.cauzione ? [
@@ -139,7 +151,6 @@ function Conto({ p, giorni, consegnata }) {
     ...(!r.cauzione && r.totaleAddebiti > 0 ? [['restano', TriangleAlert, 'Restano da pagare', r.restanoDaPagare]] : []),
   ] : [];
   // Prima del rientro: cauzione e franchigie, che il cliente paga solo in certi casi.
-  const chiusa = ['completata', 'annullata', 'rifiutata', 'scaduta'].includes(p.status);
   const fuori = r || chiusa ? [] : [
     ['cauzione', Wallet, 'Cauzione da bloccare al ritiro'],
     ['danni', CarFront, "Danni all'auto: paga al massimo"],
@@ -158,20 +169,23 @@ function Conto({ p, giorni, consegnata }) {
   return (
     <Parte Icona={ReceiptEuro} titolo="Conto">
       <table className="ric-fin-conto">
-        <tbody>
-          {righe.map((v) => (
-            <tr key={v.chiave}>
-              <td className="ric-conto-icona">{icona(v.Icona, 22)}</td>
-              <td>
-                <span className="ric-conto-tipo">{v.tipo}{v.valore && ':'}</span> <b>{v.valore}</b>
-                {v.dettaglio && <small>{v.dettaglio}</small>}
-              </td>
-              <td className="ric-fin-importo">{v.importo === null ? '' : euro(v.importo)}</td>
-            </tr>
-          ))}
-        </tbody>
+        {gruppi.map((g) => (
+          <tbody key={g.titolo || 'noleggio'}>
+            {g.titolo && <tr className="ric-conto-gruppo"><th colSpan={3} scope="rowgroup">{g.titolo}</th></tr>}
+            {g.voci.map((v) => (
+              <tr key={v.chiave}>
+                <td className="ric-conto-icona">{icona(v.Icona, 22)}</td>
+                <td>
+                  <span className="ric-conto-tipo">{v.tipo}{v.valore && ':'}</span> <b>{v.valore}</b>
+                  {v.dettaglio && <small>{v.dettaglio}</small>}
+                </td>
+                <td className="ric-fin-importo">{v.importo === null ? '' : euro(v.importo)}</td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
       </table>
-      <p className="ric-totale"><span>Totale noleggio</span><b>{conto.totale ? euro(conto.totale) : '—'}</b></p>
+      <p className="ric-totale"><span>{r ? 'Totale noleggio' : 'Totale'}</span><b>{conto.totale ? euro(conto.totale) : '—'}</b></p>
       {pagamento && (
         <div className={`pd-paga pd-paga--${pagamento.tono}`}>
           {icona(pagamento.tono === 'si' ? Check : Wallet, 22)}
