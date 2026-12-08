@@ -1057,7 +1057,7 @@ function BookingForm({
                     <b>Cauzione da bloccare al ritiro</b>
                     <b className="px-cifra">{euroTondo(protezioneMostrata.cauzione)}</b>
                   </span>
-                  <span className="px-cauzione-testo"><b>Non è un costo:</b> si sblocca alla riconsegna.</span>
+                  <span className="px-cauzione-testo"><b>Non è un costo:</b> si sblocca alla riconsegna, salvo addebiti.</span>
                 </p>
               )}
             </div>
