@@ -14,18 +14,17 @@ import 'react-toastify/dist/ReactToastify.css';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { setClienti } from '../store/clientiSlice';
 import {
-  Search, Info, CheckCircle, AlertCircle, KeyRound, List, CalendarDays, Download, Car, Globe, X,
+  Search, CheckCircle, AlertCircle, List, CalendarDays, Download, Car, Globe,
 } from 'lucide-react';
 import BookingModal from '../components/BookingModal';
 import "../components/BookingForm.css";
 import { useDispatch,useSelector } from 'react-redux';
 import RientroModal from '../components/RientroModal';
-import PrenotazioniDaAssegnare from '../components/PrenotazioniDaAssegnare';
+import ElencoPrenotazioni from '../components/ElencoPrenotazioni';
 import RichiesteSito from '../components/RichiesteSito';
 import AvvisiAnnullamento from '../components/AvvisiAnnullamento';
 import SceltaAutoModal from '../components/SceltaAutoModal';
 import AnnullaConPenaleModal from '../components/AnnullaConPenaleModal';
-import { calcolaGiorniNoleggio } from '../utils/giorniNoleggio';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   isPrenotazioneVisibile, isPagataOnline,
@@ -47,7 +46,7 @@ import { costruisciRientro, istanteRientro, dotazioneDopoRientro } from '../util
 import { aggiungiDannoCliente } from '../lib/firestoreClienti';
 import { fotoIncorporataSuStorage } from '../lib/storageFoto';
 import {
-  controllaPrenotazione, puoConcludere, puoConsegnare, daConcludereInBlocco, faseLavoro, ritiroEntroOggi, eConsegnata, origineSito,
+  controllaPrenotazione, puoConsegnare, daConcludereInBlocco, faseLavoro, ritiroEntroOggi, eConsegnata, origineSito,
 } from '../utils/regolePrenotazione';
 import { prezzoPrenotazione } from '../utils/dashboard';
 import { colonneProtezioneExtra, INTESTAZIONI_PROTEZIONE_EXTRA } from '../utils/archivio';
@@ -58,7 +57,7 @@ import { prenotazioniSuVeicoloSospeso } from '../utils/disponibilitaCategoria';
 import { giornoLocale, formattaData } from '../utils/scadenze';
 import { testoAnnullamento } from '../utils/annullamentoPrenotazione';
 import ConsegnaNonCompletataDialog from '../components/ConsegnaNonCompletataDialog';
-import { quandoPrenotazione } from '../utils/quandoPrenotazione';
+import { ordinaElenco, gruppoElenco, corrispondeRicerca } from '../utils/quandoPrenotazione';
 import{
   addPrenotazione,
   updatePrenotazione,
@@ -76,14 +75,8 @@ const FILTRI_FASE = [
   { chiave: 'tutte', etichetta: 'Tutte' },
   { chiave: 'da-consegnare', etichetta: 'Da consegnare' },
   { chiave: 'in-corso', etichetta: 'In corso' },
-  { chiave: 'da-concludere', etichetta: 'Finiti da concludere' },
+  { chiave: 'da-concludere', etichetta: 'Da concludere' },
 ];
-
-const ETICHETTA_FASE = {
-  'da-consegnare': 'Da consegnare',
-  'in-corso': 'In corso',
-  'da-concludere': 'Da concludere',
-};
 
 // '2026-09-23' -> '2026-09-24'
 const giornoDopo = (giorno) => {
@@ -152,6 +145,7 @@ function Bookings() {
   const [paginaClienti, setPaginaClienti] = useState(1);
   const [filtroFase, setFiltroFase] = useState('tutte');
   const [soloDalSito, setSoloDalSito] = useState(false);
+  const [soloSenzaAuto, setSoloSenzaAuto] = useState(false);
   // Elenco o calendario: si ricorda l'ultima scelta su questo computer.
   const [vista, setVista] = useState(leggiVista);
   const cambiaVista = (nuova) => {
@@ -232,7 +226,7 @@ function Bookings() {
   
   useEffect(() => {
   setPaginaPrenotazioni(1);
-}, [search, filtroFase, soloDalSito]);
+}, [search, filtroFase, soloDalSito, soloSenzaAuto]);
 
 
   useEffect(() => {
@@ -413,8 +407,6 @@ useEffect(() => {
     showFeedback("Esportazione completata!");
   };
 
-  const calcGiorni = calcolaGiorniNoleggio;
-
   const openInfoModal = (prenotazione) => {
     setDettagliPrenotazione(prenotazione);
     setInfoModalOpen(true);
@@ -559,6 +551,14 @@ useEffect(() => {
     setModalIsOpen(true);
   };
 
+
+  // «Ricevi l'auto»: la finestra del rientro.
+  const apriRientro = (prenotazione) => {
+    setInfoModalOpen(false);
+    setModalIsOpen(false);
+    setPrenotazioneDaConcludere(prenotazione);
+    setConcludiModalOpen(true);
+  };
 
   // --- Consegna: scheda del veicolo, poi riepilogo con contratto e PDF ---
   const avviaConsegna = (prenotazione) => {
@@ -874,18 +874,18 @@ const oggi = giornoLocale();
 const idSuVeicoloSospeso = new Set(
   prenotazioniSuVeicoloSospeso(availableVehicles, prenotazioni, oggi).map((p) => p.id)
 );
-// Ricerca su piu' parole (es. "rossi panda"), come in Veicoli. Le prenotazioni
-// del sito possono non avere email o targa: niente crash sui campi vuoti.
-const paroleCercate = search.toLowerCase().split(/\s+/).filter(Boolean);
-const perRicerca = (p) => [p.cliente, p.targa, p.veicolo, p.emailCliente, p.categoria]
-  .filter(Boolean).join(' ').toLowerCase();
-const cercate = prenotazioniAttive.filter((p) => paroleCercate.every((parola) => perRicerca(p).includes(parola)));
+// Ricerca su piu' parole (es. "rossi panda"), come in Veicoli, anche per telefono.
+const cercate = prenotazioniAttive.filter((p) => corrispondeRicerca(p, search));
 const contaDalSito = cercate.filter((p) => origineSito(p)).length;
-const trovate = soloDalSito ? cercate.filter((p) => origineSito(p)) : cercate;
+const contaSenzaAuto = cercate.filter(daAssegnare).length;
+// Il filtro «Auto da scegliere» si spegne da solo quando non ne restano.
+const filtraSenzaAuto = soloSenzaAuto && contaSenzaAuto > 0;
+const trovate = cercate.filter((p) => (!soloDalSito || origineSito(p)) && (!filtraSenzaAuto || daAssegnare(p)));
 const contaFase = (chiave) => (chiave === 'tutte' ? trovate.length : trovate.filter((p) => faseLavoro(p, oggi) === chiave).length);
-const prenotazioniAttiveFiltrate = trovate
-  .filter((p) => filtroFase === 'tutte' || faseLavoro(p, oggi) === filtroFase)
-  .sort((a, b) => String(a.dataInizio).localeCompare(String(b.dataInizio)));
+const prenotazioniAttiveFiltrate = ordinaElenco(
+  trovate.filter((p) => filtroFase === 'tutte' || faseLavoro(p, oggi) === filtroFase),
+  oggi,
+);
 const ricercaAttiva = search.trim();
 const prenotazioniDaConcludereOggi = daConcludereInBlocco(prenotazioniAttive, oggi);
 // Calendario: una barra per prenotazione, dal ritiro alla riconsegna (FullCalendar
@@ -902,12 +902,20 @@ const eventiCalendario = trovate
     classNames: ['bk-evento', `fase--${faseLavoro(p, oggi)}`],
     extendedProps: { prenotazione: p },
   }));
-const numeroPagine = Math.ceil(prenotazioniAttiveFiltrate.length / righePerPagina);
+const pulsanteConcludi = prenotazioniDaConcludereOggi.length > 0 && (
+  <button type="button" className="ep-btn" onClick={concludiPrenotazioniScadute} title="Conclude i noleggi consegnati e finiti da ieri o prima">
+    <CheckCircle size={18} strokeWidth={1.75} aria-hidden="true" /> Concludi i noleggi finiti ({prenotazioniDaConcludereOggi.length})
+  </button>
+);
+// Sta accanto a «Da fare oggi»; se quel gruppo non e' a schermo, sopra l'elenco.
+const concludiNelGruppo = vista === 'elenco' && prenotazioniAttiveFiltrate
+  .slice((paginaPrenotazioni - 1) * righePerPagina, paginaPrenotazioni * righePerPagina)
+  .some((p) => gruppoElenco(p, oggi) === 'oggi');
 
 
 return (
   <div
-    className="bookings-container"
+    className="bookings-container ep"
     // Un clic nella pagina (non nelle finestre, che stanno fuori da questo
     // elemento) vuol dire che si lavora qui: chiudendo non si torna altrove.
     onClickCapture={(e) => { if (e.currentTarget.contains(e.target)) tornaA.current = null; }}
@@ -918,81 +926,62 @@ return (
         <span>{feedbackMessage}</span>
       </div>
     )}
-  <div className="bk-toolbar">
+  <div className="ep-testa">
     <div>
-      <h1 className="bk-titolo">Prenotazioni</h1>
-      <span className="bk-conteggio">
+      <h1>Prenotazioni</h1>
+      <span className="ep-sotto">
         {prenotazioniAttive.length} {prenotazioniAttive.length === 1 ? 'noleggio attivo' : 'noleggi attivi'}
       </span>
     </div>
-    <div className="bk-azioni">
-      <form onSubmit={handleRicerca} className="bk-cerca" role="search">
-        <Search size={16} aria-hidden="true" />
-        <input
-          ref={searchInputRef}
-          type="search"
-          placeholder="Cerca cliente, targa, veicolo…"
-          aria-label="Cerca prenotazioni"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </form>
-      <div className="bk-vista" role="tablist" aria-label="Vista">
-        <button type="button" role="tab" aria-selected={vista === 'elenco'}
-          className={vista === 'elenco' ? 'bk-vista--attiva' : ''} onClick={() => cambiaVista('elenco')}>
-          <List size={16} aria-hidden="true" /> Elenco
-        </button>
-        <button type="button" role="tab" aria-selected={vista === 'calendario'}
-          className={vista === 'calendario' ? 'bk-vista--attiva' : ''} onClick={() => cambiaVista('calendario')}>
-          <CalendarDays size={16} aria-hidden="true" /> Calendario
-        </button>
-      </div>
-      <button type="button" className="bk-btn" onClick={exportToCSV} title="Esporta le prenotazioni attive in un file CSV">
-        <Download size={16} aria-hidden="true" /> CSV
+    <form onSubmit={handleRicerca} className="ep-cerca" role="search">
+      <Search size={18} strokeWidth={1.75} aria-hidden="true" />
+      <input
+        ref={searchInputRef}
+        type="search"
+        placeholder="Cerca nome, targa, telefono"
+        aria-label="Cerca prenotazioni"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+    </form>
+    <div className="ep-vista" role="tablist" aria-label="Vista">
+      <button type="button" role="tab" aria-selected={vista === 'elenco'} onClick={() => cambiaVista('elenco')}>
+        <List size={18} strokeWidth={1.75} aria-hidden="true" /> Elenco
+      </button>
+      <button type="button" role="tab" aria-selected={vista === 'calendario'} onClick={() => cambiaVista('calendario')}>
+        <CalendarDays size={18} strokeWidth={1.75} aria-hidden="true" /> Calendario
       </button>
     </div>
+    <button type="button" className="ep-btn ep-btn--lieve" onClick={exportToCSV} title="Esporta le prenotazioni attive in un file CSV">
+      <Download size={18} strokeWidth={1.75} aria-hidden="true" /> CSV
+    </button>
   </div>
 
   <AvvisiAnnullamento prenotazioni={prenotazioni} />
   <RichiesteSito prenotazioni={prenotazioni} veicoli={availableVehicles} holds={holds} oggi={oggi} />
-  <PrenotazioniDaAssegnare prenotazioni={prenotazioni} oggi={oggi} onScegli={apriSceltaAuto} />
 
-  <div className="bk-barra">
-    <div className="bookings-filtri" role="tablist" aria-label="Filtra per stato">
+  <div className="ep-filtri">
+    <div className="ep-filtri" role="tablist" aria-label="Filtra per stato">
       {FILTRI_FASE.map(({ chiave, etichetta }) => (
-        <button
-          key={chiave}
-          type="button"
-          role="tab"
-          aria-selected={filtroFase === chiave}
-          className={`bookings-filtro ${filtroFase === chiave ? 'bookings-filtro--attivo' : ''}`}
-          onClick={() => setFiltroFase(chiave)}
-        >
-          {etichetta} <span className="bookings-filtro-conto">{contaFase(chiave)}</span>
+        <button key={chiave} type="button" role="tab" aria-selected={filtroFase === chiave} className="ep-chip" onClick={() => setFiltroFase(chiave)}>
+          {etichetta} <b>{contaFase(chiave)}</b>
         </button>
       ))}
-      <span className="bookings-filtri-sep" aria-hidden="true" />
-      <button
-        type="button"
-        aria-pressed={soloDalSito}
-        className={`bookings-filtro bookings-filtro--sito ${soloDalSito ? 'bookings-filtro--attivo' : ''}`}
-        onClick={() => setSoloDalSito((v) => !v)}
-        title="Mostra solo le prenotazioni arrivate dal sito"
-      >
-        <Globe size={15} aria-hidden="true" /> Dal sito <span className="bookings-filtro-conto">{contaDalSito}</span>
-        {soloDalSito && <X size={14} aria-label="Togli il filtro" />}
-      </button>
     </div>
-    <button
-      type="button"
-      className="bk-btn"
-      onClick={concludiPrenotazioniScadute}
-      disabled={prenotazioniDaConcludereOggi.length === 0}
-      title="Conclude i noleggi consegnati e finiti da ieri o prima"
-    >
-      <CheckCircle size={16} aria-hidden="true" /> Concludi i noleggi finiti{prenotazioniDaConcludereOggi.length > 0 ? ` (${prenotazioniDaConcludereOggi.length})` : ''}
+    {contaSenzaAuto > 0 && (
+      <button type="button" aria-pressed={filtraSenzaAuto} className="ep-chip ep-chip--giallo" onClick={() => setSoloSenzaAuto(!filtraSenzaAuto)}
+        title="Prenotazioni del sito che aspettano l'auto">
+        <Car size={16} strokeWidth={1.75} aria-hidden="true" /> Auto da scegliere <b>{contaSenzaAuto}</b>
+      </button>
+    )}
+    <i aria-hidden="true" />
+    <button type="button" aria-pressed={soloDalSito} className="ep-chip" onClick={() => setSoloDalSito((v) => !v)}
+      title="Mostra solo le prenotazioni arrivate dal sito">
+      <Globe size={16} strokeWidth={1.75} aria-hidden="true" /> Dal sito <b>{contaDalSito}</b>
     </button>
   </div>
+
+  {!concludiNelGruppo && pulsanteConcludi && <div className="ep-sopra">{pulsanteConcludi}</div>}
 
   {vista === 'calendario' ? (
     <div className="bk-calendario">
@@ -1020,129 +1009,39 @@ return (
       </div>
     </div>
   ) : (
-    <div className="bk-elenco" ref={listaRef}>
-      <table className="bk-tabella bk-tabella--lavoro">
-        <thead>
-          <tr>
-            <th className="bk-fase-cella" aria-hidden="true" />
-            <th>Cliente</th>
-            <th>Auto</th>
-            <th>Quando</th>
-            <th>Stato</th>
-            <th className="bk-destra">Prezzo</th>
-            <th aria-label="Cosa fare" />
-          </tr>
-        </thead>
-        <tbody>
-          {prenotazioniAttiveFiltrate.length === 0 ? (
-            <tr>
-              <td colSpan="7" className="bk-vuoto">
-                {ricercaAttiva ? `Nessuna prenotazione trovata per “${ricercaAttiva}”.` : soloDalSito ? (
-                  <>Nessuna prenotazione dal sito in questo elenco. <button type="button" className="bk-link" onClick={() => setSoloDalSito(false)}>Togli il filtro «Dal sito»</button></>
-                ) : 'Nessuna prenotazione in questo elenco.'}
-              </td>
-            </tr>
-          ) : (
-            prenotazioniAttiveFiltrate
-              .slice((paginaPrenotazioni - 1) * righePerPagina, paginaPrenotazioni * righePerPagina)
-              .map((p) => {
-                const fase = faseLavoro(p, oggi);
-                const giorniNoleggio = calcGiorni(p.dataInizio, p.dataFine, p.oraInizio, p.oraFine, p.tolleranzaMinuti);
-                const quando = quandoPrenotazione(p, oggi, giorniNoleggio);
-                const cambio = autoDaCambiare(p, availableVehicles, oggi);
-                return (
-                  <tr key={p.id} onClick={() => openInfoModal(p)} className={`bk-riga bk-riga--${daAssegnare(p) || cambio ? 'scegli' : fase}`}>
-                    <td className="bk-fase-cella" aria-hidden="true" />
-                    <td>
-                      <span className="bk-principale">{p.cliente || '—'}</span>
-                      {p.emailCliente && <span className="bk-secondario">{p.emailCliente}</span>}
-                      {origineSito(p) && (
-                        <span className={`bk-dal-sito ${origineSito(p) === 'pagata' ? 'bk-dal-sito--pagata' : ''}`}>
-                          <Globe size={12} aria-hidden="true" /> {origineSito(p) === 'pagata' ? 'Dal sito · pagata' : 'Dal sito · paga al ritiro'}
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      <span className="bk-principale">{(daAssegnare(p) ? p.categoria : p.veicolo) || p.categoria || '—'}</span>
-                      {daAssegnare(p) && <span className="bk-secondario">auto non ancora scelta</span>}
-                      {p.targa && <span className="bk-targa">{p.targa}</span>}
-                      {idSuVeicoloSospeso.has(p.id) && (
-                        <span className="bk-sospeso">Auto sospesa, da riassegnare</span>
-                      )}
-                    </td>
-                    <td>
-                      <span className={`bk-principale bk-quando bk-quando--${quando.livello || 'normale'}`}>{quando.principale}</span>
-                      <span className="bk-secondario">{quando.secondaria}</span>
-                    </td>
-                    <td>
-                      <span className={`fase-badge fase-badge--${daAssegnare(p) || cambio ? 'scegli' : fase}`}>
-                        {daAssegnare(p) ? 'Auto da scegliere' : cambio ? (cambio.esito === 'no' ? 'Auto da cambiare' : 'Auto da verificare') : ETICHETTA_FASE[fase]}
-                      </span>
-                      {cambio && (
-                        <span className="bk-promemoria bk-promemoria--urgente">
-                          {cambio.esito === 'no' ? 'Non adatta a un neopatentato' : 'Mancano potenza e tara'}
-                        </span>
-                      )}
-                    </td>
-                    <td className="bk-destra">
-                      <span className="bk-principale">
-                        {prezzoPrenotazione(p) ? `€ ${Number(prezzoPrenotazione(p)).toLocaleString('it-IT')}` : '—'}
-                      </span>
-                    </td>
-                    <td className="bk-azioni-riga" onClick={(e) => e.stopPropagation()}>
-                      {daAssegnare(p) && (
-                        <button type="button" className="bk-btn bk-btn--piccolo bk-btn--scegli" onClick={() => apriSceltaAuto(p)} title="Scegli quale auto dare al cliente">
-                          <Car size={15} aria-hidden="true" /> <span className="bk-btn-testo">Scegli l&apos;auto</span>
-                        </button>
-                      )}
-                      {cambio && puoConsegnare(p) && (
-                        <button type="button" className="bk-btn bk-btn--piccolo bk-btn--scegli" onClick={() => cambiaAuto(p)} title={cambio.messaggio}>
-                          <Car size={15} aria-hidden="true" /> <span className="bk-btn-testo">Cambia auto</span>
-                        </button>
-                      )}
-                      {!cambio && puoConsegnare(p) && (
-                        <button type="button" className="bk-btn bk-btn--piccolo bk-btn--consegna" onClick={() => avviaConsegna(p)} title="Consegna il veicolo">
-                          <KeyRound size={15} aria-hidden="true" /> <span className="bk-btn-testo">Consegna</span>
-                        </button>
-                      )}
-                      {puoConcludere(p) && (
-                        <button
-                          type="button"
-                          className="bk-btn bk-btn--piccolo bk-btn--concludi"
-                          title="Concludi il noleggio"
-                          onClick={() => {
-                            setInfoModalOpen(false);
-                            setModalIsOpen(false);
-                            setPrenotazioneDaConcludere(p);
-                            setConcludiModalOpen(true);
-                          }}
-                        >
-                          <CheckCircle size={15} aria-hidden="true" /> <span className="bk-btn-testo">Concludi</span>
-                        </button>
-                      )}
-                      <button type="button" className="bk-btn bk-btn--piccolo" onClick={() => openInfoModal(p)} aria-label="Dettagli" title="Dettagli">
-                        <Info size={16} aria-hidden="true" /> <span className="bk-btn-testo">Dettagli</span>
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })
-          )}
-        </tbody>
-      </table>
-      {numeroPagine > 1 && (
-        <div className="bk-pagine">
-          {[...Array(numeroPagine)].map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              className={paginaPrenotazioni === i + 1 ? 'bk-pagina--attiva' : ''}
-              onClick={() => setPaginaPrenotazioni(i + 1)}
-            >
-              {i + 1}
-            </button>
-          ))}
+    <div className="ep-elenco" ref={listaRef}>
+      {prenotazioniAttiveFiltrate.length === 0 ? (
+        <div className="ep-vuoto">
+          {ricercaAttiva ? (
+            <>
+              <Search size={28} strokeWidth={1.75} aria-hidden="true" />
+              <b>Nessuna prenotazione per «{ricercaAttiva}»</b>
+              <span>Controlla come è scritto. I noleggi già conclusi sono in Archivio.</span>
+              <button type="button" className="ep-btn" onClick={() => setSearch('')}>Cancella la ricerca</button>
+            </>
+          ) : soloDalSito ? (
+            <>
+              <b>Nessuna prenotazione dal sito in questo elenco</b>
+              <button type="button" className="ep-btn" onClick={() => setSoloDalSito(false)}>Togli il filtro «Dal sito»</button>
+            </>
+          ) : <b>Nessuna prenotazione in questo elenco</b>}
         </div>
+      ) : (
+        <ElencoPrenotazioni
+          prenotazioni={prenotazioniAttiveFiltrate}
+          pagina={paginaPrenotazioni}
+          perPagina={righePerPagina}
+          onPagina={setPaginaPrenotazioni}
+          oggi={oggi}
+          veicoli={availableVehicles}
+          idSospesi={idSuVeicoloSospeso}
+          extraOggi={pulsanteConcludi}
+          onDettagli={openInfoModal}
+          onScegli={apriSceltaAuto}
+          onCambia={cambiaAuto}
+          onConsegna={avviaConsegna}
+          onRicevi={apriRientro}
+        />
       )}
     </div>
   )}
@@ -1295,7 +1194,7 @@ return (
     onConfirm={eseguiConclusioneInBlocco}
     title="Concludere i noleggi finiti?"
     message={confermaInBlocco
-      ? `Concludo ${confermaInBlocco.length === 1 ? 'il noleggio finito' : `i ${confermaInBlocco.length} noleggi finiti`} da ieri o prima, senza danni registrati: ${confermaInBlocco.map((p) => `${p.cliente || 'cliente'} (${p.targa})`).join(', ')}. Per un noleggio con danni usa "Concludi" sulla sua riga.`
+      ? `Concludo ${confermaInBlocco.length === 1 ? 'il noleggio finito' : `i ${confermaInBlocco.length} noleggi finiti`} da ieri o prima, senza danni registrati: ${confermaInBlocco.map((p) => `${p.cliente || 'cliente'} (${p.targa})`).join(', ')}. Per un noleggio con danni usa «Ricevi l'auto» sulla sua riga.`
       : ''}
     confirmLabel="Concludi"
   />
