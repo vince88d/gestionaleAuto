@@ -507,9 +507,9 @@
 .vl-stato svg { flex-shrink: 0; }
 .vl-stato b { display: block; font-size: 18px; }
 .vl-stato small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; color: #1e2a36; }
-/* «Libera»: verde bosco pieno (DESIGN.md), non la tinta chiara. */
-.vl-stato--verde { background: #176b40; color: #fff; }
-.vl-stato--verde small { color: #fff; }
+/* «Libera»: verde salvia (DESIGN.md), con scritta scura per leggerla. */
+.vl-stato--verde { background: #91c499; color: #10291a; }
+.vl-stato--verde small { color: #10291a; }
 .vl-stato--rosso { background: #fdecea; color: #a93226; }
 .vl-stato--giallo { background: #fff4db; color: #7a5000; }
 .vl-stato--blu { background: #dbe7f3; color: #12314f; }
