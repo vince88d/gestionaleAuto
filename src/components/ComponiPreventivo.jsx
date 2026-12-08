@@ -3,17 +3,19 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Clock, Copy, ListChecks, Mail, Percent, Plus, Trash2, X } from 'lucide-react';
 import { euro } from '../utils/protezioni';
 import { fuoriDalTotale, nuovaVoce, riepilogoVoci } from '../utils/componiPreventivo';
-import { giornoMedio, millisRitiro, ORE_PREVENTIVO, scadenzaPreventivo } from '../utils/richiesteSito';
+import { giornoMedio, millisRitiro, MODI_PAGAMENTO, ORE_PREVENTIVO, scadenzaPreventivo } from '../utils/richiesteSito';
 
 // Il preventivo voce per voce: a sinistra gli importi da controllare, a destra
 // quello che riceve il cliente. Il totale si somma da solo.
 // Mockup: formiarent-documenti/mockup/gestionale-richiesta-componi-preventivo-v11.html
 export default function ComponiPreventivo({
-  richiesta: p, giorni, voci, onVoci, ore, onOre, riferimento, errore, inCorso, onIndietro, onInvia,
+  richiesta: p, giorni, voci, onVoci, ore, onOre, pagamento, onPagamento, inSede, riferimento, errore, inCorso, onIndietro, onInvia,
 }) {
   const { voci: pronte, totale, manca } = riepilogoVoci(voci);
   const fuori = fuoriDalTotale(p);
   const ritiroPassato = (millisRitiro(p.dataInizio, p.oraInizio) ?? Infinity) <= Date.now();
+  const modi = MODI_PAGAMENTO.filter((m) => inSede || m.id === 'online');
+  const scelto = modi.find((m) => m.id === pagamento) || modi[0];
   const cambia = (id, campi) => onVoci(voci.map((v) => (v.id === id ? { ...v, ...campi } : v)));
   // Lo staff aveva scritto un altro prezzo nella richiesta: si offre di pareggiare.
   const differenza = riferimento === null || manca ? 0 : Math.round((riferimento - totale) * 100) / 100;
@@ -30,7 +32,7 @@ export default function ComponiPreventivo({
             <div className="ric-fin-intesta">
               <Dialog.Title className="ric-fin-titolo ric-prev-titolo">Prepara il preventivo</Dialog.Title>
               <Dialog.Description className="ric-et">
-                {p.cliente || 'Cliente'}: riceve un link per accettare e pagare online. Fino alla scadenza l'auto resta tenuta.
+                {p.cliente || 'Cliente'}: riceve un link per accettare. Fino alla scadenza l'auto resta tenuta.
               </Dialog.Description>
             </div>
             <button type="button" className="ric-fin-chiudi" aria-label="Chiudi" onClick={onIndietro} disabled={inCorso}><X size={18} strokeWidth={1.75} aria-hidden="true" /></button>
@@ -116,6 +118,19 @@ export default function ComponiPreventivo({
           </div>
 
           <div className="ric-fin-piede">
+            {modi.length > 1 && (
+              <div className="ric-prev-validita">
+                <span id="ric-prev-pagamento"><b>Come paga il cliente?</b></span>
+                <div className="ric-seg" role="radiogroup" aria-labelledby="ric-prev-pagamento">
+                  {modi.map((m) => (
+                    <button key={m.id} type="button" role="radio" aria-checked={scelto.id === m.id} className={`ric-seg-voce ${scelto.id === m.id ? 'ric-seg-voce--on' : ''}`} onClick={() => onPagamento(m.id)}>
+                      {m.etichetta}
+                    </button>
+                  ))}
+                </div>
+                <small>{scelto.testo}</small>
+              </div>
+            )}
             <div className="ric-prev-validita">
               <span id="ric-prev-validita"><b>Valido per</b></span>
               <div className="ric-seg" role="radiogroup" aria-labelledby="ric-prev-validita">

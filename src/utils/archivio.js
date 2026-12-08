@@ -31,7 +31,7 @@ export function motivoMancata(p) {
   if (p.status === 'rifiutata') return { tipo: 'rifiutata', testo: 'Rifiutata da voi', tono: 'no', data: iso(p.rifiutataIl) };
   if (p.status === 'scaduta') {
     return p.preventivo
-      ? { tipo: 'preventivo', testo: 'Preventivo non pagato', tono: 'neutro', data: iso(p.scadeIl) }
+      ? { tipo: 'preventivo', testo: p.preventivo.pagamento === 'sede' || p.preventivo.pagamento === 'scelta' ? 'Preventivo non accettato' : 'Preventivo non pagato', tono: 'neutro', data: iso(p.scadeIl) }
       : { tipo: 'scaduta', testo: 'Scaduta senza risposta', tono: 'neutro', data: iso(p.scadeIl) };
   }
   return p.annullataDa === 'cliente'

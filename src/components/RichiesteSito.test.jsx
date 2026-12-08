@@ -7,6 +7,7 @@ const mockRifiuta = jest.fn(() => Promise.resolve());
 const mockPreventivo = jest.fn(() => Promise.resolve({ link: 'http://x', scadeIl: 0, emailInviata: true }));
 let mockModoKm = 'pacchetti';
 jest.mock('../lib/firestoreChilometri', () => ({ useFormuleKm: () => ({ modo: mockModoKm }) }));
+jest.mock('../lib/firestoreSito', () => ({ ascoltaPagamentoInSede: (cb) => { cb(true); return () => {}; } }));
 jest.mock('../lib/richiesteSito', () => ({
   confermaRichiestaSito: (...a) => mockConferma(...a),
   rifiutaRichiestaSito: (...a) => mockRifiuta(...a),
@@ -126,11 +127,11 @@ test('pacchetto «illimitati» a 0 €: è compreso, niente avviso', () => {
   expect(screen.queryByText(/non comprende i km/)).not.toBeInTheDocument();
 });
 
-test('preventivo inviato: attesa pagamento, la cifra inviata e solo «Dettagli»', () => {
+test('preventivo inviato: attesa cliente, la cifra inviata e solo «Dettagli»', () => {
   const inviata = { ...richiesta, daPreventivo: true, preventivo: { totale: 230 }, note: 'arrivo tardi' };
   render(<RichiesteSito prenotazioni={[inviata]} oggi="2026-10-17" />);
-  expect(screen.getByText('Attesa pagamento')).toBeInTheDocument();
-  expect(screen.getByText('1 in attesa di pagamento')).toBeInTheDocument();
+  expect(screen.getByText('Attesa cliente')).toBeInTheDocument();
+  expect(screen.getByText('1 in attesa del cliente')).toBeInTheDocument();
   expect(screen.getByText('230 €')).toBeInTheDocument();
   expect(screen.getByText('preventivo')).toBeInTheDocument();
   expect(screen.getByText('ha scritto una nota')).toBeInTheDocument();
@@ -154,7 +155,7 @@ test('prima quelle da rispondere, poi in attesa, poi le scadute', () => {
   expect(screen.getByText(/Scaduta (oggi|ieri)/)).toBeInTheDocument();
 });
 
-const componi = () => fireEvent.click(screen.getByRole('button', { name: /Prepara preventivo|Nuovo preventivo/ }));
+const componi = () => fireEvent.click(screen.getByRole('button', { name: /Prepara preventivo|Modifica preventivo/ }));
 
 test('componi il preventivo: voci dal listino, sconto e invio', async () => {
   render(<RichiesteSito prenotazioni={[richiesta]} oggi="2026-10-17" />);
@@ -170,7 +171,7 @@ test('componi il preventivo: voci dal listino, sconto e invio', async () => {
     { nome: 'Protezione Totale', importo: 72 },
     { nome: 'Seggiolino × 1', importo: 24 },
     { nome: 'Sconto', importo: -11, sconto: true },
-  ]));
+  ], 'online'));
 });
 
 test('preventivo con i km da decidere: si invia solo dopo averli scritti', () => {
@@ -202,6 +203,29 @@ test('nuovo preventivo dopo uno con il solo totale: ricorda la cifra già inviat
   expect(screen.getByText(/Nella richiesta avevi scritto 230 €/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Aggiungi uno sconto di 31 €' }));
   expect(screen.getByLabelText('Importo: Sconto').value).toBe('31');
+});
+
+test('«In sede»: il preventivo parte con quel modo di pagamento', async () => {
+  render(<RichiesteSito prenotazioni={[richiesta]} oggi="2026-10-17" />);
+  apri();
+  componi();
+  fireEvent.click(screen.getByRole('radio', { name: 'In sede' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Invia email con il link' }));
+  await waitFor(() => expect(mockPreventivo).toHaveBeenLastCalledWith('r1', 261, 24, true, expect.any(Array), 'sede'));
+});
+
+test('preventivo ancora valido: si aspetta il cliente, al telefono si conferma solo quella cifra', async () => {
+  const inviata = { ...richiesta, daPreventivo: true, preventivo: { totale: 230, pagamento: 'sede' } };
+  render(<RichiesteSito prenotazioni={[inviata]} oggi="2026-10-17" />);
+  apri();
+  expect(screen.getByText('In attesa del cliente')).toBeInTheDocument();
+  expect(screen.getByText(/Preventivo di 230 €, pagamento in sede/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Modifica preventivo/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Conferma, paga al ritiro/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Ha accettato al telefono?' }));
+  expect(screen.getByLabelText('Prezzo concordato')).toHaveAttribute('readonly');
+  fireEvent.click(screen.getByRole('button', { name: 'Conferma e avvisa il cliente' }));
+  await waitFor(() => expect(mockConferma).toHaveBeenLastCalledWith('r1', 230));
 });
 
 describe('tante richieste', () => {

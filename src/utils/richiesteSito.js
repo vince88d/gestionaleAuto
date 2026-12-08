@@ -81,6 +81,15 @@ export function preventivoInviato(p) {
   return p?.daPreventivo && typeof t === 'number' ? t : null;
 }
 
+// Come paga il cliente (vedi formiarent/functions/src/preventivo.ts). I preventivi
+// inviati prima di questa scelta non hanno il campo: 'online'.
+export const MODI_PAGAMENTO = [
+  { id: 'online', etichetta: 'Online', breve: 'pagamento online', testo: 'Paga con la carta dal link. Confermata solo quando ha pagato.' },
+  { id: 'sede', etichetta: 'In sede', breve: 'pagamento in sede', testo: 'Accetta dal link e paga al ritiro. Se non si presenta non hai incassato niente.' },
+  { id: 'scelta', etichetta: 'Sceglie lui', breve: 'online o in sede, a sua scelta', testo: 'Il cliente decide: paga online, oppure accetta e paga al ritiro.' },
+];
+export const modoPagamento = (p) => MODI_PAGAMENTO.find((m) => m.id === p?.preventivo?.pagamento) || MODI_PAGAMENTO[0];
+
 // Tante richieste (Dashboard e Prenotazioni): le prime RICHIESTE_VISIBILI si
 // vedono sempre, le altre si aprono con filtri e ricerca.
 // `elenco` e' quello di richiesteDaGestire.
@@ -258,7 +267,7 @@ export function riassuntoStati(elenco) {
   const soloAttesa = n.attesa === elenco.length;
   return [
     n.rispondere > 0 ? `${n.rispondere} da rispondere` : null,
-    n.attesa > 0 ? `${n.attesa} in attesa${soloAttesa ? ' di pagamento' : ''}` : null,
+    n.attesa > 0 ? `${n.attesa} in attesa${soloAttesa ? ' del cliente' : ''}` : null,
     n.scaduta > 0 ? `${n.scaduta} ${n.scaduta === 1 ? 'scaduta' : 'scadute'}` : null,
   ].filter(Boolean).join(' · ');
 }

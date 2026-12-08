@@ -63,7 +63,7 @@ export function riepilogoVoci(voci) {
     pronte.push(v.tipo === 'sconto' ? { nome, importo: -importo, sconto: true } : { nome, importo });
   });
   const totale = pronte.reduce((s, v) => s + Math.round(v.importo * 100), 0) / 100;
-  if (!manca && totale < 1) manca = 'Per pagare online il totale deve essere di almeno 1 €';
+  if (!manca && totale < 1) manca = 'Il totale del preventivo deve essere di almeno 1 €';
   return { voci: pronte, totale, manca };
 }
 

@@ -10,6 +10,8 @@ const mockSalvaModalita = jest.fn(() => Promise.resolve());
 jest.mock('../lib/firestoreSito', () => ({
   ascoltaModalitaSito: (cb) => { cb('pagamento'); return () => {}; },
   salvaModalitaSito: (...a) => mockSalvaModalita(...a),
+  ascoltaPagamentoInSede: (cb) => { cb(true); return () => {}; },
+  salvaPagamentoInSede: jest.fn(),
 }));
 jest.mock('react-toastify', () => ({ toast: { success: jest.fn(), error: jest.fn(), info: jest.fn() } }));
 

@@ -24,3 +24,16 @@ export async function salvaModalitaSito(modalita) {
     aggiornatoDa: auth.currentUser?.email || '',
   }, { merge: true });
 }
+
+// «Paga in sede» nei preventivi: acceso salvo che lo staff l'abbia spento.
+export function ascoltaPagamentoInSede(onDati, onErrore) {
+  return onSnapshot(doc(db, ...SITO_DOC), (s) => onDati(s.data()?.pagamentoInSede !== false), onErrore);
+}
+
+export async function salvaPagamentoInSede(attivo) {
+  await setDoc(doc(db, ...SITO_DOC), {
+    pagamentoInSede: Boolean(attivo),
+    aggiornatoIl: serverTimestamp(),
+    aggiornatoDa: auth.currentUser?.email || '',
+  }, { merge: true });
+}

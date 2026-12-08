@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ComeFunziona from '../components/ComeFunziona';
 import Aiuto from '../components/Aiuto';
-import { ascoltaModalitaSito, salvaModalitaSito } from '../lib/firestoreSito';
+import { ascoltaModalitaSito, salvaModalitaSito, ascoltaPagamentoInSede, salvaPagamentoInSede } from '../lib/firestoreSito';
 import Tariffe from './Tariffe';
 import ChilometriFormule from './ChilometriFormule';
 import CatalogoOptional from './CatalogoOptional';
@@ -49,6 +49,17 @@ function TariffeEOptional() {
   // null = in caricamento
   const [modalita, setModalita] = useState(null);
   const [modalitaInAttesa, setModalitaInAttesa] = useState(null);
+  const [inSede, setInSede] = useState(null);
+  useEffect(() => ascoltaPagamentoInSede(setInSede, (err) => console.error('Errore lettura pagamento in sede:', err)), []);
+  const cambiaInSede = async (attivo) => {
+    try {
+      await salvaPagamentoInSede(attivo);
+      toast.success(attivo ? 'Fatto: nei preventivi puoi offrire il pagamento in sede.' : 'Fatto: i preventivi si pagano solo online.');
+    } catch (err) {
+      console.error('Errore salvataggio pagamento in sede:', err);
+      toast.error('Non sono riuscito a salvare, riprova.');
+    }
+  };
 
   useEffect(() => ascoltaModalitaSito(setModalita, (err) => {
     console.error('Errore lettura modalità del sito:', err);
@@ -127,6 +138,15 @@ function TariffeEOptional() {
             );
           })}
         </div>
+        {soloRichieste && inSede !== null && (
+          <label className="teo-insede">
+            <input type="checkbox" checked={inSede} onChange={(e) => cambiaInSede(e.target.checked)} />
+            <span>
+              <b>Permetti di pagare in sede nei preventivi</b>
+              <small>Quando prepari un preventivo puoi lasciare che il cliente accetti online e paghi al ritiro. Se lo spegni, si paga solo online.</small>
+            </span>
+          </label>
+        )}
       </section>
 
       <div className="teo-schede" role="tablist" aria-label="Sezioni">

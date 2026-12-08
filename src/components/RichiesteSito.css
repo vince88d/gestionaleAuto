@@ -279,3 +279,9 @@
   .ric-fin-piede { gap: 8px 16px; padding-top: 8px; padding-bottom: 8px; }
   .ric-prev-voce { padding-top: 4px; padding-bottom: 4px; }
 }
+
+/* Preventivo inviato: la mossa tocca al cliente. */
+.ric-attesa { display: flex; align-items: center; gap: 12px; flex: 1 1 320px; padding: 12px 14px; border-radius: 10px; background: var(--attenzione-sfondo); color: var(--attenzione); }
+.ric-attesa div { display: flex; flex-direction: column; gap: 2px; }
+.ric-telefono { flex-basis: 100%; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--testo-2); font: inherit; text-align: right; text-decoration: underline; cursor: pointer; }
+.ric-prev-validita small { flex-basis: 100%; color: var(--testo-2); font-size: 14px; }

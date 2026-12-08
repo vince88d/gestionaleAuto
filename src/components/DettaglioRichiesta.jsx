@@ -1,11 +1,11 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { CalendarArrowDown, CalendarArrowUp, Car, CarFront, Check, ChevronDown, ChevronRight, ChevronUp, CirclePlus, Clock, Gauge, Globe, LockKeyhole, ReceiptEuro, ShieldCheck, TriangleAlert, User, UserPlus, Wallet, X } from 'lucide-react';
+import { CalendarArrowDown, CalendarArrowUp, Car, CarFront, Check, ChevronDown, ChevronRight, ChevronUp, CirclePlus, Clock, Gauge, Globe, Hourglass, LockKeyhole, ReceiptEuro, ShieldCheck, TriangleAlert, User, UserPlus, Wallet, X } from 'lucide-react';
 import { autoLibereRichiesta } from '../utils/autoLibereRichiesta';
 import { statoPatente } from '../utils/neopatentati';
 import { euro } from '../utils/protezioni';
 import { formattaData } from '../utils/scadenze';
-import { contoRichiesta, differenzaListino, giornoMedio, preventivoInviato, tempoRimasto, telefonoLeggibile } from '../utils/richiesteSito';
+import { contoRichiesta, differenzaListino, giornoMedio, modoPagamento, preventivoInviato, scadenzaPreventivo, tempoRimasto, telefonoLeggibile } from '../utils/richiesteSito';
 
 // Tutta la richiesta dal sito: chi e', quando, cosa ha scelto con il prezzo di
 // listino, il prezzo da proporre e le tre risposte. Le conferme restano in
@@ -73,6 +73,8 @@ export default function DettaglioRichiesta({
   const tempo = scaduta ? { testo: 'Scaduta: conferma solo se l\'auto è ancora libera', urgente: true } : tempoRimasto(scadeMs, adesso);
   const { righe, listino } = contoRichiesta(p, giorni, { modoKm });
   const inviato = preventivoInviato(p);
+  // Preventivo ancora valido: la mossa tocca al cliente.
+  const inAttesa = inviato !== null && !scaduta;
   const neopatentato = statoPatente(p.rilascioPatente, p.dataInizio).neopatentato === true;
   const libere = veicoli ? autoLibereRichiesta(p, veicoli, prenotazioni, holds) : null;
   const protezione = p.protezione;
@@ -202,30 +204,51 @@ export default function DettaglioRichiesta({
 
           {/* Fuori dalla parte che scorre: prezzo e risposte si vedono sempre. */}
           <div className="ric-fin-piede">
-            <div className="ric-mio">
-              <div>
-                <label htmlFor="ric-scheda-prezzo">Il tuo prezzo</label>
-                <span className="ric-fin-diff" aria-live="polite">
-                  {listino === null && prezzo ? 'Nessun listino di confronto' : senzaKm ? differenza.replace('listino', 'listino senza km') : differenza}
-                </span>
-                {inviato !== null && <span className="ric-fin-diff">Hai già inviato {euro(inviato)}</span>}
+            {inAttesa ? (
+              <>
+                <div className="ric-attesa">
+                  <Hourglass size={22} strokeWidth={1.75} aria-hidden="true" />
+                  <div>
+                    <b>In attesa del cliente</b>
+                    <span>Preventivo di {euro(inviato)}, {modoPagamento(p).breve}{scadeMs ? `. Scade ${scadenzaPreventivo(0, scadeMs)}` : ''}.</span>
+                  </div>
+                </div>
+                <div className="ric-risposte">
+                  <button type="button" className="ric-btn ric-btn--no" onClick={() => onRifiuta(p)}>Annulla richiesta</button>
+                  <button type="button" className="ric-btn" onClick={() => onPreventivo(p)}>
+                    Modifica preventivo <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+                <button type="button" className="ric-telefono" onClick={() => onConferma(p)}>Ha accettato al telefono?</button>
+              </>
+            ) : (
+              <>
+              <div className="ric-mio">
+                <div>
+                  <label htmlFor="ric-scheda-prezzo">Il tuo prezzo</label>
+                  <span className="ric-fin-diff" aria-live="polite">
+                    {listino === null && prezzo ? 'Nessun listino di confronto' : senzaKm ? differenza.replace('listino', 'listino senza km') : differenza}
+                  </span>
+                  {inviato !== null && <span className="ric-fin-diff">Hai già inviato {euro(inviato)}</span>}
+                </div>
+                <div className="ric-campo ric-campo--prezzo">
+                  <input id="ric-scheda-prezzo" inputMode="decimal" value={prezzo} onChange={(e) => onPrezzo(e.target.value)} />
+                  <span aria-hidden="true">€</span>
+                </div>
               </div>
-              <div className="ric-campo ric-campo--prezzo">
-                <input id="ric-scheda-prezzo" inputMode="decimal" value={prezzo} onChange={(e) => onPrezzo(e.target.value)} />
-                <span aria-hidden="true">€</span>
+              {kmDaPrezzare && (
+                <p className="ric-fin-avviso"><TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" /> Il listino non comprende i km {Number(p.chilometri.kmDichiarati) > 0 ? 'dichiarati' : 'illimitati'}: aggiungili tu al prezzo.</p>
+              )}
+              <div className="ric-risposte">
+                <button type="button" className="ric-btn ric-btn--no" onClick={() => onRifiuta(p)}>Rifiuta</button>
+                <button type="button" className="ric-btn" onClick={() => onPreventivo(p)}>
+                  {inviato !== null ? 'Nuovo preventivo' : 'Prepara preventivo'}
+                  <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                <button type="button" className="ric-btn ric-btn--si" onClick={() => onConferma(p)}>Conferma, paga al ritiro</button>
               </div>
-            </div>
-            {kmDaPrezzare && (
-              <p className="ric-fin-avviso"><TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" /> Il listino non comprende i km {Number(p.chilometri.kmDichiarati) > 0 ? 'dichiarati' : 'illimitati'}: aggiungili tu al prezzo.</p>
+              </>
             )}
-            <div className="ric-risposte">
-              <button type="button" className="ric-btn ric-btn--no" onClick={() => onRifiuta(p)}>Rifiuta</button>
-              <button type="button" className="ric-btn" onClick={() => onPreventivo(p)}>
-                {inviato !== null ? 'Nuovo preventivo' : 'Prepara preventivo'}
-                <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-              <button type="button" className="ric-btn ric-btn--si" onClick={() => onConferma(p)}>Conferma, paga al ritiro</button>
-            </div>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
