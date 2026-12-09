@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import DatePicker from 'react-datepicker';
 import { it } from 'date-fns/locale';
 import 'react-datepicker/dist/react-datepicker.css';
-import { Check, Search, UserPlus, Phone, Mail, ShieldCheck, FileWarning, ArrowDown, AlertTriangle, KeyRound, Info } from 'lucide-react';
+import { Check, Search, UserPlus, Phone, Mail, ShieldCheck, FileWarning, ArrowDown, AlertTriangle, KeyRound, CalendarCheck, ArrowUpRight, ArrowDownLeft, Plus } from 'lucide-react';
 import ClienteFormModal from './ClienteFormModal';
 import SceltaVeicolo from './SceltaVeicolo';
 import { scorriAlPrimoErrore } from '../utils/scorriAlPrimoErrore';
@@ -48,12 +48,9 @@ const CAMPI_VUOTI = {
 };
 const nomeVeicolo = (v) => [v?.marca, v?.modello].filter(Boolean).join(' ') || v?.targa || '';
 const euro = (valore) => `${Number(valore || 0).toFixed(2).replace('.', ',')} €`;
-const dataLunga = (iso) => (iso
-  ? new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' })
-  : '');
+const dataCorta = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
 const versoData = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`) : null);
 const daData = (date) => (date ? giornoLocale(date) : '');
-const conOra = (iso, ora) => `${dataLunga(iso)}${ora ? ` alle ${oraBreve(ora)}` : ''}`;
 
 // Ora accanto alla data, ogni 30 minuti, solo nell'arco della giornata di
 // lavoro (vedi oreDelMenu). Le ore in cui la sede e' chiusa
@@ -122,7 +119,6 @@ function BookingForm({
   clienti = [],
   prenotazioni = [],
   salvando = false,
-  onAnnulla,
   onModificato,
   // Protezioni per categoria e catalogo degli optional (vedi lib/useExtra.js).
   protezioni = {},
@@ -290,7 +286,7 @@ function BookingForm({
     inizio: dati.dataInizio,
     fine: dati.dataFine,
   }), [prenotazioni, bookingId, oggi, holds, dati.dataInizio, dati.dataFine]);
-  const preventivo = sito ? null : preventivoPrenotazione({
+  const datiPreventivo = {
     prezzoGiornaliero: dati.prezzoGiornaliero,
     giorni,
     protezione,
@@ -306,7 +302,13 @@ function BookingForm({
     kmDichiarati: scelte.kmDichiarati,
     euroKmInPiu,
     chilometriSalvati: initialValues?.chilometri ?? null,
-  });
+  };
+  const preventivo = sito ? null : preventivoPrenotazione(datiPreventivo);
+  // Km non ancora scritti: il conto a destra si fa lo stesso (i km dichiarati non
+  // cambiano il prezzo), cosi' righe e totale non perdono protezione ed extra.
+  const conto = formuleKm && /\bkm\b/i.test(preventivo?.errore || '')
+    ? preventivoPrenotazione({ ...datiPreventivo, formuleKm: null })
+    : preventivo;
   // Km: si sceglie solo se ci sono almeno due formule (o la prenotazione ne ha gia' una).
   const conKm = !sito && Boolean(formuleKm) && (ciSonoScelte(formuleKm) || Boolean(initialValues?.chilometri));
   const kmScelti = sito ? initialValues?.chilometri : preventivo?.chilometri;
@@ -319,8 +321,8 @@ function BookingForm({
     return { ...x, sceltaOptional };
   });
   // Della prenotazione del sito valgono le scelte pagate.
-  const protezioneMostrata = sito ? initialValues?.protezione : preventivo?.protezione;
-  const totale = sito ? prezzoPrenotazione(initialValues) : (preventivo?.prezzoTotale ?? giorni * (parseFloat(dati.prezzoGiornaliero) || 0));
+  const protezioneMostrata = sito ? initialValues?.protezione : conto?.protezione;
+  const totale = sito ? prezzoPrenotazione(initialValues) : (conto?.prezzoTotale ?? giorni * (parseFloat(dati.prezzoGiornaliero) || 0));
   const confrontoListino = confrontaConListino(dati.prezzoGiornaliero, veicoloScelto?.prezzo);
 
   // Giorni gia' occupati dall'auto scelta (se si arriva con l'auto gia' decisa).
@@ -443,7 +445,8 @@ function BookingForm({
     consegnaSubitoRef.current = consegnaSubito;
     setTentato(true);
     if (Object.keys(errori).length > 0 || preventivo?.errore) {
-      scorriAlPrimoErrore(e.currentTarget);
+      // Dal pulsante «Prenota e consegna ora» currentTarget e' il pulsante: si cerca in tutto il modulo.
+      scorriAlPrimoErrore(e.currentTarget.form || e.currentTarget);
       return;
     }
     // Mai guardata la sezione 4: un avviso breve, senza bloccare (una sola volta).
@@ -496,10 +499,35 @@ function BookingForm({
     osserva.observe(el);
     return () => osserva.disconnect();
   }, [haScelte4]);
+  // Riepilogo piu' alto della finestra: scorre con la pagina fino in fondo e
+  // poi resta fermo li' (pulsanti in vista, nessun secondo scorrimento).
+  const riepilogoRef = useRef(null);
+  useEffect(() => {
+    const el = riepilogoRef.current;
+    const corpo = corpoRef.current;
+    if (!el || !corpo || typeof ResizeObserver === 'undefined') return undefined;
+    const osserva = new ResizeObserver(() => {
+      const pad = parseFloat(getComputedStyle(el.parentElement).paddingTop) || 0;
+      el.style.top = `${Math.min(pad, corpo.clientHeight - 48 - el.offsetHeight)}px`;
+    });
+    osserva.observe(el);
+    osserva.observe(corpo);
+    return () => osserva.disconnect();
+  }, []);
+  // La domanda «Confermi così?» deve comparire dove si vede.
+  const chiediRef = useRef(null);
+  useEffect(() => {
+    if (chiediConferma) chiediRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }, [chiediConferma]);
+  // Seggiolino, catene…: dritti all'elenco degli extra nella sezione 4.
+  const vaiAgliExtra = () => {
+    (corpoRef.current?.querySelector('.px-extra') || corpoRef.current?.querySelector('#np-sezione-4'))
+      ?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  };
   const vaiA = (numero) => {
     corpoRef.current?.querySelector(`#np-sezione-${numero}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
-  const sceltoTesto = testoScelte({ protezione, sceltaProtezione, preventivo });
+  const sceltoTesto = testoScelte({ protezione, sceltaProtezione, preventivo: conto });
 
   const Passo = ({ numero, fatto, testo }) => {
     const attivo = passi.attivo === numero && !fatto;
@@ -514,7 +542,10 @@ function BookingForm({
     );
   };
 
-  const erroriElenco = Object.keys(errori).map((k) => NOMI_ERRORI[k] || k);
+  // I km mancanti li segnala il calcolo del prezzo: vanno detti come il resto.
+  const mancanoKm = conKm && /\bkm\b/i.test(preventivo?.errore || '');
+  const erroriElenco = Object.keys(errori).map((k) => NOMI_ERRORI[k] || k).concat(mancanoKm ? ['chilometri'] : []);
+  const tutteLeDomande = passi.quando && passi.auto && passi.chi;
   // Cliente in ufficio: ritiro oggi, prenotazione nuova, auto gia' scelta (non una categoria).
   const consegnaSubitoPossibile = !bookingId && !sito && Boolean(veicoloScelto) && dati.dataInizio === oggi;
 
@@ -537,6 +568,17 @@ function BookingForm({
               {haScelte4 && !guardato4 && passi.quando && passi.auto && passi.chi && <span className="np-passo-nota"> · da controllare</span>}
             </button>
           </li>
+          {conKm && (
+            <>
+              <li className="np-passi-linea" aria-hidden="true" />
+              <li className={`np-passo ${kmScelti && tutteLeDomande ? 'np-passo--fatto' : tutteLeDomande ? 'np-passo--attivo' : ''}`}>
+                <button type="button" className="np-passo-vai" onClick={() => vaiA('km')}>
+                  <span className="np-passo-numero" aria-hidden="true">{kmScelti && tutteLeDomande ? <Check size={16} strokeWidth={3} /> : 5}</span>
+                  Chilometri
+                </button>
+              </li>
+            </>
+          )}
         </ol>
       </header>
 
@@ -879,59 +921,60 @@ function BookingForm({
               salvata={initialValues}
               attiva={passi.quando && passi.auto && passi.chi}
             />
-            {conKm && (
-              <section className="np-sezione np-km" aria-labelledby="np-km-titolo">
-                <h3 className="np-sezione-titolo" id="np-km-titolo">Chilometri</h3>
-                {formuleKm.modo === 'dichiarati' ? (
-                  <>
-                    <p className="np-aiuto">
-                      Il cliente dichiara quanti km pensa di fare in tutto: il preventivo si fa su quelli.
-                      {euroKmInPiu > 0 && ` I km oltre i dichiarati si pagano ${euro(euroKmInPiu)} al km al rientro.`}
-                    </p>
-                    <div className="np-km-dich">
-                      <label htmlFor="np-km-dich" className="np-km-dich-lab">Km dichiarati dal cliente</label>
-                      <span className="np-km-dich-campo">
-                        <input id="np-km-dich" type="text" inputMode="numeric" placeholder="Es. 1500" value={scelte.kmDichiarati}
-                          disabled={scelte.sceltaKm === 'illimitati'}
-                          onChange={(e) => setScelte((x) => ({ ...x, sceltaKm: 'dichiarati', kmDichiarati: e.target.value }))} />
-                        <span aria-hidden="true">km in tutto</span>
-                      </span>
-                      {formuleKm.dichiaratiIllimitati && (
-                        <label className="np-km-dich-ill">
-                          <input type="checkbox" checked={scelte.sceltaKm === 'illimitati'}
-                            onChange={(e) => setScelte((x) => ({ ...x, sceltaKm: e.target.checked ? 'illimitati' : 'dichiarati' }))} />
-                          Km illimitati
-                        </label>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p className="np-aiuto">
-                      Quanti km può fare il cliente{giorni > 0 ? ` in ${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}` : ''}.
-                      {euroKmInPiu > 0 && ` Oltre quelli inclusi si pagano ${euro(euroKmInPiu)} al km al rientro.`}
-                    </p>
-                    <div className="px-protezioni px-protezioni--km" role="radiogroup" aria-label="Formula dei chilometri">
-                      {formuleKm.formule.map((f) => {
-                        const scelta = (kmScelti?.formulaId ?? formuleKm.formule[0]?.id) === f.id;
-                        const g = Math.max(1, giorni || 1);
-                        return (
-                          <label key={f.id} className={`px-scheda ${scelta ? 'px-scheda--scelta' : ''}`}>
-                            <input type="radio" name="np-km" checked={scelta} onChange={() => setScelte((x) => ({ ...x, sceltaKm: f.id }))} />
-                            <span className="px-nome">{nomeFormula(f)}</span>
-                            <span className="px-prezzo">
-                              {f.km === null ? 'Nessun limite' : `${(f.km * g).toLocaleString('it-IT')} km inclusi`}
-                              <span> · {f.supplemento > 0 ? `+${euro(f.supplemento)} al giorno${giorni > 0 ? ` · +${euro(f.supplemento * g)}` : ''}` : 'Incluso'}</span>
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
-              </section>
-            )}
           </div>
+          {conKm && (
+            <section id="np-sezione-km" className={`np-sezione np-km ${mancanoKm && tutteLeDomande ? 'np-sezione--attiva' : ''} ${tentato && mancanoKm ? 'np-sezione--errore' : ''}`} aria-labelledby="np-km-titolo">
+              <h3 className="np-sezione-titolo" id="np-km-titolo"><span className="np-numero">5.</span> Chilometri</h3>
+              {formuleKm.modo === 'dichiarati' ? (
+                <>
+                  <p className="np-aiuto">
+                    Il cliente dichiara quanti km pensa di fare in tutto: il preventivo si fa su quelli.
+                    {euroKmInPiu > 0 && ` I km oltre i dichiarati si pagano ${euro(euroKmInPiu)} al km al rientro.`}
+                  </p>
+                  <div className="np-km-dich">
+                    <label htmlFor="np-km-dich" className="np-km-dich-lab">Km dichiarati dal cliente</label>
+                    <span className="np-km-dich-campo">
+                      <input id="np-km-dich" type="text" inputMode="numeric" placeholder="Es. 1500" value={scelte.kmDichiarati}
+                        disabled={scelte.sceltaKm === 'illimitati'}
+                        onChange={(e) => setScelte((x) => ({ ...x, sceltaKm: 'dichiarati', kmDichiarati: e.target.value }))} />
+                      <span aria-hidden="true">km in tutto</span>
+                    </span>
+                    {formuleKm.dichiaratiIllimitati && (
+                      <label className="np-km-dich-ill">
+                        <input type="checkbox" checked={scelte.sceltaKm === 'illimitati'}
+                          onChange={(e) => setScelte((x) => ({ ...x, sceltaKm: e.target.checked ? 'illimitati' : 'dichiarati' }))} />
+                        Km illimitati
+                      </label>
+                    )}
+                  </div>
+                  {tentato && mancanoKm && <span className="np-errore" role="alert">{preventivo.errore}</span>}
+                </>
+              ) : (
+                <>
+                  <p className="np-aiuto">
+                    Quanti km può fare il cliente{giorni > 0 ? ` in ${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}` : ''}.
+                    {euroKmInPiu > 0 && ` Oltre quelli inclusi si pagano ${euro(euroKmInPiu)} al km al rientro.`}
+                  </p>
+                  <div className="px-protezioni px-protezioni--km" role="radiogroup" aria-label="Formula dei chilometri">
+                    {formuleKm.formule.map((f) => {
+                      const scelta = (kmScelti?.formulaId ?? formuleKm.formule[0]?.id) === f.id;
+                      const g = Math.max(1, giorni || 1);
+                      return (
+                        <label key={f.id} className={`px-scheda ${scelta ? 'px-scheda--scelta' : ''}`}>
+                          <input type="radio" name="np-km" checked={scelta} onChange={() => setScelte((x) => ({ ...x, sceltaKm: f.id }))} />
+                          <span className="px-nome">{nomeFormula(f)}</span>
+                          <span className="px-prezzo">
+                            {f.km === null ? 'Nessun limite' : `${(f.km * g).toLocaleString('it-IT')} km inclusi`}
+                            <span> · {f.supplemento > 0 ? `+${euro(f.supplemento)} al giorno${giorni > 0 ? ` · +${euro(f.supplemento * g)}` : ''}` : 'Incluso'}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
           {haScelte4 && passi.quando && passi.auto && passi.chi && !guardato4 && !in4 && (
             <button type="button" className="np-pillola" onClick={() => vaiA(4)}>
               <ArrowDown size={16} strokeWidth={2.5} aria-hidden="true" /> Passo 4: protezione ed extra <small>da controllare</small>
@@ -940,133 +983,182 @@ function BookingForm({
         </div>
 
         {/* Riepilogo sempre visibile */}
-        <aside className="np-riepilogo" aria-label="Riepilogo">
-          <div className="np-conto">
-            <h3 className="np-riepilogo-titolo">Riepilogo</h3>
-            <dl className="np-dati">
-              <div>
-                <dt>Quando</dt>
-                <dd>{giorni > 0 ? `da ${conOra(dati.dataInizio, dati.oraInizio)} a ${conOra(dati.dataFine, dati.oraFine)} · ${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}` : <span className="np-vuoto">da scegliere</span>}</dd>
+        <div className="np-lato">
+        <aside className="np-riepilogo" aria-label="Riepilogo" ref={riepilogoRef}>
+          <h3 className="np-riepilogo-titolo"><CalendarCheck size={22} aria-hidden="true" /> La prenotazione</h3>
+          <div className="np-dentro">
+            <div className="np-gruppo">
+            <div className="np-quando">
+              <div className="np-quando-blocco np-quando--ritiro">
+                <span className="np-quando-tipo"><ArrowUpRight size={16} aria-hidden="true" /> Ritiro</span>
+                <b className={dati.dataInizio ? '' : 'np-vuoto'}>{dati.dataInizio ? dataCorta(dati.dataInizio) : 'da scegliere'}</b>
+                {dati.dataInizio && dati.oraInizio && <span>ore {oraBreve(dati.oraInizio)}</span>}
               </div>
-              <div>
-                <dt>Auto</dt>
-                <dd>{veicoloScelto ? `${nomeVeicolo(veicoloScelto)} · ${veicoloScelto.targa}` : <span className="np-vuoto">da scegliere</span>}</dd>
+              <div className="np-quando-blocco np-quando--rientro">
+                <span className="np-quando-tipo"><ArrowDownLeft size={16} aria-hidden="true" /> Riconsegna</span>
+                <b className={dati.dataFine ? '' : 'np-vuoto'}>{dati.dataFine ? dataCorta(dati.dataFine) : 'da scegliere'}</b>
+                {dati.dataFine && dati.oraFine && <span>ore {oraBreve(dati.oraFine)}</span>}
               </div>
-              <div>
-                <dt>Cliente</dt>
-                <dd className="np-capitalizza">{dati.cliente.trim() || <span className="np-vuoto">da scegliere</span>}</dd>
-              </div>
-              {(conKm || (sito && kmScelti)) && kmScelti && (
-                <div>
-                  <dt>Km</dt>
-                  <dd>{kmScelti.nome}{kmScelti.kmInclusi ? ` · ${kmScelti.kmInclusi.toLocaleString('it-IT')} inclusi` : ''}</dd>
-                </div>
-              )}
-            </dl>
-
-            {haScelte4 && (
-              <div className={`np-scelte ${guardato4 ? 'np-scelte--ok' : ''}`}>
-                <p className="np-scelte-titolo">
-                  <span>{guardato4 ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : <AlertTriangle size={14} aria-hidden="true" />} Protezione ed extra</span>
-                  <span>{guardato4 ? 'scelti' : 'da controllare'}</span>
-                </p>
-                <div className="np-scelte-riga">
-                  <span><b>Protezione</b><em>{sceltoTesto.protezione}</em></span>
-                  <button type="button" className="np-link np-link--piccolo" onClick={() => vaiA(4)}>Cambia</button>
-                </div>
-                <div className="np-scelte-riga">
-                  <span><b>Extra</b><em>{sceltoTesto.extra}</em></span>
-                  <button type="button" className="np-link np-link--piccolo" onClick={() => vaiA(4)}>{sceltoTesto.extra === 'nessuno' ? 'Aggiungi' : 'Cambia'}</button>
-                </div>
-              </div>
-            )}
-
-            <div className="np-prezzi">
-              {sito ? (
-                <p className="np-aiuto">{initialValues?.richiestaSenzaPagamento ? 'Richiesta dal sito: il prezzo resta quello concordato al telefono (si paga al ritiro).' : 'Pagata sul sito: il prezzo resta quello pagato.'}</p>
-              ) : (
-                <>
-                  <div className="np-riga-prezzo">
-                    <span>{dati.prezzoGiornaliero ? `${euro(dati.prezzoGiornaliero)} × ${giorni || '—'} ${giorni === 1 ? 'giorno' : 'giorni'}` : 'Prezzo al giorno'}</span>
-                    <button type="button" className="np-link" onClick={() => setCambiaPrezzo((x) => !x)}>
-                      {cambiaPrezzo ? 'Fatto' : 'Cambia prezzo'}
-                    </button>
-                  </div>
-                  {(cambiaPrezzo || mostraErrore('prezzoGiornaliero')) && (
-                    <label className={`np-campo ${mostraErrore('prezzoGiornaliero') ? 'np-campo--errore' : ''}`}>
-                      <span className="np-etichetta">Prezzo concordato al giorno (€)</span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={dati.prezzoGiornaliero}
-                        onChange={(e) => aggiorna({ prezzoGiornaliero: e.target.value })}
-                      />
-                      {mostraErrore('prezzoGiornaliero') && <span className="np-errore" role="alert">{errori.prezzoGiornaliero}</span>}
-                    </label>
-                  )}
-                  {confrontoListino.stato !== 'nessuno' && confrontoListino.stato !== 'uguale' && (
-                    <p className="np-aiuto">
-                      Listino {euro(confrontoListino.listino)} al giorno · concordato {confrontoListino.stato === 'sopra' ? '+' : ''}{euro(confrontoListino.differenza)}
-                    </p>
-                  )}
-                </>
-              )}
-              {!sito && preventivo?.protezione && (
-                <div className="np-riga-prezzo">
-                  <span>Protezione {preventivo.protezione.tipo === 'totale' ? 'Totale' : 'Base'}</span>
-                  <span>{preventivo.protezione.tipo === 'totale' ? euro(preventivo.protezione.prezzo) : 'inclusa'}</span>
-                </div>
-              )}
-              {!sito && preventivo?.giovaneConducente && (
-                <div className="np-riga-prezzo">
-                  <span>
-                    Giovane conducente
-                    <span className="np-riga-dettaglio">{testoSupplemento(preventivo.giovaneConducente).replace('Giovane conducente · ', '')}</span>
-                  </span>
-                  <span className="np-importo">{euro(preventivo.giovaneConducente.importo)}</span>
-                </div>
-              )}
-              {!sito && (preventivo?.optional || []).map((o) => (
-                <div className="np-riga-prezzo" key={o.id}>
-                  <span>{o.nome} × {o.quantita}</span>
-                  <span>{euro(o.totale)}</span>
-                </div>
-              ))}
-              {typeof protezioneMostrata?.cauzione === 'number' && (
-                <p className="px-cauzione">
-                  <span className="px-cauzione-riga">
-                    <b>Cauzione da bloccare al ritiro</b>
-                    <b className="px-cifra">{euroTondo(protezioneMostrata.cauzione)}</b>
-                  </span>
-                  <span className="px-cauzione-testo">
-                    <b>Non è un costo:</b> si blocca sulla carta come garanzia e si sblocca alla riconsegna, salvo addebiti.
-                  </span>
-                  {typeof protezioneMostrata.danni === 'number' && (
-                    <span className="px-cauzione-testo">
-                      {protezioneMostrata.danni === 0
-                        ? 'Nessuna franchigia sui danni: il cliente non paga nulla per i danni coperti.'
-                        : <>Franchigia sui danni <span className="px-cifra">{euroTondo(protezioneMostrata.danni)}</span>: in caso di danno il cliente paga al massimo questa cifra.</>}
-                    </span>
-                  )}
-                </p>
-              )}
-              {preventivo?.errore && <p className="np-manca" role="alert">{preventivo.errore}</p>}
             </div>
 
-            {consegnaSubitoPossibile && (
-              <p className="np-oggi">
-                <Info size={18} aria-hidden="true" />
-                <span>Il ritiro è oggi: se il cliente è in ufficio puoi consegnare subito l&apos;auto.</span>
+            </div>
+
+            <div className="np-gruppo">
+            <div className="np-voce">
+              <span>
+                <small>Auto</small>
+                {veicoloScelto ? <b>{nomeVeicolo(veicoloScelto)}</b> : <span className="np-vuoto">da scegliere</span>}
+              </span>
+              {veicoloScelto
+                ? <span className="np-targa">{veicoloScelto.targa}</span>
+                : <button type="button" className="np-link" onClick={() => vaiA(2)}>Scegli</button>}
+            </div>
+            <div className="np-voce">
+              <span>
+                <small>Cliente</small>
+                {dati.cliente.trim() ? <b className="np-capitalizza">{dati.cliente.trim()}</b> : <span className="np-vuoto">da scegliere</span>}
+              </span>
+              {!dati.cliente.trim() && <button type="button" className="np-link" onClick={() => vaiA(3)}>Scegli</button>}
+            </div>
+            </div>
+
+            {/* Lo scontrino: ogni cifra che entra nel totale ha la sua riga, a destra. */}
+            <div className="np-conto">
+              {sito ? (
+                <p className="np-aiuto">{initialValues?.richiestaSenzaPagamento ? 'Richiesta dal sito: il prezzo resta quello concordato al telefono (si paga al ritiro).' : 'Pagata sul sito: il prezzo resta quello pagato.'}{giorni > 0 ? ` ${giorni} ${giorni === 1 ? 'giorno' : 'giorni'} di noleggio.` : ''}</p>
+              ) : null}
+              <ul className="np-righe">
+                {!sito && (
+                  <li>
+                    <span>
+                      Noleggio
+                      <small>{`${giorni || '—'} ${giorni === 1 ? 'giorno' : 'giorni'}`}{dati.prezzoGiornaliero ? ` × ${euro(dati.prezzoGiornaliero)}` : ' · manca il prezzo al giorno'}</small>
+                    </span>
+                    <span className="np-cifra">{dati.prezzoGiornaliero && giorni > 0 ? euro(giorni * (parseFloat(dati.prezzoGiornaliero) || 0)) : '—'}</span>
+                  </li>
+                )}
+                {!sito && conto?.protezione && (
+                  <li>
+                    <span>
+                      <span>
+                        Protezione {conto.protezione.tipo === 'totale' ? 'Totale' : 'Base'}
+                      </span>
+                      <small>
+                        {conto.protezione.tipo === 'totale' ? '' : 'inclusa · '}
+                        {typeof protezioneMostrata?.danni === 'number' ? (protezioneMostrata.danni === 0 ? 'nessuna franchigia sui danni' : `franchigia danni ${euroTondo(protezioneMostrata.danni)}`) : ''}
+                      </small>
+                      {(haScelte4 && !guardato4) && <span className="np-da-controllare">da controllare</span>}
+                    </span>
+                    <span className="np-cifra">{euro(conto.protezione.tipo === 'totale' ? conto.protezione.prezzo : 0)}</span>
+                  </li>
+                )}
+                {!sito && conto?.giovaneConducente && (
+                  <li>
+                    <span>
+                      Giovane conducente
+                      <small>{testoSupplemento(conto.giovaneConducente).replace('Giovane conducente · ', '')}</small>
+                    </span>
+                    <span className="np-cifra np-importo">{euro(conto.giovaneConducente.importo)}</span>
+                  </li>
+                )}
+                {!sito && (conto?.optional || []).map((o) => (
+                  <li key={o.id}>
+                    <span>{o.nome} × {o.quantita}</span>
+                    <span className="np-cifra">{euro(o.totale)}</span>
+                  </li>
+                ))}
+                {mancanoKm ? (
+                  <li className="np-riga--manca">
+                    <span>
+                      Chilometri
+                      <small>ancora da scrivere</small>
+                    </span>
+                    <button type="button" className="np-link" onClick={() => vaiA('km')}>Vai ai km</button>
+                  </li>
+                ) : (conKm || (sito && kmScelti)) && kmScelti && (
+                  <li>
+                    <span>
+                      Chilometri
+                      <small>{kmScelti.nome}{kmScelti.kmInclusi && !kmScelti.kmDichiarati ? ` · ${kmScelti.kmInclusi.toLocaleString('it-IT')} km inclusi` : ''}</small>
+                    </span>
+                    {!sito && <span className="np-cifra">{euro(kmScelti.importo || 0)}</span>}
+                  </li>
+                )}
+              </ul>
+
+              {!sito && (
+                <div className="np-conto-azioni">
+                  <button type="button" className="np-link" onClick={() => setCambiaPrezzo((x) => !x)}>
+                    {cambiaPrezzo ? 'Fatto' : 'Cambia prezzo'}
+                  </button>
+                  {haScelte4 && (elencoExtra.length > 0 ? (
+                    <button type="button" className="np-link" onClick={vaiAgliExtra}>
+                      <Plus size={16} aria-hidden="true" /> {sceltoTesto.extra === 'nessuno' ? 'Aggiungi extra' : 'Cambia extra'}
+                    </button>
+                  ) : (
+                    <button type="button" className="np-link" onClick={() => vaiA(4)}>Cambia protezione</button>
+                  ))}
+                </div>
+              )}
+              {!sito && (cambiaPrezzo || mostraErrore('prezzoGiornaliero')) && (
+                <label className={`np-campo ${mostraErrore('prezzoGiornaliero') ? 'np-campo--errore' : ''}`}>
+                  <span className="np-etichetta">Prezzo concordato al giorno (€)</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={dati.prezzoGiornaliero}
+                    onChange={(e) => aggiorna({ prezzoGiornaliero: e.target.value })}
+                  />
+                  {mostraErrore('prezzoGiornaliero') && <span className="np-errore" role="alert">{errori.prezzoGiornaliero}</span>}
+                </label>
+              )}
+              {!sito && confrontoListino.stato !== 'nessuno' && confrontoListino.stato !== 'uguale' && (
+                <p className="np-aiuto">
+                  Listino {euro(confrontoListino.listino)} al giorno · concordato {confrontoListino.stato === 'sopra' ? '+' : ''}{euro(confrontoListino.differenza)}
+                </p>
+              )}
+
+              <div className="np-totale">
+                <span>Totale</span>
+                <span>{euro(totale)}</span>
+              </div>
+              {conto?.errore && (
+                <div className="np-da-scrivere" role="alert">
+                  <AlertTriangle size={18} aria-hidden="true" />
+                  <span>{conto.errore} Il totale non è completo.</span>
+                </div>
+              )}
+            </div>
+
+            {typeof protezioneMostrata?.cauzione === 'number' && (
+              <p className="px-cauzione">
+                <span className="px-cauzione-riga">
+                  <ShieldCheck size={18} aria-hidden="true" />
+                  <b>Cauzione da bloccare al ritiro</b>
+                  <b className="px-cifra">{euroTondo(protezioneMostrata.cauzione)}</b>
+                </span>
+                <span className="px-cauzione-testo"><b>Non è un costo:</b> si sblocca alla riconsegna, salvo addebiti.</span>
               </p>
             )}
-          </div>
-          <div className="np-azioni">
-            <div className="np-totale">
-              <span>Totale</span>
-              <span>{euro(totale)}</span>
-            </div>
-            {consegnaSubitoPossibile ? (
+
+            {tentato && erroriElenco.length > 0 && (
+              <p className="np-manca" role="alert">Manca ancora: {erroriElenco.join(', ')}.</p>
+            )}
+            {chiediConferma && !guardato4 ? (
+              <div className="np-chiedi" role="status" ref={chiediRef}>
+                <b>Confermi così?</b>
+                <span>
+                  Protezione {sceltoTesto.protezione.split(' · ')[0]}
+                  {typeof protezioneMostrata?.cauzione === 'number' ? ` (cauzione ${euroTondo(protezioneMostrata.cauzione)})` : ''}
+                  {sceltoTesto.extra === 'nessuno' ? ' e nessun extra' : ` ed extra: ${sceltoTesto.extra}`}. Non hai guardato la sezione 4.
+                </span>
+                <span className="np-chiedi-pulsanti">
+                  <button type="button" className="np-chiedi-controlla" onClick={() => { setChiediConferma(false); vaiA(4); }}>Controlla</button>
+                  <button type="button" className="np-chiedi-si" onClick={eseguiInvio} disabled={salvando}>Sì, conferma</button>
+                </span>
+              </div>
+            ) : consegnaSubitoPossibile ? (
               <>
                 <button type="button" className="np-conferma" disabled={salvando} onClick={(e) => invia(e, true)}>
                   <KeyRound size={20} aria-hidden="true" />
@@ -1079,35 +1171,9 @@ function BookingForm({
                 {salvando ? 'Salvataggio…' : bookingId ? 'Salva modifiche' : 'Conferma prenotazione'}
               </button>
             )}
-            {chiediConferma && !guardato4 && (
-              <div className="np-chiedi" role="status">
-                <b>Confermi così?</b>
-                <span>
-                  Protezione {sceltoTesto.protezione.split(' · ')[0]}
-                  {typeof protezioneMostrata?.cauzione === 'number' ? ` (cauzione ${euroTondo(protezioneMostrata.cauzione)})` : ''}
-                  {sceltoTesto.extra === 'nessuno' ? ' e nessun extra' : ` ed extra: ${sceltoTesto.extra}`}. Non hai guardato la sezione 4.
-                </span>
-                <span className="np-chiedi-pulsanti">
-                  <button type="button" className="np-chiedi-controlla" onClick={() => { setChiediConferma(false); vaiA(4); }}>Controlla</button>
-                  <button type="button" className="np-chiedi-si" onClick={eseguiInvio} disabled={salvando}>Sì, conferma</button>
-                </span>
-              </div>
-            )}
-            {tentato && erroriElenco.length > 0 ? (
-              <p className="np-manca" role="alert">Manca ancora: {erroriElenco.join(', ')}.</p>
-            ) : (
-              !bookingId && dati.dataInizio && (
-                <p className="np-dopo">
-                  {consegnaSubitoPossibile ? '«Solo prenota» la salva: la consegna la fai dopo dalla Dashboard, ' : `Il ${formattaData(dati.dataInizio)} la trovi in Dashboard, `}
-                  sotto «Da consegnare al cliente».
-                </p>
-              )
-            )}
-            {onAnnulla && (
-              <button type="button" className="np-annulla" onClick={onAnnulla} disabled={salvando}>Annulla</button>
-            )}
           </div>
         </aside>
+        </div>
       </div>
 
       <ClienteFormModal

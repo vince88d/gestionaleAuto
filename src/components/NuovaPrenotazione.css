@@ -61,7 +61,7 @@
 .np-passo--attivo .np-passo-numero { background: #1a6fb0; color: #fff; }
 .np-passo--fatto { color: #176b40; }
 .np-passo--fatto .np-passo-numero { background: #176b40; color: #fff; }
-.np-passi-linea { width: 24px; height: 2px; background: #e3e8ee; }
+.np-passi-linea { width: 16px; height: 2px; background: #e3e8ee; }
 
 .np-nascosto {
   position: absolute;
@@ -73,18 +73,18 @@
 
 /* Corpo: colonna che scorre + riepilogo fisso */
 .np-corpo {
+  --np-pad: 24px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 389px;
+  gap: 0;
   align-items: start;
-  padding: 24px 24px 24px;
-  background: #f5f6f8;
+  background: var(--sfondo-2);
 }
 
-.np-colonna { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.np-colonna { display: flex; flex-direction: column; gap: 24px; min-width: 0; padding: var(--np-pad) 24px; }
 
 .np-sezione {
   display: flex;
@@ -394,53 +394,91 @@
 
 .pz .np-link:hover { text-decoration: underline; }
 
-/* Riepilogo */
+/* Riepilogo: tre gruppi (quando, chi e cosa, soldi) separati da una linea.
+   Gerarchia: titolo 22 · dato 18/16 · dettaglio 14. Tutte le misure sono
+   variabili di styles/tokens.css. */
+.np-lato {
+  align-self: stretch;
+  padding: var(--np-pad) 24px;
+  background: #e1e7ee;
+  border-left: 1px solid var(--bordo-campo);
+}
+
 .np-riepilogo {
   position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px;
-  border: 1px solid #e3e8ee;
-  border-radius: 12px;
-  background: #fff;
+  top: var(--np-pad);
+  border: 1px solid var(--bordo-campo);
+  border-radius: var(--r-riquadro);
+  background: var(--sfondo);
+  overflow: hidden;
 }
 
-.np-conto, .np-azioni { display: flex; flex-direction: column; gap: 16px; }
-.np-azioni { gap: 8px; }
+.pz .np-riepilogo-titolo { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-4); background: var(--fascia); color: var(--fascia-testo); font-size: var(--t-titolo); line-height: 1.2; font-weight: 700; }
+.np-dentro { display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-4); }
+.np-dentro > .np-conferma, .np-dentro > .np-chiedi { margin-top: 0; }
+.np-gruppo { display: flex; flex-direction: column; gap: var(--sp-2); }
+.np-gruppo + .np-gruppo, .np-gruppo + .np-conto { padding-top: var(--sp-4); border-top: 1px solid var(--linea); }
 
-.pz .np-riepilogo-titolo { margin: 0; font-size: 18px; font-weight: 700; color: #1e2a36; }
+/* Ritiro e riconsegna affiancati: tipo (14, colore proprio), data (18), ora (14) */
+.np-quando { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1) var(--sp-4); }
+.np-quando-blocco { display: flex; flex-direction: column; gap: 0; font-size: var(--t-nota); line-height: 1.3; color: var(--testo-2); }
+.np-quando-blocco b { font-size: var(--t-dato); line-height: 1.3; color: var(--testo); }
+.np-quando-tipo { display: inline-flex; align-items: center; gap: var(--sp-1); font-weight: 600; }
+.np-quando-blocco b.np-vuoto { font-size: var(--t-base); font-weight: 400; color: var(--testo-2); }
+.np-quando--ritiro .np-quando-tipo { color: var(--ritiro); }
+.np-quando--rientro .np-quando-tipo { color: var(--riconsegna); }
 
-.np-dati { display: flex; flex-direction: column; gap: 12px; margin: 0; }
-.np-dati div { display: flex; flex-direction: column; gap: 4px; }
-.np-dati dt { font-size: 14px; color: #455364; }
-.np-dati dd { margin: 0; font-size: 16px; font-weight: 600; }
+/* Auto e cliente: etichetta 14 in una colonna fissa, valore 16 in grassetto */
+.np-voce { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 28px; }
+.np-voce > span:first-child { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; }
+.np-voce small { flex: none; width: 56px; font-size: var(--t-nota); color: var(--testo-2); }
+.np-voce b { font-size: var(--t-base); line-height: 1.3; }
+.np-targa { flex: none; padding: 0 var(--sp-2); border: 1px solid var(--bordo-campo); border-radius: var(--sp-1); font-size: var(--t-nota); font-weight: 700; }
 .np-capitalizza { text-transform: capitalize; }
-.np-vuoto { color: #455364; font-weight: 400; text-transform: none; }
+.np-vuoto { color: var(--testo-2); }
 
-.np-prezzi {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid #e3e8ee;
-}
+/* Il conto: nome della voce a sinistra (16), dettaglio sotto (14), cifra a destra (16 grassetto).
+   Righe tratteggiate, totale sotto la linea piena. La cauzione sta fuori: non si somma. */
+.np-conto { display: flex; flex-direction: column; gap: var(--sp-2); }
+.np-righe { margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.np-righe li { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px dashed #c5ced8; }
+.np-righe li:first-child { padding-top: 0; }
+.np-righe li > span:first-child { display: flex; flex-direction: column; gap: 0; min-width: 0; font-size: var(--t-base); line-height: 1.3; color: var(--testo); }
+.np-righe small { font-size: var(--t-nota); line-height: 1.3; color: var(--testo-2); }
+.np-cifra { flex: none; font-size: var(--t-base); line-height: 1.3; font-weight: 700; text-align: right; }
+.np-righe li.np-riga--manca { align-items: center; padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-campo); background: var(--attenzione-sfondo); }
+.np-righe li.np-riga--manca > span:first-child, .np-righe li.np-riga--manca small { color: var(--attenzione); }
+.pz .np-riga--manca .np-link { color: var(--attenzione); text-decoration: underline; }
+.np-conto-azioni { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--sp-2); }
+.pz .np-conto-azioni .np-link { display: inline-flex; align-items: center; gap: var(--sp-1); margin: 0; padding: var(--sp-1) 0; }
 
-.np-riga-prezzo { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; }
+.np-da-controllare { align-self: flex-start; margin-top: var(--sp-1); padding: 0 var(--sp-2); border-radius: var(--r-campo); background: var(--attenzione-sfondo); color: var(--attenzione); font-size: var(--t-nota); font-weight: 600; }
+
+.np-da-scrivere { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-campo); background: var(--attenzione-sfondo); color: var(--attenzione); font-size: var(--t-nota); }
+.np-da-scrivere svg { flex: none; }
+.np-da-scrivere > span { flex: 1; }
+.pz .np-da-scrivere .np-link { margin-left: auto; color: var(--attenzione); text-decoration: underline; }
 
 .np-totale {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding-top: 8px;
-  border-top: 1px solid #e3e8ee;
-  font-size: 28px;
+  padding-top: var(--sp-2);
+  border-top: 2px solid var(--testo);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--t-chiave);
+  line-height: 1.2;
   font-weight: 700;
 }
 
+/* Cauzione: fuori dal totale, riquadro dal bordo scuro (DESIGN.md) */
+.pz .np-riepilogo .px-cauzione { display: flex; flex-direction: column; gap: var(--sp-1); margin: 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--testo); border-radius: var(--r-campo); background: var(--sfondo); color: var(--testo-2); font-size: var(--t-nota); }
+.np-riepilogo .px-cauzione-riga { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-base); color: var(--testo); }
+.np-riepilogo .px-cauzione-riga > b:first-of-type { flex: 1; font-weight: 600; }
+.np-riepilogo .px-cifra { font-size: var(--t-dato); font-weight: 700; }
+
 .pz .np-conferma {
-  min-height: 56px;
+  min-height: 48px;
   margin: 0;
   border: none;
   border-radius: 8px;
@@ -458,7 +496,7 @@
 .pz .np-conferma:focus-visible { outline: 3px solid #5fb0f0; outline-offset: 2px; }
 
 .pz .np-solo {
-  min-height: 48px;
+  min-height: 44px;
   margin: 0;
   border: 2px solid #176b40;
   border-radius: 8px;
@@ -473,59 +511,13 @@
 .pz .np-solo:disabled { opacity: 0.6; cursor: wait; }
 .pz .np-solo:focus-visible { outline: 3px solid #5fb0f0; outline-offset: 2px; }
 
-.np-oggi {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid #c9dff1;
-  border-radius: 8px;
-  background: #eaf4fc;
-  color: #12314f;
-  font-size: 14px;
-  line-height: 1.45;
-}
-.np-oggi svg { flex: none; margin-top: 1px; }
-
 .np-manca { margin: 0; font-size: 14px; font-weight: 700; color: #a93226; text-align: center; }
-.np-dopo { margin: 0; font-size: 14px; color: #455364; text-align: center; }
-
-.pz .np-annulla {
-  min-height: 44px;
-  margin: 0;
-  border: 1px solid #8794a2;
-  border-radius: 8px;
-  background: #fff;
-  color: #455364;
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pz .np-annulla:hover { background: #f5f6f8; }
-
-/* Schermo basso: i dati del riepilogo scorrono da soli, i pulsanti restano
-   fermi in fondo. 155px = testata (anche su due righe) piu' i margini. */
-@media (min-width: 901px) {
-  .np-riepilogo { max-height: calc(92vh - 155px); overflow-y: auto; }
-  .np-conto { flex: 1 1 auto; min-height: 96px; overflow-y: auto; }
-  .np-azioni { flex-shrink: 0; }
-}
-
-/* Molto basso: «Solo prenota» e «Annulla» affiancati. */
-@media (min-width: 901px) and (max-height: 850px) {
-  .np-azioni { display: grid; grid-template-columns: 1fr 1fr; }
-  .np-azioni > * { grid-column: 1 / -1; }
-  .np-azioni:has(.np-solo) > .np-solo,
-  .np-azioni:has(.np-solo) > .np-annulla { grid-column: auto; }
-  .np-azioni > .np-chiedi, .np-azioni > .np-dopo, .np-azioni > .np-manca { order: 1; }
-}
 
 /* Finestra stretta: una colonna, riepilogo in fondo */
 @media (max-width: 900px) {
-  .np-corpo { grid-template-columns: 1fr; padding: 16px; }
+  .np-corpo { grid-template-columns: 1fr; --np-pad: 16px; gap: 0; }
+  .np-colonna, .np-lato { padding: var(--np-pad); }
+  .np-lato { background: none; border-left: 0; padding-top: 0; }
   .np-riepilogo { position: static; }
   .np-griglia { grid-template-columns: 1fr; }
   .np-date .np-campo { width: 100%; }
@@ -551,7 +543,7 @@
 .np-passo--attenzione { color: #7a5000; }
 .np-passo--attenzione .np-passo-numero { background: #7a5000; color: #fff; }
 .np-passo-nota { font-weight: 600; }
-#np-sezione-1, #np-sezione-2, #np-sezione-3, #np-sezione-4 { scroll-margin-top: 8px; }
+#np-sezione-1, #np-sezione-2, #np-sezione-3, #np-sezione-4, #np-sezione-km { scroll-margin-top: 8px; }
 
 /* Pillola: finche' la sezione 4 e' fuori vista e non e' stata guardata */
 .pz .np-pillola {
@@ -566,20 +558,6 @@
 .pz .np-pillola:focus-visible { outline: 3px solid #5fb0f0; outline-offset: 2px; }
 
 /* Riquadro «Protezione ed extra» nel Riepilogo */
-.np-scelte { padding: 12px 12px; border: 1px solid #f0c75e; border-radius: 8px; background: #fff4db; }
-.np-scelte--ok { border-color: #bfe3cd; background: #e7f5ec; }
-.np-scelte-titolo {
-  display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  margin: 0 0 4px; font-size: 14px; font-weight: 600; color: #7a5000;
-}
-.np-scelte--ok .np-scelte-titolo { color: #176b40; }
-.np-scelte-titolo > span:first-child { display: inline-flex; align-items: center; gap: 4px; }
-.np-scelte-riga { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 0; font-size: 16px; }
-.np-scelte-riga + .np-scelte-riga { border-top: 1px dashed #f0c75e; }
-.np-scelte--ok .np-scelte-riga + .np-scelte-riga { border-top-color: #cfe8da; }
-.np-scelte-riga b { display: block; font-weight: 600; }
-.np-scelte-riga em { display: block; font-style: normal; font-size: 14px; color: #455364; }
-
 /* Avviso prima di confermare senza aver guardato la sezione 4 */
 .np-chiedi { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #f0c75e; border-radius: 8px; background: #fff4db; font-size: 14px; line-height: 1.45; }
 .np-chiedi-pulsanti { display: flex; gap: 8px; margin-top: 8px; }
@@ -592,12 +570,20 @@
 /* Patente del conducente (neopatentati) */
 .np-patente { display: flex; flex-direction: column; gap: 8px; max-width: 460px; margin-bottom: 16px; }
 
-/* Modo «km dichiarati»: il cliente scrive quanti km pensa di fare in tutto. */
-.np-km-dich { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin-top: 12px; }
+/* Modo «km dichiarati»: il cliente scrive quanti km pensa di fare in tutto.
+   Campo grande come gli altri, con l'etichetta sopra. */
+.np-km-dich { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .np-km-dich-lab { font-size: 16px; font-weight: 600; color: #1e2a36; }
-.np-km-dich-campo { display: inline-flex; align-items: center; gap: 8px; }
-.np-km-dich-campo input { width: 150px; height: 44px; padding: 0 12px; border: 1px solid #8794a2; border-radius: 8px; font: inherit; font-size: 16px; }
+.np-km-dich-campo { display: inline-flex; align-items: center; gap: 12px; }
+.pz .np-km-dich-campo input { width: 240px; min-height: 48px; box-sizing: border-box; padding: 0 16px; border: 1px solid #8794a2; border-radius: 8px; font: inherit; font-size: 16px; }
+.pz .np-km-dich-campo input:focus { outline: none; border-color: #1a6fb0; box-shadow: 0 0 0 3px rgba(26, 111, 176, 0.2); }
 .np-km-dich-campo input:disabled { background: #f5f6f8; color: #455364; }
-.np-km-dich-campo span { font-size: 14px; color: #455364; }
+.np-km-dich-campo span { font-size: 16px; color: #455364; }
 .np-km-dich-ill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 600; cursor: pointer; }
 .np-km-dich-ill input { width: 20px; height: 20px; accent-color: #1a6fb0; }
+.np-sezione--errore .np-km-dich-campo input { border-color: #a93226; }
+
+.np-chiedi { scroll-margin-bottom: 40px; }
+
+/* Schermi bassi: meno aria sopra e sotto, i pulsanti restano in vista. */
+@media (max-height: 800px) { .np-corpo { --np-pad: 12px; } }

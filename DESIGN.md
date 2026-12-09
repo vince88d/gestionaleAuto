@@ -4,6 +4,12 @@ Stato: **approvate il 07/12/2026**. Si applicano alle schermate nuove o rifatte,
 a partire dalla finestra «Dettagli» di una richiesta. Le schermate vecchie si allineano quando
 le rimaneggiamo, non tutte insieme.
 
+## 0. Dove stanno i numeri
+
+Colori, misure del testo, spazi e angoli di questo file sono variabili CSS in `src/styles/tokens.css`
+(`--testo`, `--t-base`, `--sp-4`, `--r-campo`…). Le schermate nuove o rifatte usano quelle, non numeri scritti a mano:
+se una misura cambia, si cambia lì.
+
 ## 1. Colori
 
 | Nome | Valore | Si usa per |
@@ -68,6 +74,7 @@ Carattere di sistema. Solo cinque misure, **mai sotto 14 px**.
   decise (scelte del cliente, aggiunte in automatico).
 - Nei conti, ciò che è compreso si scrive «0 €» con la spiegazione sotto, non «Inclusa».
 - Un prezzo che va deciso a mano si scrive «Da decidere», e il totale dice cosa manca («Totale senza i km»).
+- **Riepilogo a destra** (Nuova prenotazione): colonna a tutta altezza con fondo e linea a sinistra, dentro un solo riquadro. Tre gruppi separati da una linea sottile: quando (tipo 14, data 18, ora 14), chi e cosa (etichetta 14, valore 16 in grassetto), il conto. Ogni voce del conto: nome 16, dettaglio 14 grigio sotto, cifra 16 in grassetto a destra; gli avvisi («da controllare») stanno sotto il dettaglio. Valori ancora vuoti: 16 normale grigio, non in grassetto.
 - Gli importi fuori dal totale (cauzione, franchigie) stanno in un riquadro dal bordo scuro, con icona,
   scritta a 16 px e importo a 18 px in grassetto: mai in grigio piccolo.
 

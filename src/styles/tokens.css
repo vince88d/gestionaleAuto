@@ -1,0 +1,39 @@
+/* Design system del gestionale: i valori di DESIGN.md, scritti una volta sola.
+   Le schermate nuove o rifatte usano queste variabili invece dei numeri. */
+:root {
+  /* Colori */
+  --testo: #1e2a36;
+  --testo-2: #455364;
+  --sfondo: #fff;
+  --sfondo-2: #f5f6f8;
+  --linea: #e3e8ee;
+  --bordo-campo: #8794a2;
+  --primario: #1a6fb0;
+  --ok: #176b40;
+  --attenzione: #7a5000;
+  --attenzione-sfondo: #fff4db;
+  --errore: #a93226;
+  --fascia: #dbe7f3;
+  --fascia-testo: #12314f;
+  --ritiro: #6b3fa0;
+  --riconsegna: #b4530a;
+
+  /* Testo: solo cinque misure */
+  --t-chiave: 28px;    /* il totale, i valori chiave */
+  --t-titolo: 22px;    /* titolo di sezione */
+  --t-dato: 18px;      /* Ritiro / Riconsegna, importi in evidenza */
+  --t-base: 16px;      /* testo, valori, pulsanti */
+  --t-nota: 14px;      /* etichette e spiegazioni */
+
+  /* Spazi: dentro un gruppo 4-8, tra gruppi 16, tra sezioni 24 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* Angoli */
+  --r-campo: 8px;
+  --r-riquadro: 12px;
+}
