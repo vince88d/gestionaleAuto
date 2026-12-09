@@ -124,7 +124,7 @@
 .px-elenco { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 16px; }
 
 /* Riepilogo */
-.pz .px-cauzione { margin: 0; font-size: 14px; color: #455364; }
+.pz .px-cauzione { margin: 0; padding: 4px 8px; border-radius: 8px; background: #f5f6f8; font-size: 14px; color: #455364; }
 
 .px-cifra { white-space: nowrap; }
 .px-cauzione-riga { display: flex; justify-content: space-between; gap: 8px; color: #1e2a36; font-size: 16px; }

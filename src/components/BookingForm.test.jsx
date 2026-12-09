@@ -100,7 +100,7 @@ test('ora di uscita e rientro: proposta alle 9:00, avvisi fuori orario e giorno 
   const riepilogo = screen.getByRole('complementary', { name: 'Riepilogo' });
   expect(riepilogo).toHaveTextContent(/Ritiromar 10 marore 9:00/);
   expect(riepilogo).toHaveTextContent(/Riconsegnaven 13 marore 20:00/);
-  expect(riepilogo).toHaveTextContent('4 giorni di noleggio');
+  expect(riepilogo).toHaveTextContent('4 giorni');
 
   // Il pulsante riporta il rientro all'ora dell'uscita.
   fireEvent.click(screen.getByRole('button', { name: 'Rientro alle 9:00' }));
@@ -332,8 +332,8 @@ describe('protezione ed extra: non dimenticarli', () => {
 
   test('finche\' non e\' guardata, il Riepilogo dice «da controllare» e compare la pillola', () => {
     apri();
-    const riquadro = screen.getByText('da controllare', { selector: '.np-scelte-titolo span' }).closest('.np-scelte');
-    expect(riquadro).toHaveTextContent('Aggiungi extra');
+    expect(screen.getByText('da controllare', { selector: '.np-da-controllare' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aggiungi extra' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Passo 4: protezione ed extra/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Protezione ed extra · da controllare/ })).toBeInTheDocument();
   });
@@ -342,7 +342,7 @@ describe('protezione ed extra: non dimenticarli', () => {
     apri();
     vistaSezione4(300);
     expect(screen.queryByRole('button', { name: /Passo 4: protezione ed extra/ })).toBeNull();
-    expect(screen.getByText('scelti', { selector: '.np-scelte-titolo span' })).toBeInTheDocument();
+    expect(screen.queryByText('da controllare', { selector: '.np-da-controllare' })).toBeNull();
   });
 
   test('«Cambia» e la pillola portano alla sezione 4', () => {
@@ -395,7 +395,7 @@ describe('protezione ed extra: non dimenticarli', () => {
   test('senza nulla da scegliere (categoria senza protezione e senza extra) non c\'e\' riquadro ne\' avviso', () => {
     const onSubmit = jest.fn();
     render(<BookingForm onSubmit={onSubmit} initialValues={scelta} availableVehicles={veicoli} veicoli={veicoli} clienti={clienti} prenotazioni={[]} protezioni={{}} catalogo={[]} />);
-    expect(screen.queryByText('Protezione ed extra', { selector: '.np-scelte-titolo span' })).toBeNull();
+    expect(screen.queryByText('da controllare', { selector: '.np-da-controllare' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Conferma prenotazione' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
@@ -456,6 +456,18 @@ describe('prenota e consegna ora (cliente in ufficio)', () => {
     expect(campo).toHaveFocus();
     delete window.HTMLElement.prototype.scrollIntoView;
     jest.useRealTimers();
+  });
+
+  test('km non ancora scritti: lo scontrino tiene protezione ed extra, e le righe fanno il totale', () => {
+    const { normalizzaFormule } = jest.requireActual('../utils/chilometri');
+    render(<BookingForm onSubmit={jest.fn()} initialValues={{ dataInizio: giornoLocale() }} availableVehicles={veicoli} veicoli={veicoli} clienti={clienti} prenotazioni={[]} formuleKm={normalizzaFormule({ modo: 'dichiarati' })} catalogo={[{ id: 's', nome: 'Seggiolino', descrizione: '', modo: 'giorno', prezzo: 8, massimo: 24, maxPerNoleggio: 2, pezzi: 3, sulSito: true }]} />);
+    compila();
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi Seggiolino' }));
+    const riepilogo = screen.getByRole('complementary', { name: 'Riepilogo' });
+    const cifre = [...riepilogo.querySelectorAll('.np-cifra')].map((e) => Number(e.textContent.replace(/[^0-9,]/g, '').replace(',', '.')));
+    expect(cifre).toEqual([245, 24]);
+    expect(riepilogo.querySelector('.np-totale')).toHaveTextContent('269,00');
+    expect(riepilogo).toHaveTextContent('Chilometriancora da scrivere');
   });
 
   test('modifica di una prenotazione salvata: resta «Salva modifiche»', () => {
