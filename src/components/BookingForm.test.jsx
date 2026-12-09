@@ -435,6 +435,29 @@ describe('prenota e consegna ora (cliente in ufficio)', () => {
     expect(onSubmit.mock.calls[1][0]).toMatchObject({ targa: 'ABC004', cliente: 'Luca Neri' });
   });
 
+  test.each(['Prenota e consegna ora', 'Solo prenota'])('km non scritti, «%s»: non salva, lo dice e porta al campo', (pulsante) => {
+    jest.useFakeTimers();
+    const scorri = jest.fn();
+    window.HTMLElement.prototype.scrollIntoView = scorri;
+    const onSubmit = jest.fn();
+    const { normalizzaFormule } = jest.requireActual('../utils/chilometri');
+    render(<BookingForm onSubmit={onSubmit} initialValues={{ dataInizio: giornoLocale() }} availableVehicles={veicoli} veicoli={veicoli} clienti={clienti} prenotazioni={[]} formuleKm={normalizzaFormule({ modo: 'dichiarati' })} />);
+    compila();
+    act(() => { jest.runOnlyPendingTimers(); });
+    scorri.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: pulsante }));
+    act(() => { jest.runOnlyPendingTimers(); });
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Manca ancora: chilometri.')).toBeInTheDocument();
+    const campo = screen.getByLabelText('Km dichiarati dal cliente');
+    expect(campo.closest('section')).toHaveTextContent('Scrivi quanti km farà in tutto il cliente');
+    expect(scorri).toHaveBeenCalled();
+    expect(campo).toHaveFocus();
+    delete window.HTMLElement.prototype.scrollIntoView;
+    jest.useRealTimers();
+  });
+
   test('modifica di una prenotazione salvata: resta «Salva modifiche»', () => {
     apri({ id: 'p1', dataInizio: giornoLocale(), dataFine: giornoLocale(), targa: 'ABC004', veicolo: 'Panda', cliente: 'Luca Neri', telefono: '333 2222222' });
     expect(screen.queryByRole('button', { name: 'Prenota e consegna ora' })).toBeNull();

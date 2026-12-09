@@ -439,7 +439,8 @@ function BookingForm({
     consegnaSubitoRef.current = consegnaSubito;
     setTentato(true);
     if (Object.keys(errori).length > 0 || preventivo?.errore) {
-      scorriAlPrimoErrore(e.currentTarget);
+      // Dal pulsante «Prenota e consegna ora» currentTarget e' il pulsante: si cerca in tutto il modulo.
+      scorriAlPrimoErrore(e.currentTarget.form || e.currentTarget);
       return;
     }
     // Mai guardata la sezione 4: un avviso breve, senza bloccare (una sola volta).
@@ -534,7 +535,10 @@ function BookingForm({
     );
   };
 
-  const erroriElenco = Object.keys(errori).map((k) => NOMI_ERRORI[k] || k);
+  // I km mancanti li segnala il calcolo del prezzo: vanno detti come il resto.
+  const mancanoKm = conKm && /\bkm\b/i.test(preventivo?.errore || '');
+  const erroriElenco = Object.keys(errori).map((k) => NOMI_ERRORI[k] || k).concat(mancanoKm ? ['chilometri'] : []);
+  const tutteLeDomande = passi.quando && passi.auto && passi.chi;
   // Cliente in ufficio: ritiro oggi, prenotazione nuova, auto gia' scelta (non una categoria).
   const consegnaSubitoPossibile = !bookingId && !sito && Boolean(veicoloScelto) && dati.dataInizio === oggi;
 
@@ -557,6 +561,17 @@ function BookingForm({
               {haScelte4 && !guardato4 && passi.quando && passi.auto && passi.chi && <span className="np-passo-nota"> · da controllare</span>}
             </button>
           </li>
+          {conKm && (
+            <>
+              <li className="np-passi-linea" aria-hidden="true" />
+              <li className={`np-passo ${kmScelti && tutteLeDomande ? 'np-passo--fatto' : tutteLeDomande ? 'np-passo--attivo' : ''}`}>
+                <button type="button" className="np-passo-vai" onClick={() => vaiA('km')}>
+                  <span className="np-passo-numero" aria-hidden="true">{kmScelti && tutteLeDomande ? <Check size={16} strokeWidth={3} /> : 5}</span>
+                  Chilometri
+                </button>
+              </li>
+            </>
+          )}
         </ol>
       </header>
 
@@ -899,59 +914,60 @@ function BookingForm({
               salvata={initialValues}
               attiva={passi.quando && passi.auto && passi.chi}
             />
-            {conKm && (
-              <section id="np-sezione-km" className="np-sezione np-km" aria-labelledby="np-km-titolo">
-                <h3 className="np-sezione-titolo" id="np-km-titolo">Chilometri</h3>
-                {formuleKm.modo === 'dichiarati' ? (
-                  <>
-                    <p className="np-aiuto">
-                      Il cliente dichiara quanti km pensa di fare in tutto: il preventivo si fa su quelli.
-                      {euroKmInPiu > 0 && ` I km oltre i dichiarati si pagano ${euro(euroKmInPiu)} al km al rientro.`}
-                    </p>
-                    <div className="np-km-dich">
-                      <label htmlFor="np-km-dich" className="np-km-dich-lab">Km dichiarati dal cliente</label>
-                      <span className="np-km-dich-campo">
-                        <input id="np-km-dich" type="text" inputMode="numeric" placeholder="Es. 1500" value={scelte.kmDichiarati}
-                          disabled={scelte.sceltaKm === 'illimitati'}
-                          onChange={(e) => setScelte((x) => ({ ...x, sceltaKm: 'dichiarati', kmDichiarati: e.target.value }))} />
-                        <span aria-hidden="true">km in tutto</span>
-                      </span>
-                      {formuleKm.dichiaratiIllimitati && (
-                        <label className="np-km-dich-ill">
-                          <input type="checkbox" checked={scelte.sceltaKm === 'illimitati'}
-                            onChange={(e) => setScelte((x) => ({ ...x, sceltaKm: e.target.checked ? 'illimitati' : 'dichiarati' }))} />
-                          Km illimitati
-                        </label>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p className="np-aiuto">
-                      Quanti km può fare il cliente{giorni > 0 ? ` in ${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}` : ''}.
-                      {euroKmInPiu > 0 && ` Oltre quelli inclusi si pagano ${euro(euroKmInPiu)} al km al rientro.`}
-                    </p>
-                    <div className="px-protezioni px-protezioni--km" role="radiogroup" aria-label="Formula dei chilometri">
-                      {formuleKm.formule.map((f) => {
-                        const scelta = (kmScelti?.formulaId ?? formuleKm.formule[0]?.id) === f.id;
-                        const g = Math.max(1, giorni || 1);
-                        return (
-                          <label key={f.id} className={`px-scheda ${scelta ? 'px-scheda--scelta' : ''}`}>
-                            <input type="radio" name="np-km" checked={scelta} onChange={() => setScelte((x) => ({ ...x, sceltaKm: f.id }))} />
-                            <span className="px-nome">{nomeFormula(f)}</span>
-                            <span className="px-prezzo">
-                              {f.km === null ? 'Nessun limite' : `${(f.km * g).toLocaleString('it-IT')} km inclusi`}
-                              <span> · {f.supplemento > 0 ? `+${euro(f.supplemento)} al giorno${giorni > 0 ? ` · +${euro(f.supplemento * g)}` : ''}` : 'Incluso'}</span>
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
-              </section>
-            )}
           </div>
+          {conKm && (
+            <section id="np-sezione-km" className={`np-sezione np-km ${mancanoKm && tutteLeDomande ? 'np-sezione--attiva' : ''} ${tentato && mancanoKm ? 'np-sezione--errore' : ''}`} aria-labelledby="np-km-titolo">
+              <h3 className="np-sezione-titolo" id="np-km-titolo"><span className="np-numero">5.</span> Chilometri</h3>
+              {formuleKm.modo === 'dichiarati' ? (
+                <>
+                  <p className="np-aiuto">
+                    Il cliente dichiara quanti km pensa di fare in tutto: il preventivo si fa su quelli.
+                    {euroKmInPiu > 0 && ` I km oltre i dichiarati si pagano ${euro(euroKmInPiu)} al km al rientro.`}
+                  </p>
+                  <div className="np-km-dich">
+                    <label htmlFor="np-km-dich" className="np-km-dich-lab">Km dichiarati dal cliente</label>
+                    <span className="np-km-dich-campo">
+                      <input id="np-km-dich" type="text" inputMode="numeric" placeholder="Es. 1500" value={scelte.kmDichiarati}
+                        disabled={scelte.sceltaKm === 'illimitati'}
+                        onChange={(e) => setScelte((x) => ({ ...x, sceltaKm: 'dichiarati', kmDichiarati: e.target.value }))} />
+                      <span aria-hidden="true">km in tutto</span>
+                    </span>
+                    {formuleKm.dichiaratiIllimitati && (
+                      <label className="np-km-dich-ill">
+                        <input type="checkbox" checked={scelte.sceltaKm === 'illimitati'}
+                          onChange={(e) => setScelte((x) => ({ ...x, sceltaKm: e.target.checked ? 'illimitati' : 'dichiarati' }))} />
+                        Km illimitati
+                      </label>
+                    )}
+                  </div>
+                  {tentato && mancanoKm && <span className="np-errore" role="alert">{preventivo.errore}</span>}
+                </>
+              ) : (
+                <>
+                  <p className="np-aiuto">
+                    Quanti km può fare il cliente{giorni > 0 ? ` in ${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}` : ''}.
+                    {euroKmInPiu > 0 && ` Oltre quelli inclusi si pagano ${euro(euroKmInPiu)} al km al rientro.`}
+                  </p>
+                  <div className="px-protezioni px-protezioni--km" role="radiogroup" aria-label="Formula dei chilometri">
+                    {formuleKm.formule.map((f) => {
+                      const scelta = (kmScelti?.formulaId ?? formuleKm.formule[0]?.id) === f.id;
+                      const g = Math.max(1, giorni || 1);
+                      return (
+                        <label key={f.id} className={`px-scheda ${scelta ? 'px-scheda--scelta' : ''}`}>
+                          <input type="radio" name="np-km" checked={scelta} onChange={() => setScelte((x) => ({ ...x, sceltaKm: f.id }))} />
+                          <span className="px-nome">{nomeFormula(f)}</span>
+                          <span className="px-prezzo">
+                            {f.km === null ? 'Nessun limite' : `${(f.km * g).toLocaleString('it-IT')} km inclusi`}
+                            <span> · {f.supplemento > 0 ? `+${euro(f.supplemento)} al giorno${giorni > 0 ? ` · +${euro(f.supplemento * g)}` : ''}` : 'Incluso'}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
           {haScelte4 && passi.quando && passi.auto && passi.chi && !guardato4 && !in4 && (
             <button type="button" className="np-pillola" onClick={() => vaiA(4)}>
               <ArrowDown size={16} strokeWidth={2.5} aria-hidden="true" /> Passo 4: protezione ed extra <small>da controllare</small>

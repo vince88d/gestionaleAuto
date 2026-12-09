@@ -61,7 +61,7 @@
 .np-passo--attivo .np-passo-numero { background: #1a6fb0; color: #fff; }
 .np-passo--fatto { color: #176b40; }
 .np-passo--fatto .np-passo-numero { background: #176b40; color: #fff; }
-.np-passi-linea { width: 24px; height: 2px; background: #e3e8ee; }
+.np-passi-linea { width: 16px; height: 2px; background: #e3e8ee; }
 
 .np-nascosto {
   position: absolute;
@@ -552,14 +552,17 @@
 /* Patente del conducente (neopatentati) */
 .np-patente { display: flex; flex-direction: column; gap: 8px; max-width: 460px; margin-bottom: 16px; }
 
-/* Modo «km dichiarati»: il cliente scrive quanti km pensa di fare in tutto. */
-.np-km-dich { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin-top: 12px; }
+/* Modo «km dichiarati»: il cliente scrive quanti km pensa di fare in tutto.
+   Campo grande come gli altri, con l'etichetta sopra. */
+.np-km-dich { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .np-km-dich-lab { font-size: 16px; font-weight: 600; color: #1e2a36; }
-.np-km-dich-campo { display: inline-flex; align-items: center; gap: 8px; }
-.np-km-dich-campo input { width: 150px; height: 44px; padding: 0 12px; border: 1px solid #8794a2; border-radius: 8px; font: inherit; font-size: 16px; }
+.np-km-dich-campo { display: inline-flex; align-items: center; gap: 12px; }
+.pz .np-km-dich-campo input { width: 240px; min-height: 48px; box-sizing: border-box; padding: 0 16px; border: 1px solid #8794a2; border-radius: 8px; font: inherit; font-size: 16px; }
+.pz .np-km-dich-campo input:focus { outline: none; border-color: #1a6fb0; box-shadow: 0 0 0 3px rgba(26, 111, 176, 0.2); }
 .np-km-dich-campo input:disabled { background: #f5f6f8; color: #455364; }
-.np-km-dich-campo span { font-size: 14px; color: #455364; }
+.np-km-dich-campo span { font-size: 16px; color: #455364; }
 .np-km-dich-ill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 600; cursor: pointer; }
 .np-km-dich-ill input { width: 20px; height: 20px; accent-color: #1a6fb0; }
+.np-sezione--errore .np-km-dich-campo input { border-color: #a93226; }
 
 .np-chiedi { scroll-margin-bottom: 40px; }
