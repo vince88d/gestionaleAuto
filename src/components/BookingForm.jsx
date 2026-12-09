@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import DatePicker from 'react-datepicker';
 import { it } from 'date-fns/locale';
 import 'react-datepicker/dist/react-datepicker.css';
-import { Check, Search, UserPlus, Phone, Mail, ShieldCheck, FileWarning, ArrowDown, AlertTriangle, KeyRound, CalendarCheck, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { Check, Search, UserPlus, Phone, Mail, ShieldCheck, FileWarning, ArrowDown, AlertTriangle, KeyRound, CalendarCheck, ArrowUpRight, ArrowDownLeft, Plus } from 'lucide-react';
 import ClienteFormModal from './ClienteFormModal';
 import SceltaVeicolo from './SceltaVeicolo';
 import { scorriAlPrimoErrore } from '../utils/scorriAlPrimoErrore';
@@ -511,6 +511,11 @@ function BookingForm({
   useEffect(() => {
     if (chiediConferma) chiediRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
   }, [chiediConferma]);
+  // Seggiolino, catene…: dritti all'elenco degli extra nella sezione 4.
+  const vaiAgliExtra = () => {
+    (corpoRef.current?.querySelector('.px-extra') || corpoRef.current?.querySelector('#np-sezione-4'))
+      ?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  };
   const vaiA = (numero) => {
     corpoRef.current?.querySelector(`#np-sezione-${numero}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
@@ -1069,9 +1074,14 @@ function BookingForm({
                     <span>{guardato4 ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : <AlertTriangle size={16} aria-hidden="true" />} Protezione ed extra</span>
                     <span>{guardato4 ? 'scelti' : 'da controllare'}</span>
                   </p>
-                  <span className="np-scelte-riga">{sceltoTesto.protezione} · extra: {sceltoTesto.extra}</span>
                 </div>
-                <button type="button" className="np-link" onClick={() => vaiA(4)}>Cambia</button>
+                {elencoExtra.length > 0 ? (
+                  <button type="button" className="np-extra-vai" onClick={vaiAgliExtra}>
+                    <Plus size={16} aria-hidden="true" /> {sceltoTesto.extra === 'nessuno' ? 'Aggiungi extra' : 'Cambia extra'}
+                  </button>
+                ) : (
+                  <button type="button" className="np-link" onClick={() => vaiA(4)}>Cambia</button>
+                )}
               </div>
             )}
 

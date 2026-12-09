@@ -333,8 +333,7 @@ describe('protezione ed extra: non dimenticarli', () => {
   test('finche\' non e\' guardata, il Riepilogo dice «da controllare» e compare la pillola', () => {
     apri();
     const riquadro = screen.getByText('da controllare', { selector: '.np-scelte-titolo span' }).closest('.np-scelte');
-    expect(riquadro).toHaveTextContent('Base · inclusa');
-    expect(riquadro).toHaveTextContent('nessuno');
+    expect(riquadro).toHaveTextContent('Aggiungi extra');
     expect(screen.getByRole('button', { name: /Passo 4: protezione ed extra/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Protezione ed extra · da controllare/ })).toBeInTheDocument();
   });
@@ -348,7 +347,7 @@ describe('protezione ed extra: non dimenticarli', () => {
 
   test('«Cambia» e la pillola portano alla sezione 4', () => {
     apri();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cambia' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi extra' }));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /Passo 4: protezione ed extra/ }));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(2);
