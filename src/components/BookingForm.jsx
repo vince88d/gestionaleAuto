@@ -507,7 +507,8 @@ function BookingForm({
     const corpo = corpoRef.current;
     if (!el || !corpo || typeof ResizeObserver === 'undefined') return undefined;
     const osserva = new ResizeObserver(() => {
-      el.style.top = `${Math.min(0, corpo.clientHeight - 48 - el.offsetHeight)}px`;
+      const pad = parseFloat(getComputedStyle(el.parentElement).paddingTop) || 0;
+      el.style.top = `${Math.min(pad, corpo.clientHeight - 48 - el.offsetHeight)}px`;
     });
     osserva.observe(el);
     osserva.observe(corpo);
@@ -982,22 +983,27 @@ function BookingForm({
         </div>
 
         {/* Riepilogo sempre visibile */}
+        <div className="np-lato">
         <aside className="np-riepilogo" aria-label="Riepilogo" ref={riepilogoRef}>
           <h3 className="np-riepilogo-titolo"><CalendarCheck size={22} aria-hidden="true" /> La prenotazione</h3>
           <div className="np-dentro">
+            <div className="np-gruppo">
             <div className="np-quando">
               <div className="np-quando-blocco np-quando--ritiro">
                 <span className="np-quando-tipo"><ArrowUpRight size={16} aria-hidden="true" /> Ritiro</span>
-                <b>{dati.dataInizio ? dataCorta(dati.dataInizio) : 'da scegliere'}</b>
+                <b className={dati.dataInizio ? '' : 'np-vuoto'}>{dati.dataInizio ? dataCorta(dati.dataInizio) : 'da scegliere'}</b>
                 {dati.dataInizio && dati.oraInizio && <span>ore {oraBreve(dati.oraInizio)}</span>}
               </div>
               <div className="np-quando-blocco np-quando--rientro">
                 <span className="np-quando-tipo"><ArrowDownLeft size={16} aria-hidden="true" /> Riconsegna</span>
-                <b>{dati.dataFine ? dataCorta(dati.dataFine) : 'da scegliere'}</b>
+                <b className={dati.dataFine ? '' : 'np-vuoto'}>{dati.dataFine ? dataCorta(dati.dataFine) : 'da scegliere'}</b>
                 {dati.dataFine && dati.oraFine && <span>ore {oraBreve(dati.oraFine)}</span>}
               </div>
             </div>
 
+            </div>
+
+            <div className="np-gruppo">
             <div className="np-voce">
               <span>
                 <small>Auto</small>
@@ -1013,6 +1019,7 @@ function BookingForm({
                 {dati.cliente.trim() ? <b className="np-capitalizza">{dati.cliente.trim()}</b> : <span className="np-vuoto">da scegliere</span>}
               </span>
               {!dati.cliente.trim() && <button type="button" className="np-link" onClick={() => vaiA(3)}>Scegli</button>}
+            </div>
             </div>
 
             {/* Lo scontrino: ogni cifra che entra nel totale ha la sua riga, a destra. */}
@@ -1035,13 +1042,14 @@ function BookingForm({
                     <span>
                       <span>
                         Protezione {conto.protezione.tipo === 'totale' ? 'Totale' : 'Base'}
-                        {haScelte4 && !guardato4 && <span className="np-da-controllare">da controllare</span>}
                       </span>
-                      {typeof protezioneMostrata?.danni === 'number' && (
-                        <small>{protezioneMostrata.danni === 0 ? 'nessuna franchigia sui danni' : `franchigia danni ${euroTondo(protezioneMostrata.danni)}`}</small>
-                      )}
+                      <small>
+                        {conto.protezione.tipo === 'totale' ? '' : 'inclusa · '}
+                        {typeof protezioneMostrata?.danni === 'number' ? (protezioneMostrata.danni === 0 ? 'nessuna franchigia sui danni' : `franchigia danni ${euroTondo(protezioneMostrata.danni)}`) : ''}
+                      </small>
+                      {(haScelte4 && !guardato4) && <span className="np-da-controllare">da controllare</span>}
                     </span>
-                    <span className="np-cifra">{conto.protezione.tipo === 'totale' ? euro(conto.protezione.prezzo) : 'inclusa'}</span>
+                    <span className="np-cifra">{euro(conto.protezione.tipo === 'totale' ? conto.protezione.prezzo : 0)}</span>
                   </li>
                 )}
                 {!sito && conto?.giovaneConducente && (
@@ -1073,7 +1081,7 @@ function BookingForm({
                       Chilometri
                       <small>{kmScelti.nome}{kmScelti.kmInclusi && !kmScelti.kmDichiarati ? ` · ${kmScelti.kmInclusi.toLocaleString('it-IT')} km inclusi` : ''}</small>
                     </span>
-                    {!sito && <span className="np-cifra">{kmScelti.importo > 0 ? euro(kmScelti.importo) : 'inclusi'}</span>}
+                    {!sito && <span className="np-cifra">{euro(kmScelti.importo || 0)}</span>}
                   </li>
                 )}
               </ul>
@@ -1126,6 +1134,7 @@ function BookingForm({
             {typeof protezioneMostrata?.cauzione === 'number' && (
               <p className="px-cauzione">
                 <span className="px-cauzione-riga">
+                  <ShieldCheck size={18} aria-hidden="true" />
                   <b>Cauzione da bloccare al ritiro</b>
                   <b className="px-cifra">{euroTondo(protezioneMostrata.cauzione)}</b>
                 </span>
@@ -1164,6 +1173,7 @@ function BookingForm({
             )}
           </div>
         </aside>
+        </div>
       </div>
 
       <ClienteFormModal
