@@ -18,7 +18,7 @@ describe('coloreScadenza', () => {
 describe('testoScadenza', () => {
   test('dice quanto manca solo quando e\' vicina', () => {
     expect(testoScadenza(undefined, OGGI)).toBe('Data non inserita');
-    expect(testoScadenza('2026-09-01', OGGI)).toBe('Scaduta');
+    expect(testoScadenza('2026-09-01', OGGI)).toMatch(/^Scaduta da \d+ giorni$/);
     expect(testoScadenza('2026-09-25', OGGI)).toBe('Scade tra 1 giorno');
     expect(testoScadenza('2026-10-10', OGGI)).toBe('Scade tra 16 giorni');
     expect(testoScadenza('2027-03-12', OGGI)).toBe('In regola');

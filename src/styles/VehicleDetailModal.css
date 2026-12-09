@@ -5,7 +5,7 @@
   padding: 6px 12px;
   border-radius: 4px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   transition: background-color 0.2s ease;
   flex-grow: 1;
@@ -88,7 +88,7 @@
 /* ".Modal button" (altri CSS) porta il testo di tutti i pulsanti a 16px:
    nella scheda restano quelli decisi qui sotto. */
 .Modal.vd-modal button { font-size: 14px; }
-.Modal.vd-modal .vd-link { font-size: 13px; }
+.Modal.vd-modal .vd-link { font-size: 14px; }
 
 .vd {
   display: flex;
@@ -151,7 +151,7 @@
   border: 1px solid #c9d3de;
   border-radius: 4px;
   font-family: Menlo, Consolas, monospace;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -162,14 +162,14 @@
   border-radius: 4px;
   background: #eaf3fc;
   color: #1f6fb2;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 .vd-stato {
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -266,7 +266,7 @@
   border-radius: 999px;
   background: #eef1f5;
   color: #5d6d7e;
-  font-size: 11px;
+  font-size: 14px;
   text-align: center;
 }
 
@@ -299,7 +299,7 @@
 
 .vd-titolo-sezione {
   margin: 0 0 14px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.6px;
@@ -386,12 +386,12 @@
 }
 
 .vd-dato-etichetta {
-  font-size: 12px;
+  font-size: 14px;
   color: #5d6b79;
 }
 
 .vd-dato-valore {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: #2c3e50;
   text-transform: capitalize;
@@ -417,7 +417,7 @@
 }
 
 .vd-dato--prezzo .prezzo-da-tariffa {
-  font-size: 12px;
+  font-size: 14px;
 }
 
 /* Scadenze */
@@ -439,9 +439,9 @@
   border-left: 4px solid;
 }
 
-.vd-scadenza-nome { font-size: 12px; color: #5d6d7e; }
+.vd-scadenza-nome { font-size: 14px; color: #5d6d7e; }
 .vd-scadenza-data { font-size: 16px; font-weight: 700; color: #2c3e50; }
-.vd-scadenza-stato { font-size: 12px; font-weight: 600; }
+.vd-scadenza-stato { font-size: 14px; font-weight: 600; }
 
 .vd-scadenza--verde { background: #f1faf4; border-color: #2ecc71; color: #1e7b3c; }
 .vd-scadenza--giallo { background: #fef9ec; border-color: #f1c40f; color: #9a6b00; }
@@ -496,7 +496,7 @@
 
 .vd-calendario .fc .fc-col-header-cell-cushion {
   padding: 6px 0;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: #5d6b79;
   text-transform: uppercase;
@@ -516,7 +516,7 @@
   margin: 6px;
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: #2c3e50;
   text-decoration: none;
@@ -555,7 +555,7 @@
   align-items: center;
   gap: 16px;
   margin-top: 12px;
-  font-size: 13px;
+  font-size: 14px;
   color: #5d6d7e;
 }
 
@@ -598,7 +598,7 @@
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -655,7 +655,7 @@
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .vd-danno-corpo {
@@ -673,7 +673,7 @@
 }
 
 .vd-danno-data {
-  font-size: 12px;
+  font-size: 14px;
   color: #5d6b79;
 }
 
@@ -690,7 +690,7 @@
   border: none;
   background: none;
   color: #1f6fb2;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -736,7 +736,7 @@
   border-radius: 8px;
   background: #fff;
   color: #5d6d7e;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -755,7 +755,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: #5d6d7e;
 }
@@ -807,7 +807,7 @@
 .vd-tabella th {
   padding: 8px 12px;
   border-bottom: 1px solid #e3e8ee;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: #5d6b79;
   text-align: left;
@@ -866,7 +866,7 @@
   font-size: 14px;
 }
 .vd-sospeso > svg { flex-shrink: 0; margin-top: 2px; }
-.vd-sospeso-motivo, .vd-sospeso-nota { display: block; margin-top: 2px; font-size: 13px; }
+.vd-sospeso-motivo, .vd-sospeso-nota { display: block; margin-top: 2px; font-size: 14px; }
 .vd-sospeso-nota { color: #92600b; }
 .vd-sospeso-lista { margin: 8px 0 0; padding-left: 18px; font-weight: 600; }
 
@@ -878,7 +878,7 @@
   gap: 14px;
   padding: 14px 24px;
   border-bottom: 1px solid transparent;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .vd-fascia > svg { flex-shrink: 0; }
@@ -901,7 +901,7 @@
   background: #1b7a4a;
   color: #fff;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -924,7 +924,78 @@
 .vd-fascia-chiudi:hover { background: rgba(0, 0, 0, 0.06); }
 
 /* Stato nella testata: piu' evidente quando e' sospesa. */
-.vd-stato--sospeso { font-size: 13px; padding: 4px 12px; }
+.vd-stato--sospeso { font-size: 14px; padding: 4px 12px; }
 
 .vd-prenotazioni li { flex-wrap: wrap; }
 .vd-prenotazioni .vd-btn { min-height: 44px; }
+
+/* ============================================================
+   Allineamento a DESIGN.md (variabili di styles/tokens.css):
+   testi 28-22-18-16-14, spazi 4-8-12-16-24, un solo pulsante pieno,
+   titoli di sezione su fascia azzurra, stato con icona e scritta.
+   ============================================================ */
+.Modal.vd-modal button { font-size: var(--t-base); }
+.Modal.vd-modal .vd-link { font-size: var(--t-nota); }
+
+.vd { color: var(--testo); }
+.vd-testa { display: grid; grid-template-columns: 112px 1fr auto; gap: var(--sp-4) var(--sp-5); align-items: center; padding: var(--sp-5) var(--sp-5) var(--sp-4); flex-wrap: nowrap; }
+.vd-foto { width: 112px; height: 80px; border-radius: var(--r-campo); background: var(--sfondo-2); color: var(--bordo-campo); }
+.vd-titoli { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.vd-nome { margin: 0; font-size: var(--t-chiave); line-height: 1.15; font-weight: 700; color: var(--testo); }
+.vd-meta { display: flex; align-items: center; gap: var(--sp-3); }
+.vd-targa { padding: 0 var(--sp-2); border: 1px solid var(--bordo-campo); border-radius: var(--sp-1); background: none; color: var(--testo); font-size: var(--t-base); font-weight: 700; letter-spacing: 0.5px; }
+.vd-categoria { padding: 0; background: none; color: var(--testo-2); font-size: var(--t-base); font-weight: 400; }
+.vd-stato { display: flex; align-items: center; gap: var(--sp-2); padding: 0; border-radius: 0; background: none; font-size: var(--t-base); font-weight: 600; }
+.vd-stato--libero { color: var(--ok); background: none; }
+.vd-stato--occupato { color: var(--errore); background: none; }
+.vd-stato--sospeso { color: var(--attenzione); background: none; font-size: var(--t-base); padding: 0; }
+.vd-chiudi { align-self: start; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-campo); background: none; color: var(--testo-2); cursor: pointer; }
+.vd-azioni { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.vd-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-4); border: 1px solid var(--bordo-campo); border-radius: var(--r-campo); background: var(--sfondo); color: var(--testo); font-size: var(--t-base); font-weight: 600; cursor: pointer; }
+.vd-btn--primario { background: var(--primario); border-color: var(--primario); color: #fff; }
+.vd-btn--primario:hover { background: #14598d; }
+.vd-btn--pericolo { border-color: var(--errore); background: var(--sfondo); color: var(--errore); }
+.vd-btn--pericolo:hover { background: var(--errbg, #fdecea); }
+.vd-btn--destra { margin-left: auto; }
+
+.vd-schede { gap: var(--sp-5); padding: 0 var(--sp-5); }
+.vd-scheda { padding: var(--sp-3) 0; font-size: var(--t-base); border-bottom-width: 3px; }
+.vd-contenuto { padding: var(--sp-5); background: var(--sfondo-2); }
+.vd-sezione { margin-top: var(--sp-5); padding: 0; overflow: hidden; border: 1px solid var(--linea); border-radius: var(--r-riquadro); }
+.vd-titolo-sezione { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-4); background: var(--fascia); color: var(--fascia-testo); font-size: var(--t-titolo); line-height: 1.2; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.vd-sezione > :not(.vd-titolo-sezione):not(.vd-barra-sezione) { margin: var(--sp-4); }
+.vd-sezione > .vd-dati, .vd-sezione > .vd-scadenze { margin-top: 0; }
+
+/* Dati: etichetta 14, valore 18; il prezzo è il dato grande */
+.vd-dati { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4) var(--sp-5); padding: var(--sp-4); }
+.vd-dati { margin: 0 !important; }
+.vd-dato { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 0; border: 0; background: none; text-align: left; text-transform: none; }
+.vd-dato-etichetta { font-size: var(--t-nota); color: var(--testo-2); }
+.vd-dato-valore { font-size: var(--t-dato); font-weight: 700; color: var(--testo); }
+.vd-dato-valore--vuoto { font-size: var(--t-base); font-weight: 400; color: var(--testo-2); }
+.vd-dato--prezzo { grid-column: span 2; background: none; }
+.vd-dato--prezzo .vd-dato-valore { font-size: var(--t-chiave); line-height: 1.2; }
+.vd-dato--prezzo .vd-dato-valore small { text-transform: none; font-size: var(--t-base); font-weight: 400; color: var(--testo-2); }
+.vd-dato--prezzo .prezzo-da-tariffa { font-size: var(--t-nota); color: var(--testo-2); }
+
+/* Scadenze: una riga per voce, colore + icona + scritta */
+.vd-scadenze { display: block; margin: 0 !important; padding: 0 var(--sp-4); list-style: none; }
+.vd-scadenza { display: grid; grid-template-columns: 24px 160px 1fr auto; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) 0; border: 0; border-bottom: 1px solid var(--linea); border-radius: 0; background: none; }
+.vd-scadenza:last-child { border-bottom: 0; }
+.vd-scadenza-nome { font-size: var(--t-dato); font-weight: 700; color: var(--testo); }
+.vd-scadenza-data { font-size: var(--t-base); font-weight: 400; color: var(--testo); }
+.vd-scadenza-stato { padding: 0 var(--sp-3); border-radius: 999px; font-size: var(--t-nota); font-weight: 600; }
+.vd-scadenza--verde, .vd-scadenza--giallo, .vd-scadenza--rosso, .vd-scadenza--grigio { background: none; }
+.vd-scadenza--verde .vd-scadenza-icona { color: var(--ok); }
+.vd-scadenza--verde .vd-scadenza-stato { background: var(--ok-sfondo, #e7f5ec); color: var(--ok); }
+.vd-scadenza--giallo .vd-scadenza-icona { color: var(--attenzione); }
+.vd-scadenza--giallo .vd-scadenza-stato { background: var(--attenzione-sfondo); color: var(--attenzione); }
+.vd-scadenza--rosso .vd-scadenza-icona { color: var(--errore); }
+.vd-scadenza--rosso .vd-scadenza-stato { background: #fdecea; color: var(--errore); }
+.vd-scadenza--grigio .vd-scadenza-icona { color: var(--testo-2); }
+.vd-scadenza--grigio .vd-scadenza-stato { background: var(--sfondo-2); color: var(--testo-2); }
+@media (max-width: 760px) {
+  .vd-dati { grid-template-columns: 1fr 1fr; }
+  .vd-testa { grid-template-columns: 88px 1fr auto; }
+  .vd-btn--destra { margin-left: 0; }
+}

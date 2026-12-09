@@ -30,10 +30,18 @@ export function testoScadenza(dataStr, oggi = new Date()) {
   if (!dataStr) return 'Data non inserita';
   const giorni = giorniMancanti(dataStr, oggi);
   if (giorni === null) return 'Data non valida';
-  if (giorni < 0) return 'Scaduta';
+  if (giorni < 0) return `Scaduta da ${-giorni} ${giorni === -1 ? 'giorno' : 'giorni'}`;
   if (giorni === 0) return 'Scade oggi';
   if (giorni <= 30) return `Scade tra ${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}`;
   return 'In regola';
+}
+
+// Frase per la scheda del veicolo: «scade il 20/12/2026», «scaduta il…».
+export function dettaglioScadenza(dataStr, oggi = new Date()) {
+  if (!dataStr) return 'data non inserita';
+  const giorni = giorniMancanti(dataStr, oggi);
+  if (giorni === null) return String(dataStr);
+  return `${giorni < 0 ? 'scaduta' : 'scade'} il ${new Date(dataStr).toLocaleDateString('it-IT')}`;
 }
 
 // Data locale in formato YYYY-MM-DD. toISOString() userebbe l'ora UTC: in

@@ -50,7 +50,7 @@ test('intestazione con nome, targa, categoria e stato di oggi; si apre sulla Pan
   expect(screen.getByRole('tab', { name: 'Panoramica' })).toHaveAttribute('aria-selected', 'true');
   expect(screen.getByText('1 danno da riparare')).toBeInTheDocument();
   expect(screen.getByText(/tariffa Furgone/)).toBeInTheDocument();
-  expect(screen.getByText('01/01/2099')).toBeInTheDocument();
+  expect(screen.getByText(/scade il 01\/01\/2099/)).toBeInTheDocument();
 });
 
 test('le schede mostrano calendario, danni e manutenzioni', () => {
