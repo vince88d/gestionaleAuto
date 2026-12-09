@@ -63,7 +63,7 @@ Carattere di sistema. Solo cinque misure, **mai sotto 14 px**.
   come «Ritiro», 18 px in grassetto scuro), poi il dettaglio (14 px grigio).
 - Una disponibilità è una fascia verde o rossa; ciò che si apre ha un pulsante, non solo una scritta.
 - **Un solo pulsante pieno per schermata**, in basso a destra. Il secondario ha il bordo,
-  quello che rifiuta o elimina è solo testo rosso.
+  quello che elimina ha il bordo rosso, sfondo bianco, icona e scritta rosse (mai pieno); in un elenco, rifiutare resta solo testo rosso.
 - Al massimo un riquadro per colonna, mai uno dentro l'altro.
   Dentro una sezione si separa con spazio e linee; la linea scura è solo sopra il totale.
 - L'origine di una richiesta («dal sito») è un'etichetta scura sopra il nome, nella testata ferma.

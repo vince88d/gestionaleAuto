@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   Car, CalendarPlus, ChevronRight, Pencil, Trash2, X, Plus, ImageOff, AlertTriangle,
   CalendarDays, Gauge, Palette, Fuel, Cog, DoorOpen, Euro, Wrench, PauseCircle, PlayCircle,
+  CircleCheck, CircleX, ShieldCheck, List,
 } from "lucide-react";
 import ConfirmDialog from "./ConfirmDialog";
 import SezioneImpostazioni from "./SezioneImpostazioni";
@@ -18,7 +19,7 @@ import { useDispatch } from "react-redux";
 import { updatePrenotazione } from "../store/prenotazioniSlice";
 import { isPrenotazioneVisibile, segnaDannoPrenotazioneRiparato } from "../lib/firestorePrenotazioni";
 import { disponibiliPerCategoria, prenotazioniSuVeicoloSospeso } from "../utils/disponibilitaCategoria";
-import { SCADENZE_VEICOLO, coloreScadenza, testoScadenza, formattaData, giornoLocale } from "../utils/scadenze";
+import { SCADENZE_VEICOLO, coloreScadenza, testoScadenza, dettaglioScadenza, formattaData, giornoLocale } from "../utils/scadenze";
 
 // Schede della finestra. Danni e Manutenzioni solo nella versione completa
 // (dalla Dashboard la scheda si apre in sola consultazione, `modalLite`).
@@ -337,7 +338,7 @@ const VehicleDetailModal = ({
               {veicolo.immagine ? (
                 <img src={veicolo.immagine} alt={nome} />
               ) : (
-                <Car size={30} aria-hidden="true" />
+                <Car size={36} aria-hidden="true" />
               )}
             </div>
             <div className="vd-titoli">
@@ -345,21 +346,27 @@ const VehicleDetailModal = ({
               <div className="vd-meta">
                 {veicolo.targa && <span className="vd-targa">{veicolo.targa}</span>}
                 {veicolo.categoria && <span className="vd-categoria">{veicolo.categoria}</span>}
-                {veicolo.sospeso ? (
-                  <span className="vd-stato vd-stato--sospeso">Sospeso dal noleggio</span>
-                ) : (
-                  <span className={`vd-stato ${liberoOggi ? "vd-stato--libero" : "vd-stato--occupato"}`}>
-                    {liberoOggi ? "Disponibile oggi" : "Occupato oggi"}
-                  </span>
-                )}
               </div>
+              {veicolo.sospeso ? (
+                <div className="vd-stato vd-stato--sospeso">
+                  <PauseCircle size={18} aria-hidden="true" /> Sospeso dal noleggio
+                </div>
+              ) : (
+                <div className={`vd-stato ${liberoOggi ? "vd-stato--libero" : "vd-stato--occupato"}`}>
+                  {liberoOggi ? <CircleCheck size={18} aria-hidden="true" /> : <CircleX size={18} aria-hidden="true" />}
+                  {liberoOggi ? "Disponibile oggi" : "Occupato oggi"}
+                </div>
+              )}
             </div>
+            <button type="button" className="vd-chiudi" onClick={onClose} aria-label="Chiudi">
+              <X size={22} aria-hidden="true" />
+            </button>
             <div className="vd-azioni">
               {/* Un'auto sospesa non si prenota: il pulsante sparisce invece di
                   portare a un modulo che poi rifiuterebbe l'auto. */}
               {!veicolo.sospeso && (
                 <button type="button" className="vd-btn vd-btn--primario" onClick={nuovaPrenotazione}>
-                  <CalendarPlus size={16} aria-hidden="true" /> Prenota questa auto
+                  <CalendarPlus size={18} aria-hidden="true" /> Prenota questa auto
                 </button>
               )}
               {!modalLite && (
@@ -368,26 +375,17 @@ const VehicleDetailModal = ({
                       vicino allo stato che cambia. */}
                   {!veicolo.sospeso && (
                     <button type="button" className="vd-btn" onClick={onSospendi}>
-                      <PauseCircle size={16} aria-hidden="true" /> Sospendi dal noleggio
+                      <PauseCircle size={18} aria-hidden="true" /> Sospendi dal noleggio
                     </button>
                   )}
                   <button type="button" className="vd-btn" onClick={onEdit}>
-                    <Pencil size={16} aria-hidden="true" /> Modifica
+                    <Pencil size={18} aria-hidden="true" /> Modifica
                   </button>
-                  <button
-                    type="button"
-                    className="vd-btn vd-btn--icona vd-btn--pericolo"
-                    onClick={() => setConfirmDeleteOpen(true)}
-                    title="Elimina veicolo"
-                    aria-label="Elimina veicolo"
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
+                  <button type="button" className="vd-btn vd-btn--pericolo vd-btn--destra" onClick={() => setConfirmDeleteOpen(true)}>
+                    <Trash2 size={18} aria-hidden="true" /> Elimina veicolo
                   </button>
                 </>
               )}
-              <button type="button" className="vd-chiudi" onClick={onClose} aria-label="Chiudi">
-                <X size={20} aria-hidden="true" />
-              </button>
             </div>
           </header>
 
@@ -469,44 +467,42 @@ const VehicleDetailModal = ({
                 )}
 
                 <section className="vd-sezione">
-                  <h3 className="vd-titolo-sezione">Dati del veicolo</h3>
+                  <h3 className="vd-titolo-sezione"><List size={22} aria-hidden="true" /> Dati del veicolo</h3>
                   <div className="vd-dati">
-                    {datiVeicolo.map(({ etichetta, valore, Icona }) => (
+                    {datiVeicolo.map(({ etichetta, valore }) => (
                       <div key={etichetta} className="vd-dato">
-                        <span className="vd-dato-icona" aria-hidden="true"><Icona size={18} /></span>
-                        <span className="vd-dato-testi">
-                          <span className="vd-dato-etichetta">{etichetta}</span>
-                          <span className={`vd-dato-valore ${valore ? "" : "vd-dato-valore--vuoto"}`}>
-                            {valore || "Non indicato"}
-                          </span>
+                        <span className="vd-dato-etichetta">{etichetta}</span>
+                        <span className={`vd-dato-valore ${valore ? "" : "vd-dato-valore--vuoto"}`}>
+                          {valore || "Non indicato"}
                         </span>
                       </div>
                     ))}
                     <div className="vd-dato vd-dato--prezzo">
-                      <span className="vd-dato-icona" aria-hidden="true"><Euro size={18} /></span>
-                      <span className="vd-dato-testi">
-                        <span className="vd-dato-etichetta">Prezzo al giorno</span>
-                        <span className="vd-dato-valore">
-                          {veicolo.prezzo ? `€ ${Number(veicolo.prezzo).toLocaleString("it-IT")}` : "Non indicato"}
-                        </span>
-                        {prezzoDaTariffa && (
-                          <span className="prezzo-da-tariffa">tariffa {veicolo.categoria}</span>
-                        )}
+                      <span className="vd-dato-etichetta">Prezzo al giorno</span>
+                      <span className="vd-dato-valore">
+                        {veicolo.prezzo ? `€ ${Number(veicolo.prezzo).toLocaleString("it-IT")}` : "Non indicato"}
+                        {veicolo.prezzo && <small> al giorno</small>}
                       </span>
+                      {prezzoDaTariffa && (
+                        <span className="prezzo-da-tariffa">tariffa {veicolo.categoria}</span>
+                      )}
                     </div>
                   </div>
                 </section>
 
                 <section className="vd-sezione">
-                  <h3 className="vd-titolo-sezione">Scadenze</h3>
+                  <h3 className="vd-titolo-sezione"><ShieldCheck size={22} aria-hidden="true" /> Scadenze</h3>
                   <ul className="vd-scadenze">
                     {SCADENZE_VEICOLO.map(({ chiave, nome: nomeScadenza }) => {
                       const data = veicolo.scadenze?.[chiave];
+                      const colore = coloreScadenza(data);
+                      const Icona = colore === 'verde' ? CircleCheck : AlertTriangle;
                       return (
-                        <li key={chiave} className={`vd-scadenza vd-scadenza--${coloreScadenza(data)}`}>
+                        <li key={chiave} className={`vd-scadenza vd-scadenza--${colore}`}>
+                          <Icona size={22} aria-hidden="true" className="vd-scadenza-icona" />
                           <span className="vd-scadenza-nome">{nomeScadenza}</span>
-                          <span className="vd-scadenza-data">{formattaData(data)}</span>
-                          <span className="vd-scadenza-stato">{testoScadenza(data)}</span>
+                          <span className="vd-scadenza-data">{dettaglioScadenza(data)}</span>
+                          <span className="vd-scadenza-stato">{colore === 'grigio' ? 'Da inserire' : testoScadenza(data)}</span>
                         </li>
                       );
                     })}
